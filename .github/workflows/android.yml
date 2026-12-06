@@ -22,7 +22,13 @@ jobs:
           SDKMANAGER=$(command -v sdkmanager || find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)
           test -n "$SDKMANAGER"
           (yes || true) | "$SDKMANAGER" --licenses
-          "$SDKMANAGER" 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0' 
+          "$SDKMANAGER" 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Arrange source files for Capacitor
+        run: |
+          mkdir -p www scripts
+          cp index.html www/index.html
+          cp configure.py scripts/configure.py
+          cp icon.png scripts/icon.png
       - run: npm install --no-audit --no-fund
       - run: npx cap add android && npx cap sync android
       - run: pip install pillow && python scripts/configure.py
@@ -37,12 +43,19 @@ jobs:
         run: |
           set -eu
           if [ -z "$KEYSTORE" ]; then
-            echo 'No permanent signing key configured. Creating temporary TEST key; future builds cannot update this APK.'
-            PASSWORD=$(openssl rand -hex 16); KEY_PASSWORD="$PASSWORD"; ALIAS=zuguride
+            if [ -n "$PASSWORD$ALIAS$KEY_PASSWORD" ]; then
+              echo 'Signing secrets are only partially configured.' >&2
+              exit 1
+            fi
+            echo 'No permanent signing key configured; producing a temporary test APK.'
+            PASSWORD=$(openssl rand -hex 24)
+            KEY_PASSWORD="$PASSWORD"
+            ALIAS=zuguride
             keytool -genkeypair -keystore "$RUNNER_TEMP/zr.jks" -storepass "$PASSWORD" -keypass "$KEY_PASSWORD" -alias "$ALIAS" -keyalg RSA -keysize 2048 -validity 10000 -dname 'CN=ZuguRide Test'
             NAME=ZuguRide-TEST
           else
-            printf '%s' "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/zr.jks"
+            test -n "$PASSWORD" && test -n "$ALIAS" && test -n "$KEY_PASSWORD"
+            printf '%s' "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/zr.jks"
             NAME=ZuguRide
           fi
           export PASSWORD KEY_PASSWORD
@@ -54,4 +67,3 @@ jobs:
         with:
           name: ZuguRide-Android
           path: output/*.apk
-          
