@@ -1,0 +1,12 @@
+{
+  "appId": "com.zuguride.app",
+  "appName": "ZuguRide",
+  "webDir": "www",
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1500,
+      "backgroundColor": "#000000",
+      "showSpinner": false
+    }
+  }
+}
