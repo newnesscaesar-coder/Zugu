@@ -1,0 +1,16 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /rideRequests/{rideId} {
+      allow create: if request.auth != null
+        && request.resource.data.riderUid == request.auth.uid
+        && request.resource.data.rideType in ['boda', 'car']
+        && request.resource.data.status == 'searching'
+        && request.resource.data.distanceKm is number
+        && request.resource.data.estimatedFareUGX is int;
+      allow read: if request.auth != null
+        && resource.data.riderUid == request.auth.uid;
+      allow update, delete: if false;
+    }
+  }
+}
