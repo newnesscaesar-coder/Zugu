@@ -37,4 +37,4 @@ function signOut(){auth?.signOut()}
 function friendly(e){const map={ 'auth/invalid-email':'Enter a valid email address.','auth/user-not-found':'No account found for this email.','auth/wrong-password':'Incorrect password.','auth/invalid-credential':'Email or password is incorrect.','auth/email-already-in-use':'This email already has an account. Sign in instead.','auth/weak-password':'Choose a stronger password (at least 6 characters).','auth/popup-blocked':'The sign-in pop-up was blocked. Allow pop-ups and try again.','auth/unauthorized-domain':'Add this app domain to Firebase Authentication authorized domains.'};return map[e?.code]||e?.message||'Something went wrong.'}
 function showError(e){const m=document.getElementById('authMessage');if(m)m.textContent=friendly(e)}
 initFirebase();if(!auth)authPage();
-</script></main></body></html>
+</script></main><script src="app-update.js" defer></script></body></html>

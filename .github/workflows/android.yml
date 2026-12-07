@@ -1,10 +1,15 @@
 name: Build ZuguRide Android
 on:
   workflow_dispatch:
+    inputs:
+      publish_update:
+        description: Publish the signed APK as an in-app update
+        type: boolean
+        default: false
   push:
     branches: [main]
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -27,6 +32,7 @@ jobs:
         run: |
           mkdir -p www scripts
           cp index.html www/index.html
+          cp app-update.js www/app-update.js
           cp configure.py scripts/configure.py
           cp icon.png scripts/icon.png
       - run: npm install --no-audit --no-fund
@@ -67,3 +73,12 @@ jobs:
         with:
           name: ZuguRide-Android
           path: output/*.apk
+      - name: Publish signed update
+        if: github.ref == 'refs/heads/main' && inputs.publish_update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test -f output/ZuguRide.apk
+          version_code=$((30000 + GITHUB_RUN_NUMBER))
+          gh release create "android-$version_code" output/ZuguRide.apk \
+            --target "$GITHUB_SHA" --title "ZuguRide Android $version_code" --latest --generate-notes
