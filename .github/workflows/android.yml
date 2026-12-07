@@ -74,7 +74,7 @@ jobs:
           name: ZuguRide-Android
           path: output/*.apk
       - name: Publish signed update
-        if: github.ref == 'refs/heads/main' && inputs.publish_update
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publish_update == true)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
