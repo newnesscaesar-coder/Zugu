@@ -34,6 +34,9 @@ jobs:
           cp index.html www/index.html
           cp app-config.js www/app-config.js
           cp app-update.js www/app-update.js
+          cp app-extras.js www/app-extras.js
+          cp app-extras.css www/app-extras.css
+          cp policy-data.js www/policy-data.js
           cp configure.py scripts/configure.py
           cp icon.png scripts/icon.png
       - run: npm install --no-audit --no-fund

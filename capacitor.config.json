@@ -4,12 +4,14 @@
   "webDir": "www",
   "plugins": {
     "SplashScreen": {
-      "launchShowDuration": 1500,
+      "launchShowDuration": 0,
       "backgroundColor": "#000000",
       "showSpinner": false
     },
     "FirebaseAuthentication": {
-      "providers": ["google.com"]
+      "providers": [
+        "google.com"
+      ]
     }
   }
 }
