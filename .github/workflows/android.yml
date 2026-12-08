@@ -7,7 +7,7 @@ on:
         type: boolean
         default: false
   push:
-    branches: [main]
+    branches: [main, google-signin]
 permissions:
   contents: write
 jobs:
@@ -32,11 +32,17 @@ jobs:
         run: |
           mkdir -p www scripts
           cp index.html www/index.html
+          cp app-config.js www/app-config.js
           cp app-update.js www/app-update.js
           cp configure.py scripts/configure.py
           cp icon.png scripts/icon.png
       - run: npm install --no-audit --no-fund
-      - run: npx cap add android && npx cap sync android
+      - run: npm run build:auth
+      - name: Add Android and sync plugins
+        run: |
+          npx cap add android
+          if [ -f google-services.json ]; then cp google-services.json android/app/google-services.json; fi
+          npx cap sync android
       - run: pip install pillow && python scripts/configure.py
       - name: Build release APK
         run: cd android && bash gradlew assembleRelease
@@ -64,6 +70,9 @@ jobs:
             printf '%s' "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/zr.jks"
             NAME=ZuguRide
           fi
+          SHA1=$(keytool -list -v -keystore "$RUNNER_TEMP/zr.jks" -storepass "$PASSWORD" -alias "$ALIAS" | awk -F': ' '/SHA1:/{print $2; exit}')
+          echo "Android signing SHA-1: $SHA1"
+          echo "ZuguRide Android signing SHA-1: `$SHA1`" >> "$GITHUB_STEP_SUMMARY"
           export PASSWORD KEY_PASSWORD
           mkdir -p output
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -p -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
