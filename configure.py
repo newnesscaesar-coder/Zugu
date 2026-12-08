@@ -13,7 +13,7 @@ for density,size in [('mdpi',48),('hdpi',72),('xhdpi',96),('xxhdpi',144),('xxxhd
 for f in res.glob('mipmap-anydpi-v26/ic_launcher*.xml'): f.unlink()
 for f in res.glob('drawable*/splash.png'):
  old=Image.open(f); canvas=Image.new('RGB',old.size); logo=im.copy(); logo.thumbnail((int(min(old.size)*.55),)*2); canvas.paste(logo,((old.width-logo.width)//2,(old.height-logo.height)//2)); canvas.save(f)
-f=Path('android/app/build.gradle'); s=f.read_text(); s=re.sub(r'versionCode\s+\d+', 'versionCode '+str(30000+int(os.environ.get('GITHUB_RUN_NUMBER','1'))),s); s=re.sub(r'versionName\s+"[^"]+"','versionName "3.1.0"',s); f.write_text(s)
+f=Path('android/app/build.gradle'); s=f.read_text(); s=re.sub(r'versionCode\s+\d+', 'versionCode '+str(30000+int(os.environ.get('GITHUB_RUN_NUMBER','1'))),s); s=re.sub(r'versionName\s+"[^"]+"','versionName "3.2.0"',s); f.write_text(s)
 
 # Add Firebase's Android configuration to the generated Capacitor project.
 firebase_config=Path('google-services.json')

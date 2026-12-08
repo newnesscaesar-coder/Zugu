@@ -8,6 +8,13 @@
   var supportEmail = 'support@zuguride.com';
   var customerTermsVersion = '1.0|08/12/2026';
   var lockAfterMs = 120000;
+  var introIndex = 0;
+  var wantsSignup = false;
+  var slides = [
+    {title:'Beyond a Ride',text:'Your all-in-one mobility, delivery, transport and rental partner in Uganda.',image:assets.Ride},
+    {title:'Deliver with ease',text:'Send parcels, order food and shop for everyday items.',image:assets.Deliver},
+    {title:'Move more',text:'Book cargo transport and vehicle rentals in one place.',image:assets.Transport}
+  ];
   var inactiveAt = 0;
   var privacyCover = null;
   var appLocked = false;
@@ -20,9 +27,9 @@
     return localStorage.getItem('zrCustomerTermsVersion') === customerTermsVersion;
   }
   function linksBar(active) {
-    var links = [['Home', '⌂'], ['Bookings', '▤'], ['Wallet', '▣'], ['More', '☰'], ['Profile', '♙']];
+    var links = [['Home', '⌂', "showZuguPage('Home')"], ['Bookings', '▤', "showZuguPage('Bookings')"], ['Book', '+', "openZuguService('Ride')"], ['Wallet', '▣', "showZuguPage('Wallet')"], ['Profile', '♙', "showZuguPage('Profile')"]];
     return '<nav class="zr-bottom-nav">' + links.map(function (item) {
-      return '<button class="' + (active === item[0] ? 'active' : '') + '" onclick="showZuguPage(' + "'" + item[0] + "'" + ')"><span>' + item[1] + '</span>' + item[0] + '</button>';
+      return '<button class="' + (active === item[0] ? 'active ' : '') + (item[0] === 'Book' ? 'zr-tab-book' : '') + '" onclick="' + item[2] + '"><span>' + item[1] + '</span>' + (item[0] === 'Book' ? '' : item[0]) + '</button>';
     }).join('') + '</nav>';
   }
   function pageHeader(title, back) {
@@ -31,12 +38,11 @@
   function renderConsent() {
     app.innerHTML = '<div class="zr-consent-backdrop"><section class="zr-consent-card" role="dialog" aria-modal="true" aria-labelledby="zrConsentTitle">' +
       '<div class="eyebrow">Welcome to ZuguRide</div><h1 class="title" id="zrConsentTitle">Before you get moving</h1>' +
-      '<p class="sub">Please read the Customer Terms &amp; Conditions and Pricing &amp; Service Rules. You must agree before signing in or booking.</p>' +
+      '<p class="sub">Please read and agree to the Customer Terms &amp; Conditions before signing in or booking.</p>' +
       '<details><summary>Customer Terms &amp; Conditions</summary><pre class="zr-legal-copy">' + esc(docs.customer || 'Terms document unavailable.') + '</pre></details>' +
-      '<details><summary>Pricing &amp; Service Rules</summary><pre class="zr-legal-copy">' + esc(docs.pricing || 'Pricing document unavailable.') + '</pre></details>' +
-      '<label class="zr-consent-check"><input id="zrAcceptTerms" type="checkbox" onchange="setZuguTermsChecked(this.checked)"><span>I have read and agree to the Customer Terms &amp; Conditions and Pricing &amp; Service Rules.</span></label>' +
+      '<label class="zr-consent-check"><input id="zrAcceptTerms" type="checkbox" onchange="setZuguTermsChecked(this.checked)"><span>I have read and agree to the Customer Terms &amp; Conditions.</span></label>' +
       '<button class="btn primary" id="zrAcceptButton" disabled onclick="acceptZuguTerms()">Agree and continue</button>' +
-      '<p class="small">The supplied terms still have placeholders for the registered company name and address.</p></section></div>';
+      '<p class="small">You can review these terms later from the menu.</p></section></div>';
   }
   function showFullPolicy(kind) {
     var title = kind === 'customer' ? 'Customer Terms' : kind === 'provider' ? 'Provider Terms' : 'Pricing & Service Rules';
@@ -68,17 +74,17 @@
   function homePage() {
     if (!hasAcceptedTerms()) { renderConsent(); return; }
     var name = esc(user && (user.displayName || (user.email && user.email.split('@')[0])) || 'rider');
-    app.innerHTML = '<div class="zr-home-heading"><div>' + brand() + '<div class="eyebrow">Hello, ' + name + ' 👋</div><h1 class="title">Where are you going?</h1></div><button class="zr-menu-button" aria-label="Open menu" onclick="showZuguPage(' + "'More'" + ')">☰</button></div>' +
+    app.innerHTML = '<div class="zr-dashboard">' +
+      '<header class="zr-home-topbar"><button class="zr-menu-button" aria-label="Open menu" onclick="showZuguPage(' + "'More'" + ')">☰</button>' +
+      '<div class="zr-home-brand">' + brand() + '</div><button class="zr-bell-button" aria-label="Notifications" onclick="showZuguPage(' + "'Notifications'" + ')"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><i></i></button></header>' +
+      '<div class="zr-home-greeting"><h2>Hello, ' + name + ' 👋</h2><button onclick="openDashboardMaps()">📍 <span id="zrCurrentCity">Kampala</span>⌄</button></div>' +
       '<input class="zr-service-search" id="zrServiceSearch" placeholder="What do you need today?" oninput="filterZuguServices(this.value)">' +
-      '<div class="zr-service-grid" id="zrServiceGrid">' +
-      '<button class="zr-service-card ride-card" data-service="Ride" onclick="openZuguService(' + "'Ride'" + ')"><span>🚘</span><b>Ride</b><small>Cars · Boda · Shared</small></button>' +
-      '<button class="zr-service-card deliver-card" data-service="Deliver" onclick="openZuguService(' + "'Deliver'" + ')"><span>📦</span><b>Deliver</b><small>Packages · Food · Shop &amp; Send</small></button>' +
-      '<button class="zr-service-card transport-card" data-service="Transport" onclick="openZuguService(' + "'Transport'" + ')"><span>🚚</span><b>Transport</b><small>Trucks · Movers · Cargo</small></button>' +
-      '<button class="zr-service-card rent-card" data-service="Rent" onclick="openZuguService(' + "'Rent'" + ')"><span>🔑</span><b>Rent</b><small>Cars · Vans · Trucks</small></button></div>' +
-      '<section class="card"><div class="row"><b>One App. Every Move.</b><span class="eyebrow">Kampala</span></div><p class="small">People · Parcels · Cargo · Vehicles</p></section>' +
-      '<section class="card"><div class="row"><b>Quick ride</b><button class="link" onclick="openZuguService(' + "'Ride'" + ')">Choose ride type</button></div>' +
-      '<div class="zr-inline-choices"><button class="ride-mini ' + (selected === 'boda' ? 'active' : '') + '" onclick="selectRide(' + "'boda'" + ')">🏍️ Boda</button><button class="ride-mini ' + (selected === 'car' ? 'active' : '') + '" onclick="selectRide(' + "'car'" + ')">🚘 Car</button></div>' +
-      '<button class="btn primary" onclick="startBooking()">Book a ride →</button></section>' + linksBar('Home');
+      '<div class="zr-service-grid zr-dashboard-grid" id="zrServiceGrid">' +
+      '<button class="zr-service-card ride-card" data-service="Ride" onclick="openZuguService(' + "'Ride'" + ')"><img src="' + assets.Ride + '" alt=""><b>Ride</b><small>Get around safely and affordably</small></button>' +
+      '<button class="zr-service-card deliver-card" data-service="Deliver" onclick="openZuguService(' + "'Deliver'" + ')"><img src="' + assets.Deliver + '" alt=""><b>Deliver</b><small>Send parcels, food and shop items</small></button>' +
+      '<button class="zr-service-card transport-card" data-service="Transport" onclick="openZuguService(' + "'Transport'" + ')"><img src="' + assets.Transport + '" alt=""><b>Transport</b><small>Move goods, bulky items and cargo</small></button>' +
+      '<button class="zr-service-card rent-card" data-service="Rent" onclick="openZuguService(' + "'Rent'" + ')"><img src="' + assets.Rent + '" alt=""><b>Rent</b><small>Vehicles, equipment and more</small></button></div>' +
+      '<div class="zr-home-spacer"></div>' + linksBar('Home') + '</div>';
   }
   function morePage() {
     app.innerHTML = pageHeader('More in ZuguRide') + '<div class="zr-more-grid">' +
@@ -151,8 +157,66 @@
     homeOrAuth();
   };
   function homeOrAuth() {
-    if (user) homePage(); else if (auth) originalAuthPage(); else originalAuthPage();
+    if (!hasAcceptedTerms()) { renderConsent(); return; }
+    if (user) { homePage(); return; }
+    originalAuthPage();
+    if (wantsSignup) { wantsSignup = false; toggleAuth(); }
   }
+    function onboardingComplete() { return localStorage.getItem('zrOnboardingComplete') === 'yes'; }
+  function renderOnboarding() {
+    var slide = slides[introIndex];
+    app.innerHTML = '<section class="zr-onboarding"><header class="zr-onboarding-top"><div class="zr-onboard-logo">' + brand() + '</div><button class="zr-skip" onclick="finishZuguOnboarding(false)">Skip</button></header>' +
+      '<div class="zr-onboard-hero" style="background-image:linear-gradient(180deg,#06100900 20%,#061009d9 100%),url(&quot;' + slide.image + '&quot;)"><div class="zr-onboard-glow"></div></div>' +
+      '<div class="zr-onboard-copy"><h1>' + slide.title.replace('Ride','<i>Ride</i>') + '</h1><p>' + slide.text + '</p>' +
+      '<div class="zr-onboard-dots">' + slides.map(function (_,n){return '<button aria-label="Slide '+(n+1)+'" class="'+(n===introIndex?'active':'')+'" onclick="setZuguIntroSlide('+n+')"></button>';}).join('') + '</div>' +
+      '<button class="btn primary zr-get-started" onclick="finishZuguOnboarding(false)">Get Started →</button>' +
+      '<button class="zr-create-account" onclick="finishZuguOnboarding(true)">Create an Account</button></div></section>';
+    var hero = app.querySelector('.zr-onboard-hero'), startX = 0;
+    if (hero) {
+      hero.addEventListener('touchstart', function(e){startX=e.changedTouches[0].screenX;},{passive:true});
+      hero.addEventListener('touchend', function(e){var dx=e.changedTouches[0].screenX-startX;if(Math.abs(dx)>45)window.setZuguIntroSlide(introIndex+(dx<0?1:-1));},{passive:true});
+    }
+  }
+  window.setZuguIntroSlide = function(index){introIndex=(Number(index)+slides.length)%slides.length;renderOnboarding();};
+  window.finishZuguOnboarding = function(createAccount){
+    localStorage.setItem('zrOnboardingComplete','yes');
+    wantsSignup=!!createAccount;
+    if (!hasAcceptedTerms()) renderConsent(); else homeOrAuth();
+  };
+  function startLaunchFlow() {
+    var logo=document.getElementById('zrLaunchScreen');
+    var launchDone=function(){
+      if (logo) logo.remove();
+      if (!onboardingComplete()) renderOnboarding();
+      else if (user && hasAcceptedTerms()) homePage();
+      else if (!hasAcceptedTerms()) renderConsent();
+      else window.authPage();
+    };
+    window.setTimeout(launchDone,1500);
+  }
+  window.openGoogleMapsForPickup = function(){
+    if (!pickup || !pickup.location) return;
+    var rawLat=typeof pickup.location.lat==='function'?pickup.location.lat():pickup.location.lat;
+    var rawLng=typeof pickup.location.lng==='function'?pickup.location.lng():pickup.location.lng;
+    var lat=Number(rawLat),lng=Number(rawLng);
+    if (!Number.isFinite(lat)||!Number.isFinite(lng)) return;
+    var geo='geo:'+lat+','+lng+'?q='+lat+','+lng+'(ZuguRide%20pickup)';
+    var web='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(lat+','+lng);
+    var native=!!(window.ZRAuth&&window.ZRAuth.Capacitor&&window.ZRAuth.Capacitor.isNativePlatform());
+    var launcher=window.ZRAuth&&window.ZRAuth.AppLauncher;
+    if (native&&launcher) launcher.openUrl({url:geo}).then(function(result){if(result&&result.completed===false&&window.ZRAuth.Browser)window.ZRAuth.Browser.open({url:web});}).catch(function(){
+      if(window.ZRAuth.Browser)window.ZRAuth.Browser.open({url:web});else window.open(web,'_blank','noopener');
+    });
+    else if(native&&window.ZRAuth.Browser)window.ZRAuth.Browser.open({url:web});
+    else window.location.assign(web);
+  };
+  window.openDashboardMaps = function(){
+    if (!navigator.geolocation) { alert('Location access is unavailable on this device.'); return; }
+    navigator.geolocation.getCurrentPosition(function(pos){
+      pickup={location:{lat:pos.coords.latitude,lng:pos.coords.longitude},label:'My current location'};
+      window.openGoogleMapsForPickup();
+    },function(){alert('Allow location access to mark your pickup in Google Maps.');},{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
+  };
   window.showZuguPolicy = function (kind) { showFullPolicy(kind); };
   window.showZuguPage = function (name) {
     if (name === 'Home') return homePage();
@@ -199,14 +263,17 @@
     }
   };
   window.authPage = function () {
+    if (!onboardingComplete()) return renderOnboarding();
     if (!hasAcceptedTerms()) return renderConsent();
     return originalAuthPage();
   };
   window.home = function () {
+    if (!onboardingComplete()) return renderOnboarding();
     if (!hasAcceptedTerms()) return renderConsent();
     return homePage();
   };
   window.startBooking = function () {
+    if (!onboardingComplete()) return renderOnboarding();
     if (!hasAcceptedTerms()) return renderConsent();
     if (appLocked) return screenLock();
     return originalStartBooking();
@@ -229,7 +296,6 @@
     window.addEventListener('pageshow', resumeApp);
   }
 
-  window.authPage();
-  if (user) homePage();
+  startLaunchFlow();
   installSecurity();
 }());

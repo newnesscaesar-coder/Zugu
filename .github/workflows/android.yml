@@ -30,13 +30,14 @@ jobs:
           "$SDKMANAGER" 'platform-tools' 'platforms;android-35' 'build-tools;35.0.0'
       - name: Arrange source files for Capacitor
         run: |
-          mkdir -p www scripts
+          mkdir -p www scripts www/assets
           cp index.html www/index.html
           cp app-config.js www/app-config.js
           cp app-update.js www/app-update.js
           cp app-extras.js www/app-extras.js
           cp app-extras.css www/app-extras.css
           cp policy-data.js www/policy-data.js
+          cp assets/launch-screen.png www/assets/launch-screen.png
           cp configure.py scripts/configure.py
           cp icon.png scripts/icon.png
       - run: npm install --no-audit --no-fund
