@@ -1,11 +1,13 @@
-// Copy to app-config.js and replace these placeholders with your project settings.
-// For a Maps API key, restrict access to the Maps JavaScript API, Places API, and the app's origin/package.
+// Firebase web app settings for ZuguRide.
 window.ZR_CONFIG = {
   firebase: {
-    apiKey: "YOUR_FIREBASE_WEB_API_KEY",
-    authDomain: "YOUR_PROJECT.firebaseapp.com",
-    projectId: "YOUR_FIREBASE_PROJECT_ID",
-    appId: "YOUR_FIREBASE_WEB_APP_ID"
+    apiKey: "AIzaSyBLztJBLJTsktDWE682I1iZ8q4yqBN4SJs",
+    authDomain: "zuguride-28851.firebaseapp.com",
+    projectId: "zuguride-28851",
+    storageBucket: "zuguride-28851.firebasestorage.app",
+    messagingSenderId: "536473477871",
+    appId: "1:536473477871:web:9711f00545f8f1eb37711a",
+    measurementId: "G-D0HKYWMFJ8"
   },
   googleMapsApiKey: "YOUR_GOOGLE_MAPS_API_KEY"
 };
