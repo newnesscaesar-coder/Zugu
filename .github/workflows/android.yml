@@ -72,7 +72,7 @@ jobs:
           fi
           SHA1=$(keytool -list -v -keystore "$RUNNER_TEMP/zr.jks" -storepass "$PASSWORD" -alias "$ALIAS" | awk -F': ' '/SHA1:/{print $2; exit}')
           echo "Android signing SHA-1: $SHA1"
-          echo "ZuguRide Android signing SHA-1: `$SHA1`" >> "$GITHUB_STEP_SUMMARY"
+          echo "ZuguRide Android signing SHA-1: $SHA1" >> "$GITHUB_STEP_SUMMARY"
           export PASSWORD KEY_PASSWORD
           mkdir -p output
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -p -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
