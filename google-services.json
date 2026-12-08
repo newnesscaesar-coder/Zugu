@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "536473477871",
+    "project_id": "zuguride-28851",
+    "storage_bucket": "zuguride-28851.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:536473477871:android:0103a6274b9a8ea637711a",
+        "android_client_info": {
+          "package_name": "com.zuguride.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "536473477871-3adusdjb4gmifdabphm239ua0avb2qpi.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.zuguride.app",
+            "certificate_hash": "74d6cfefdd56bff6e07923d12593da6b91ef0e10"
+          }
+        },
+        {
+          "client_id": "536473477871-br85ka0slh5o0utlga4l3iflbene0uml.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCHDWlIiliIhJg_AuXYF_4ZFh88XaT7At8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "536473477871-br85ka0slh5o0utlga4l3iflbene0uml.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

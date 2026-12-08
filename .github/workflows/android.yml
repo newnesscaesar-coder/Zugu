@@ -32,10 +32,12 @@ jobs:
         run: |
           mkdir -p www scripts
           cp index.html www/index.html
+          cp app-config.js www/app-config.js
           cp app-update.js www/app-update.js
           cp configure.py scripts/configure.py
           cp icon.png scripts/icon.png
       - run: npm install --no-audit --no-fund
+      - run: npm run build:auth
       - run: npx cap add android && npx cap sync android
       - run: pip install pillow && python scripts/configure.py
       - name: Build release APK

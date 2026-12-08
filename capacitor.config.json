@@ -7,6 +7,9 @@
       "launchShowDuration": 1500,
       "backgroundColor": "#000000",
       "showSpinner": false
+    },
+    "FirebaseAuthentication": {
+      "providers": ["google.com"]
     }
   }
 }
