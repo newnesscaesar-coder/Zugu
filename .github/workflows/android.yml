@@ -38,6 +38,10 @@ jobs:
           cp app-extras.css www/app-extras.css
           cp policy-data.js www/policy-data.js
           cp assets/launch-screen.png www/assets/launch-screen.png
+          cp assets/ride-card.png www/assets/ride-card.png
+          cp assets/delivery-card.png www/assets/delivery-card.png
+          cp assets/transport-card.png www/assets/transport-card.png
+          cp assets/rent-card.png www/assets/rent-card.png
           cp configure.py scripts/configure.py
           cp icon.png scripts/icon.png
       - run: npm install --no-audit --no-fund

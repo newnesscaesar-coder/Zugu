@@ -184,15 +184,21 @@
     if (!hasAcceptedTerms()) renderConsent(); else homeOrAuth();
   };
   function startLaunchFlow() {
-    var logo=document.getElementById('zrLaunchScreen');
-    var launchDone=function(){
-      if (logo) logo.remove();
+    var splash=document.getElementById('zrLaunchScreen');
+    var startedAt=Date.now();
+    function finishLaunch() {
+      if (splash) splash.remove();
       if (!onboardingComplete()) renderOnboarding();
       else if (user && hasAcceptedTerms()) homePage();
       else if (!hasAcceptedTerms()) renderConsent();
       else window.authPage();
-    };
-    window.setTimeout(launchDone,1500);
+    }
+    function waitForAuthRestore() {
+      var elapsed=Date.now()-startedAt;
+      if (elapsed<1500 || (!window.__zrAuthReady && elapsed<8000)) { window.setTimeout(waitForAuthRestore,100); return; }
+      finishLaunch();
+    }
+    waitForAuthRestore();
   }
   window.openGoogleMapsForPickup = function(){
     if (!pickup || !pickup.location) return;
@@ -283,6 +289,30 @@
   function installSecurity() {
     var native = !!(window.ZRAuth && window.ZRAuth.Capacitor && window.ZRAuth.Capacitor.isNativePlatform());
     if (native && window.ZRAuth.App) {
+      var lastBackAt=0;
+      function exitOnSecondBack() {
+        var now=Date.now();
+        if (now-lastBackAt<2200) { lastBackAt=0; window.ZRAuth.App.exitApp(); return; }
+        lastBackAt=now;
+        var toast=document.querySelector('.zr-back-toast');
+        if (!toast) { toast=document.createElement('div'); toast.className='zr-back-toast'; document.body.appendChild(toast); }
+        toast.textContent='Press back again to exit';
+        window.setTimeout(function(){ if(toast&&toast.parentNode)toast.remove(); },1900);
+      }
+      window.ZRAuth.App.addListener('backButton', function () {
+        if (document.querySelector('#zrLaunchScreen')) return;
+        if (app.querySelector('.zr-consent-backdrop,.zr-lock-screen')) return;
+        if (app.querySelector('.zr-onboarding')) {
+          if (introIndex>0) { window.setZuguIntroSlide(introIndex-1); return; }
+          exitOnSecondBack(); return;
+        }
+        if (!app.querySelector('.zr-dashboard')) {
+          lastBackAt=0;
+          if (user) homePage(); else originalAuthPage();
+          return;
+        }
+        exitOnSecondBack();
+      });
       window.ZRAuth.App.addListener('appStateChange', function (state) {
         if (state.isActive) resumeApp(); else coverApp();
       });
