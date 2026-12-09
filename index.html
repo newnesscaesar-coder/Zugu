@@ -47,7 +47,7 @@ async function requestRide(){
     'Distance: '+q.km.toFixed(1)+' km',
     'Estimated time: '+q.minutes+' min',
     'Estimated fare: UGX '+q.amount.toLocaleString('en-UG'),
-    'Payment preference: '+(paymentMethod==='cash'?'Cash':'Mobile Money'),
+    'Payment method: Cash',
     'Fare breakdown: UGX '+q.rate.base.toLocaleString('en-UG')+' base + '+q.km.toFixed(1)+' km × UGX '+q.rate.perKm.toLocaleString('en-UG')+'/km + '+q.minutes+' min × UGX '+q.rate.perMin.toLocaleString('en-UG')+'/min; minimum UGX '+q.rate.minimum.toLocaleString('en-UG')
   ].join('\n');
   const url='https://wa.me/256764861546?text='+encodeURIComponent(message);
