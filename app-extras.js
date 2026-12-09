@@ -57,9 +57,10 @@
   function serviceScreen(service) {
     if (service === 'Ride') {
       app.innerHTML = pageHeader('Ride') + '<div class="eyebrow">Choose how you want to move</div><h1 class="title">Book a ride</h1><p class="sub">A quick, safe ride around Uganda.</p>' +
-        '<div class="ride-grid"><button class="ride ' + (selected === 'boda' ? 'active' : '') + '" onclick="selectRide(' + "'boda'" + ')"><span class="emoji">🏍️</span><strong>Boda</strong><small>Base UGX 500 · UGX 500/km · UGX 70/min · min UGX 2,000</small></button>' +
-        '<button class="ride ' + (selected === 'car' ? 'active' : '') + '" onclick="selectRide(' + "'car'" + ')"><span class="emoji">🚘</span><strong>Car</strong><small>Base UGX 1,500 · UGX 1,000/km · UGX 100/min · min UGX 6,000</small></button></div>' +
-        '<section class="card"><p>Fare estimate uses road distance and estimated travel time. Waiting, route changes, or disclosed add-ons can change the final quote.</p><button class="btn primary" onclick="startBooking()">Set pickup and destination →</button></section>' + linksBar('Home');
+        '<div class="ride-grid"><button class="ride ' + (selected === 'boda' ? 'active' : '') + '" onclick="selectRide(' + "'boda'" + ')"><span class="emoji">🏍️</span><strong>Boda</strong><small>UGX 500 base · UGX 500/km · UGX 70/min · minimum UGX 2,000</small></button>' +
+        '<button class="ride ' + (selected === 'car' ? 'active' : '') + '" onclick="selectRide(' + "'car'" + ')"><span class="emoji">🚘</span><strong>Car</strong><small>Choose Standard, XL/family, or Premium</small></button></div>' +
+        (selected === 'car' ? '<label for="carClass">Car class</label><select id="carClass" class="btn" onchange="setCarClass(this.value)"><option value="standard" ' + (carClass === 'standard' ? 'selected' : '') + '>Standard · UGX 1,000/km · minimum UGX 6,000</option><option value="xl" ' + (carClass === 'xl' ? 'selected' : '') + '>XL / family · UGX 1,300/km · minimum UGX 8,000</option><option value="premium" ' + (carClass === 'premium' ? 'selected' : '') + '>Premium / executive · UGX 1,800/km · minimum UGX 12,000</option></select>' : '') +
+        '<section class="card"><p>Fare estimate uses road distance, estimated trip time, and the minimum fare for your selected ride. Review it before you confirm.</p><button class="btn primary" onclick="startBooking()">Set pickup and destination →</button></section>' + linksBar('Home');
       return;
     }
     var detail = {

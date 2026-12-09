@@ -1,12 +1,14 @@
 # ZuguRide ride booking setup
 
-This version adds a rider sign-in gate, Google or email/password authentication, current GPS pickup, Google Maps destination search, road-distance routing, boda/car fare estimates, and a Firestore ride request.
+This version supports current GPS pickup, Google Maps destination search and routing, the ZuguRide fare rules, and a live Firestore ride-request status screen.
 
 ## Fare rates
 
-- Boda: UGX 2,000 per kilometre
-- Car: UGX 3,000 per kilometre
-- Estimate formula: Google Maps road distance in kilometres × selected rate, rounded to the nearest shilling.
+- Boda: UGX 500 base + UGX 500/km + UGX 70/min; minimum UGX 2,000.
+- Standard car: UGX 1,500 base + UGX 1,000/km + UGX 100/min; minimum UGX 6,000.
+- XL/family car: UGX 2,000 base + UGX 1,300/km + UGX 120/min; minimum UGX 8,000.
+- Premium/executive: UGX 3,000 base + UGX 1,800/km + UGX 150/min; minimum UGX 12,000.
+- Formula: base + road kilometres × per-km rate + estimated minutes × per-minute rate, then apply the minimum fare.
 
 ## Firebase
 
@@ -27,4 +29,4 @@ This version adds a rider sign-in gate, Google or email/password authentication,
 
 ## Current scope
 
-Ride requests are written to Firestore with a `searching` status. Driver discovery, live driver location, dispatch/acceptance, fare adjustments, and payments are not connected yet; they need a driver app or dispatch service. Location and Maps require Android permission and a configured device/API key.
+Ride requests are written to Firestore with a `searching` status. The rider screen listens for a dispatch/driver service to update the request to `accepted` or `driver_assigned` and add driver details (`driverName`, `driverVehicle`, `vehiclePlate`, `driverPhone`). A driver app or dispatch service must write that assignment; this repository does not currently include one. Location, Places search, routing and reverse geocoding require Android location permission and a configured Google Maps key.
