@@ -62,7 +62,8 @@ async function requestRide(){
     }else{
       window.location.href=url;
     }
-    b.textContent='Continue in WhatsApp';
+    b.disabled=false;
+    b.textContent='Open WhatsApp again';
     setStatus('Ride details are ready in WhatsApp. Tap Send there to submit your request.');
   }catch(e){
     b.disabled=false;b.textContent='Open WhatsApp booking';
