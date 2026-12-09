@@ -62,7 +62,7 @@
 
 /* Keep the app clear of Android system bars and prevent narrow-screen clipping */
 html,body{width:100%;max-width:100%;overflow-x:hidden}
-#app:not(.zr-booking-mode){width:100%;max-width:500px;min-height:100dvh;padding:calc(50px + env(safe-area-inset-top)) max(18px,env(safe-area-inset-left)) calc(32px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-right))}
+#app:not(.zr-booking-mode){width:100%;max-width:500px;min-height:100dvh;padding:calc(50px + env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
 #app:not(.zr-booking-mode) .brand{margin:0 0 24px}
 #app:not(.zr-booking-mode) .title,#app:not(.zr-booking-mode) .sub,#app:not(.zr-booking-mode) .card{max-width:100%;overflow-wrap:anywhere}
 #app.zr-booking-mode .zr-map-topbar{top:max(48px,calc(env(safe-area-inset-top) + 12px))}
