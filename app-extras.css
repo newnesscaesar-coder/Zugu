@@ -7,3 +7,37 @@
 
 /* Fix tile image positioning and show double-back hint */
 .zr-dashboard-grid .zr-service-card{position:relative;overflow:hidden}.zr-back-toast{position:fixed;z-index:10020;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1e2a21;color:#f7fff4;border:1px solid #607c42;border-radius:22px;padding:12px 18px;font-size:14px;box-shadow:0 8px 24px #0009;white-space:nowrap}
+/* Tab scroll reveals and branded ride choices */
+.zr-reveal{opacity:0;transform:translateY(16px);transition:opacity .42s ease,transform .42s cubic-bezier(.2,.75,.25,1);transition-delay:var(--zr-reveal-delay,0ms)}
+.zr-reveal.is-visible{opacity:1;transform:translateY(0)}
+.zr-vehicle-grid .zr-vehicle-card{position:relative;overflow:hidden;min-height:178px;padding:17px;text-align:left;background:linear-gradient(145deg,#13231a,#0d1811);transition:transform .24s ease,border-color .24s ease,box-shadow .24s ease}
+.zr-vehicle-grid .zr-vehicle-card:active{transform:scale(.975)}
+.zr-vehicle-grid .zr-vehicle-card.active{background:linear-gradient(145deg,#20371d,#112217);box-shadow:0 0 0 1px #b7f52255,0 12px 26px #0004}
+.zr-vehicle-card .emoji{position:relative;z-index:2;font-size:25px;margin:0 0 8px}
+.zr-vehicle-card strong,.zr-vehicle-card small{position:relative;z-index:2;display:block;max-width:75%}
+.zr-vehicle-card small{margin-top:4px}
+.zr-ride-art{position:absolute;right:-8px;bottom:-9px;width:62%;height:72%;object-fit:contain;opacity:.88;filter:drop-shadow(0 10px 16px #0006);pointer-events:none;transition:transform .35s ease,opacity .35s ease}
+.zr-ride-art-boda{width:58%;height:74%;right:-2px;bottom:-12px}
+.zr-ride-art-car{width:73%;height:73%;right:-18px;bottom:-10px}
+.zr-vehicle-card.active .zr-ride-art{transform:translateY(-4px) scale(1.03);opacity:1}
+.zr-choice-mark{position:absolute;right:12px;top:12px;z-index:3;display:grid;place-items:center;width:24px;height:24px;border:1px solid #708070;border-radius:50%;color:transparent;font-size:13px;transition:all .2s ease}
+.zr-vehicle-card.active .zr-choice-mark{border-color:var(--green);background:var(--green);color:#10200b;transform:scale(1.08)}
+.zr-class-panel{padding:14px;margin:0 0 15px;border:1px solid #344b34;border-radius:18px;background:linear-gradient(150deg,#14251a,#0d1811)}
+.zr-class-picker{display:grid;gap:8px;margin-top:11px}
+.zr-class-option{display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:10px 12px;text-align:left;color:var(--ink);background:#112017;border:1px solid #304232;border-radius:14px;transition:background .2s ease,border-color .2s ease,transform .2s ease}
+.zr-class-option:active{transform:scale(.985)}
+.zr-class-option.active{border-color:var(--green);background:linear-gradient(105deg,#26391e,#14241a);box-shadow:inset 0 0 0 1px #b7f52235}
+.zr-class-option>span:nth-child(2){display:grid;gap:2px;flex:1}
+.zr-class-option small{font-size:12px;color:var(--muted)}
+.zr-class-option i{width:22px;height:22px;border:1px solid #748274;border-radius:50%;font-size:0;font-style:normal;display:grid;place-items:center;color:transparent}
+.zr-class-option.active i{background:var(--green);border-color:var(--green);color:#17240f;font-size:14px;font-weight:900}
+.zr-class-icon{font-size:23px}
+.zr-payment-card{border:1px solid var(--line);border-radius:18px;padding:14px;margin:12px 0;background:linear-gradient(145deg,#14251a,#0d1811)}
+.zr-payment-options{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px}
+.zr-payment-option{display:grid;grid-template-columns:25px 1fr;column-gap:8px;align-items:center;text-align:left;padding:11px;border:1px solid var(--line);border-radius:13px;background:#122017;color:var(--ink)}
+.zr-payment-option>span{grid-row:span 2;font-size:21px}
+.zr-payment-option small{grid-column:2;color:var(--muted);font-size:11px}
+.zr-payment-option.active{border-color:var(--green);background:#20351b;box-shadow:inset 0 0 0 1px #b7f52230}
+#app.zr-booking-mode #map{height:clamp(430px,62dvh,720px);min-height:430px;width:calc(100% + 36px);margin:14px -18px;border-radius:22px}
+@media(max-height:700px){#app.zr-booking-mode #map{height:58dvh;min-height:360px}}
+@media(prefers-reduced-motion:reduce){.zr-reveal,.zr-vehicle-grid .zr-vehicle-card,.zr-ride-art,.zr-class-option,.zr-choice-mark{transition:none!important;animation:none!important;transform:none!important}}
