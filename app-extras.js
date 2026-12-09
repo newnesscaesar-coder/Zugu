@@ -201,30 +201,11 @@
     }
     waitForAuthRestore();
   }
-  window.openGoogleMapsForPickup = function(){
-    if (!pickup || !pickup.location) return;
-    var rawLat=typeof pickup.location.lat==='function'?pickup.location.lat():pickup.location.lat;
-    var rawLng=typeof pickup.location.lng==='function'?pickup.location.lng():pickup.location.lng;
-    var lat=Number(rawLat),lng=Number(rawLng);
-    if (!Number.isFinite(lat)||!Number.isFinite(lng)) return;
-    var geo='geo:'+lat+','+lng+'?q='+lat+','+lng+'(ZuguRide%20pickup)';
-    var web='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(lat+','+lng);
-    var native=!!(window.ZRAuth&&window.ZRAuth.Capacitor&&window.ZRAuth.Capacitor.isNativePlatform());
-    var launcher=window.ZRAuth&&window.ZRAuth.AppLauncher;
-    if (native&&launcher) launcher.openUrl({url:geo}).then(function(result){if(result&&result.completed===false&&window.ZRAuth.Browser)window.ZRAuth.Browser.open({url:web});}).catch(function(){
-      if(window.ZRAuth.Browser)window.ZRAuth.Browser.open({url:web});else window.open(web,'_blank','noopener');
-    });
-    else if(native&&window.ZRAuth.Browser)window.ZRAuth.Browser.open({url:web});
-    else window.location.assign(web);
-  };
   window.openDashboardMaps = function(){
-    if (!navigator.geolocation) { alert('Location access is unavailable on this device.'); return; }
-    navigator.geolocation.getCurrentPosition(function(pos){
-      pickup={location:{lat:pos.coords.latitude,lng:pos.coords.longitude},label:'My current location'};
-      window.openGoogleMapsForPickup();
-    },function(){alert('Allow location access to mark your pickup in Google Maps.');},{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
+    if (typeof window.startBooking === 'function') window.startBooking();
+    else openZuguService('Ride');
   };
-  window.showZuguPolicy = function (kind) { showFullPolicy(kind); };
+    window.showZuguPolicy = function (kind) { showFullPolicy(kind); };
   window.showZuguPage = function (name) {
     if (name === 'Home') return homePage();
     if (name === 'More') return morePage();
