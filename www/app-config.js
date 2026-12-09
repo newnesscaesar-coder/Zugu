@@ -9,5 +9,5 @@ window.ZR_CONFIG = {
     appId: "1:536473477871:web:9711f00545f8f1eb37711a",
     measurementId: "G-D0HKYWMFJ8"
   },
-  googleMapsApiKey: "YOUR_GOOGLE_MAPS_API_KEY"
+  googleMapsApiKey: "AIzaSyC1QacM20MSx2e1MBK_RiApHEBCZr8OY-M"
 };
