@@ -200,7 +200,7 @@
     }
     function waitForAuthRestore() {
       var elapsed=Date.now()-startedAt;
-      if (elapsed<500 || (!window.__zrAuthReady && elapsed<3000)) { window.setTimeout(waitForAuthRestore,100); return; }
+      if (elapsed<150 || (!window.__zrAuthReady && elapsed<1000)) { window.setTimeout(waitForAuthRestore,100); return; }
       finishLaunch();
     }
     waitForAuthRestore();
