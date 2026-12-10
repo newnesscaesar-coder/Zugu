@@ -18,7 +18,8 @@ async function loadPricingCatalog(){
   try{
    var fn=firebase.app().functions("us-central1").httpsCallable("getPricingCatalog");
    var result=await fn({}),c=result.data||{};
-   walletWarningThreshold=Number(c.warningOutstandingUGX)||10000;walletBlockThreshold=Number(c.bookingBlockOutstandingUGX)||15000;\n   rates={};Object.keys(c.deliver||{}).forEach(function(k){var v=c.deliver[k];rates[k]={label:v.label,use:deliveryDescriptions[k]||v.use||"",base:v.base,km:v.perKm,min:v.minimum,free:v.freeLoadingMin,wait:v.waitingPerMin,stop:v.extraStop,commission:(c.commission.deliver||{})[k],cell:deliveryCells[k]||[0,0]};});
+   walletWarningThreshold=Number(c.warningOutstandingUGX)||10000;walletBlockThreshold=Number(c.bookingBlockOutstandingUGX)||15000;
+   rates={};Object.keys(c.deliver||{}).forEach(function(k){var v=c.deliver[k];rates[k]={label:v.label,use:deliveryDescriptions[k]||v.use||"",base:v.base,km:v.perKm,min:v.minimum,free:v.freeLoadingMin,wait:v.waitingPerMin,stop:v.extraStop,commission:(c.commission.deliver||{})[k],cell:deliveryCells[k]||[0,0]};});
    rentRates={};Object.keys(c.rent||{}).forEach(function(k){var v=c.rent[k];rentRates[k]={label:v.label,self:v.self,driver:v.driver,cell:rentCells[k]||[0,0]};});
    pricingError="";
    return c;
