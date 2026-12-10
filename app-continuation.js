@@ -26,7 +26,7 @@ var rentRates={
 };
 function money(n){return 'UGX '+Math.round(Number(n)||0).toLocaleString('en-UG')}
 function esc2(s){return String(s||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function personName(){return window.user&&(user.displayName||(user.email&&user.email.split('@')[0]))||'there'}
+function personName(){return user&&(user.displayName||(user.email&&user.email.split('@')[0]))||'there'}
 function localHour(){try{return Number(new Intl.DateTimeFormat('en-UG',{timeZone:'Africa/Kampala',hour:'numeric',hourCycle:'h23'}).format(new Date()))}catch(e){return new Date().getHours()}}
 function greeting(){var h=localHour();return h<12?'Good morning':h<17?'Good afternoon':'Good evening'}
 function injectStyles(){
@@ -68,7 +68,7 @@ function injectStyles(){
  document.head.appendChild(s);
 }
 function rememberAccount(){
- try{if(!window.user||!user.email)return;var a=JSON.parse(localStorage.getItem('zrSavedAccounts')||'[]');if(!a.some(function(x){return x.email===user.email}))a.unshift({email:user.email,name:user.displayName||user.email.split('@')[0]});localStorage.setItem('zrSavedAccounts',JSON.stringify(a.slice(0,6)))}catch(e){}
+ try{if(!user||!user.email)return;var a=JSON.parse(localStorage.getItem('zrSavedAccounts')||'[]');if(!a.some(function(x){return x.email===user.email}))a.unshift({email:user.email,name:user.displayName||user.email.split('@')[0]});localStorage.setItem('zrSavedAccounts',JSON.stringify(a.slice(0,6)))}catch(e){}
 }
 function pageChanged(){
  if(!app)return;injectStyles();
@@ -126,7 +126,7 @@ function updateExtraQuote(){
  if(service==='Rent'){var box2=document.getElementById('zrExtraQuote');if(box2){box2.classList.remove('hidden');var hrs=Math.max(2,Number(document.getElementById('zrRentHours')&&document.getElementById('zrRentHours').value)||2),idx=rentTerm==='hour'?0:rentTerm==='day'?1:2,v=rentRates[rentKey],value=v[rentMode][idx];if(rentTerm==='hour')value*=hrs;document.getElementById('zrQuoteLines').innerHTML='<div class="zr-quote-line"><span>'+esc2(v.label)+' · '+(rentMode==='driver'?'With driver':'Self-drive')+'</span><b>'+rentTerm+'</b></div><div class="zr-quote-line"><span>Rental service charge</span><b>'+money(value)+'</b></div><div class="small">Refundable deposit, mileage, fuel and extras will be itemised before payment.</div>';document.getElementById('zrQuoteTotal').textContent='Rental estimate: '+money(value);var b=document.getElementById('requestBtn');if(b){b.disabled=!(pickup&&destination);b.textContent=b.disabled?'Set pickup and destination':'Request rental →'}}}
 }
 async function calculateExtraRoute(){
- if(!pickup||!destination||!window.RouteClass){setBookingStatus('Set your pickup and destination first.');return}
+ if(!pickup||!destination||!RouteClass){setBookingStatus('Set your pickup and destination first.');return}
  setBookingStatus('Calculating road route…');
  try{
   var response=await RouteClass.computeRoutes({origin:routePoint(pickup.location),destination:routePoint(destination.location),travelMode:'DRIVING',fields:['distanceMeters','durationMillis','path','viewport']});
