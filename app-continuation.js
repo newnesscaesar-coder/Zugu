@@ -255,7 +255,8 @@ window.showZuguPage=function(name){
  if(name==='Profile')return renderProfile();
  if(name==='Switch Account')return accountPage();
  if(name==='More')return renderMore();
- if(name==='Notifications')return renderNotifications();\n if(name==='App Updates')return renderAppUpdates();
+ if(name==='Notifications')return renderNotifications();
+ if(name==='App Updates')return renderAppUpdates();
  if(name==='Admin Pricing')return renderAdminPricing();
  if(name==='Wallet')return renderWallet();
  if(name==='Home'){service='Ride';app.classList.remove('zr-booking-mode');return oldShowPage(name)}
