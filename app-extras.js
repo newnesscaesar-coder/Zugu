@@ -59,12 +59,12 @@
   function serviceScreen(service) {
     if (service === 'Ride') {
       app.innerHTML = pageHeader('Ride') + '<div class="eyebrow">Choose how you want to move</div><h1 class="title">Book a ride</h1><p class="sub">A quick, safe ride around Uganda.</p>' +
-        '<div class="ride-grid zr-vehicle-grid"><button class="ride zr-vehicle-card ' + (selected === 'boda' ? 'active' : '') + '" onclick="selectRide(' + "'boda'" + ')"><span class="emoji">🏍️</span><img class="zr-ride-art zr-ride-art-boda" src="' + vehicleArtBoda + '" alt=""><strong>Boda</strong><small>Fare shown after you choose a destination</small><span class="zr-choice-mark">✓</span></button>' +
+        '<div class="ride-grid zr-vehicle-grid"><button class="ride zr-vehicle-card ' + (selected === 'boda' ? 'active' : '') + '" onclick="selectRide(' + "'boda'" + ')"><span class="emoji">🏍️</span><img class="zr-ride-art zr-ride-art-boda" src="' + vehicleArtBoda + '" alt=""><strong>Boda</strong><small>From UGX 2,000</small><span class="zr-choice-mark">✓</span></button>' +
         '<button class="ride zr-vehicle-card ' + (selected === 'car' ? 'active' : '') + '" onclick="selectRide(' + "'car'" + ')"><span class="emoji">🚘</span><img class="zr-ride-art zr-ride-art-car" src="' + vehicleArtCar + '" alt=""><strong>Car</strong><small>Standard, XL/family, or Premium</small><span class="zr-choice-mark">✓</span></button></div>' +
         (selected === 'car' ? '<div class="zr-class-panel"><div class="row"><strong>Choose a car type</strong><span class="eyebrow">3 options</span></div><div class="zr-class-picker">' +
-          '<button type="button" class="zr-class-option ' + (carClass === 'standard' ? 'active' : '') + '" onclick="setCarClass(' + "'standard'" + ')"><span class="zr-class-icon">🚗</span><span><b>Standard</b><small>Live fare from approved pricing</small></span><i>✓</i></button>' +
-          '<button type="button" class="zr-class-option ' + (carClass === 'xl' ? 'active' : '') + '" onclick="setCarClass(' + "'xl'" + ')"><span class="zr-class-icon">🚙</span><span><b>XL / family</b><small>Live fare from approved pricing</small></span><i>✓</i></button>' +
-          '<button type="button" class="zr-class-option ' + (carClass === 'premium' ? 'active' : '') + '" onclick="setCarClass(' + "'premium'" + ')"><span class="zr-class-icon">✨</span><span><b>Premium / executive</b><small>Live fare from approved pricing</small></span><i>✓</i></button></div></div>' : '') +
+          '<button type="button" class="zr-class-option ' + (carClass === 'standard' ? 'active' : '') + '" onclick="setCarClass(' + "'standard'" + ')"><span class="zr-class-icon">🚗</span><span><b>Standard</b><small>UGX 1,000/km · min UGX 6,000</small></span><i>✓</i></button>' +
+          '<button type="button" class="zr-class-option ' + (carClass === 'xl' ? 'active' : '') + '" onclick="setCarClass(' + "'xl'" + ')"><span class="zr-class-icon">🚙</span><span><b>XL / family</b><small>UGX 1,300/km · min UGX 8,000</small></span><i>✓</i></button>' +
+          '<button type="button" class="zr-class-option ' + (carClass === 'premium' ? 'active' : '') + '" onclick="setCarClass(' + "'premium'" + ')"><span class="zr-class-icon">✨</span><span><b>Premium / executive</b><small>UGX 1,800/km · min UGX 12,000</small></span><i>✓</i></button></div></div>' : '') +
         '<section class="card"><p>Fare estimate uses road distance, estimated trip time, and the minimum fare for your selected ride. Review it before you confirm.</p><button class="btn primary" onclick="startBooking()">Set pickup and destination →</button></section>' + linksBar('Home');
       return;
     }
@@ -131,9 +131,12 @@
     });
   }
   function coverApp() {
-    // Track background time without adding a full-screen WebView layer.
-    // Android may not always deliver the matching resume event after dialogs or keyboard changes.
-    if (!inactiveAt) inactiveAt = Date.now();
+    if (privacyCover) return;
+    inactiveAt = Date.now();
+    privacyCover = document.createElement('div');
+    privacyCover.className = 'zr-privacy-cover';
+    privacyCover.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(privacyCover);
   }
   function resumeApp() {
     if (!inactiveAt) return;
@@ -187,6 +190,7 @@
   };
   function startLaunchFlow() {
     var splash=document.getElementById('zrLaunchScreen');
+    var startedAt=Date.now();
     function finishLaunch() {
       if (splash) splash.remove();
       if (!onboardingComplete()) renderOnboarding();
@@ -194,9 +198,12 @@
       else if (!hasAcceptedTerms()) renderConsent();
       else window.authPage();
     }
-    // Render immediately. Firebase restores the session asynchronously and its
-    // auth-state listener will switch to the signed-in home when ready.
-    finishLaunch();
+    function waitForAuthRestore() {
+      var elapsed=Date.now()-startedAt;
+      if (elapsed<1500 || (!window.__zrAuthReady && elapsed<8000)) { window.setTimeout(waitForAuthRestore,100); return; }
+      finishLaunch();
+    }
+    waitForAuthRestore();
   }
   window.openDashboardMaps = function(){
     if (typeof window.startBooking === 'function') window.startBooking();
@@ -286,7 +293,8 @@
           exitOnSecondBack(); return;
         }
         if (!app.querySelector('.zr-dashboard')) {
-          exitOnSecondBack();
+          lastBackAt=0;
+          if (user) homePage(); else originalAuthPage();
           return;
         }
         exitOnSecondBack();
@@ -304,6 +312,30 @@
     window.addEventListener('pageshow', resumeApp);
   }
 
+  function installRevealAnimations() {
+    if (!('IntersectionObserver' in window)) return;
+    var revealObserver = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -24px 0px' });
+    function revealTargets() {
+      var targets = app.querySelectorAll('.zr-page-header,.eyebrow,.title,.sub,.card,.ride,.zr-more-grid,.zr-policy-button,.zr-service-card,.zr-payment-card');
+      targets.forEach(function (target, index) {
+        if (target.dataset.zrReveal === '1') return;
+        target.dataset.zrReveal = '1';
+        target.classList.add('zr-reveal');
+        target.style.setProperty('--zr-reveal-delay', Math.min(index % 7, 6) * 45 + 'ms');
+        revealObserver.observe(target);
+      });
+    }
+    var tabObserver = new MutationObserver(revealTargets);
+    tabObserver.observe(app, { childList: true, subtree: true });
+    revealTargets();
+  }
   startLaunchFlow();
   installSecurity();
 }());
