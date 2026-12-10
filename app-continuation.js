@@ -44,7 +44,7 @@ function injectStyles(){
  '.zr-dashboard .zr-bottom-nav .zr-tab-book{position:relative;z-index:2;width:78px;height:78px;min-width:78px;flex:0 0 78px;margin-top:-24px;border:2px solid #e9ffb2;border-radius:50%;background:radial-gradient(circle at 34% 26%,#e4ff82,#a8ee00 54%,#70ce05);color:#12210a;font-size:34px;box-shadow:0 0 0 6px #8ce53122,0 0 22px #86f23dee,inset 0 2px 8px #fff8}'+
  '.zr-bottom-nav .zr-tab-book span{font-size:43px;line-height:1}'+
  '.zr-dashboard .zr-bottom-nav .zr-tab-book.active{transform:scale(1.02)}'+
- '.zr-home-greeting button{display:none!important}'+
+ '.zr-home-greeting button{display:none!important}.zr-dashboard-grid [data-service="Transport"]{display:none!important}'+
  '.btn,.zr-policy-button,.zr-more-grid button,.ride,.zr-service-card,.zr-class-option,.zr-payment-option{border-radius:18px;transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}'+
  '.btn.primary{background:linear-gradient(110deg,#d4ff70,#a4ec11);box-shadow:0 5px 18px #a2ed2340}'+
  '.btn.google{background:linear-gradient(110deg,#cfff50,#a4e812);color:#13200c;border:1px solid #dbff96;display:flex;align-items:center;justify-content:center;gap:10px}'+
@@ -186,7 +186,7 @@ async function requestExtraBooking(){
   detail=['*ZuguRide vehicle rental request*','Customer: '+personName(),'Vehicle: '+v.label,'Hire type: '+(rentMode==='driver'?'With driver':'Self-drive'),'Duration: '+(rentTerm==='hour'?hrs+' hours':rentTerm==='day'?'24 hours':'7 days'),'Pickup / collection: '+(pickup.label||'Current location'),'Drop-off: '+destination.label,'Contact phone: '+phone,'Estimated rental service charge: '+money(total),'Payment method: Cash (online setup pending)'];
  }else{
   var parcel=(document.getElementById('zrParcel').value||'').trim();if(!parcel){setBookingStatus('Describe the parcel or cargo before requesting delivery.');return}total=q.total;
-  detail=['*ZuguRide delivery request*','Customer: '+personName(),'Vehicle: '+q.rate.label,'Parcel / cargo: '+parcel,'Pickup: '+(pickup.label||'Current location'),'Delivery destination: '+destination.label,'Recipient phone — rider call contact: '+phone,'Distance: '+q.routeKm.toFixed(1)+' km','Estimated fare: '+money(q.breakdown.dispatchAndDistance),'Additional stops and route distance: '+money(q.breakdown.extraStopsAndDistance),'Waiting beyond free loading: '+money(q.breakdown.waiting),'Extra helpers: '+money(q.breakdown.helpers),'Estimated total: '+money(total),'Payment method: Cash (online setup pending)','Provider commission: '+q.commissionPercent+'% of completed service charge'];
+  detail=['*ZuguRide delivery request*','Customer: '+personName(),'Vehicle: '+rates[deliveryKey].label,'Parcel / cargo: '+parcel,'Pickup: '+(pickup.label||'Current location'),'Delivery destination: '+destination.label,'Recipient phone — rider call contact: '+phone,'Distance: '+route.quote.km.toFixed(1)+' km','Estimated fare: '+money(q.breakdown.dispatchAndDistance),'Additional stops and route distance: '+money(q.breakdown.extraStopsAndDistance),'Waiting beyond free loading: '+money(q.breakdown.waiting),'Extra helpers: '+money(q.breakdown.helpers),'Estimated total: '+money(total),'Payment method: Cash (online setup pending)','Provider commission: '+q.commissionPercent+'% of completed service charge'];
   if(helpers>0&&!document.getElementById('zrHelperHours').value){setBookingStatus('Confirm the helper hours to include the helper charge.');return}
  }
  detail.push('Request is a demo booking sent for dispatch confirmation.');
@@ -215,6 +215,13 @@ function renderProfile(){
  rememberAccount();var current=user&&(user.displayName||user.email)||'Guest';
  app.innerHTML='<div class="zr-extra-screen"><div class="zr-page-header"><button class="back" onclick="showZuguPage(\'Home\')">‹</button><strong>Profile</strong></div><section class="card"><div class="eyebrow">Your account</div><h1 class="title">'+esc2(current)+'</h1><button class="zr-policy-button" onclick="showZuguPage(\'Switch Account\')">⇄ &nbsp; Switch account</button><button class="zr-policy-button" onclick="showZuguPage(\'Support\')">☎ &nbsp; Support</button><button class="zr-policy-button" onclick="signOut()">Sign out</button></section></div>'+navBar('Profile');
 }
+async function renderAdminPricing(){
+ app.innerHTML='<div class="zr-extra-screen"><div class="zr-page-header"><button class="back" onclick="showZuguPage(\\'More\\')">‹</button><strong>Admin pricing</strong></div><section class="card"><div class="eyebrow">Restricted controls</div><h1 class="title">Pricing console</h1><p class="sub">Edit approved prices, commissions and wallet thresholds. Changes are checked and audited on the server.</p><textarea id="zrPricingJson" rows="22" spellcheck="false" style="width:100%;background:#101b12;color:#e9f7e5;border:1px solid #536a4a;border-radius:14px;padding:12px;font:12px/1.45 monospace">Loading current settings…</textarea><button class="btn primary" onclick="saveAdminPricing()">Save pricing</button><div id="zrAdminPricingMessage" class="small"></div></section></div>'+navBar('Home');
+ try{await loadPricingCatalog();var fn=firebase.app().functions("us-central1").httpsCallable("getPricingCatalog"),res=await fn({}),area=document.getElementById("zrPricingJson");if(area)area.value=JSON.stringify(res.data,null,2)}catch(e){var m=document.getElementById("zrAdminPricingMessage");if(m)m.textContent="Admin pricing is unavailable. Your account needs the admin claim and the server functions must be deployed."}
+}
+window.saveAdminPricing=async function(){
+ var area=document.getElementById("zrPricingJson"),m=document.getElementById("zrAdminPricingMessage");if(!area||!m)return;
+ try{var pricing=JSON.parse(area.value),fn=firebase.app().functions("us-central1").httpsCallable("savePricingRules"),res=await fn({pricing:pricing,reason:"Admin pricing console update"});m.textContent=res.data.saved?"Pricing saved and recorded in the audit log.":"Pricing was not saved.";await loadPricingCatalog()}catch(e){m.textContent=(e&&e.message)||"Could not save pricing. Check your admin access and the JSON.";}}
 function renderMore(){
  app.innerHTML='<div class="zr-extra-screen"><div class="zr-page-header"><button class="back" onclick="showZuguPage(\'Home\')">‹</button><strong>More in ZuguRide</strong></div><div class="zr-more-grid"><button onclick="showZuguPage(\'Support\')"><span>☎</span><b>Support</b><small>Call or email ZuguRide</small></button><button onclick="showZuguPage(\'Security\')"><span>🔒</span><b>Safety &amp; security</b><small>App lock and help</small></button><button onclick="showZuguPage(\'Notifications\')"><span>♧</span><b>Notifications</b><small>Booking and payment updates</small></button></div><section class="card"><h2>Appearance</h2><p class="sub">Choose the app theme for this device.</p><button class="btn secondary" onclick="toggleZuguTheme()">'+(document.documentElement.classList.contains('zr-light-theme')?'Switch to dark theme':'Switch to light theme')+'</button><button class="zr-policy-button" onclick="showZuguPolicy(\'customer\')">Customer Terms &amp; Conditions</button><button class="zr-policy-button" onclick="shareZuguRide()">Share ZuguRide</button><button class="zr-policy-button" onclick="signOut()">Sign out</button></section></div>'+navBar('Home');
 }
@@ -239,6 +246,7 @@ window.showZuguPage=function(name){
  if(name==='Switch Account')return accountPage();
  if(name==='More')return renderMore();
  if(name==='Notifications')return renderNotifications();
+ if(name==='Admin Pricing')return renderAdminPricing();
  if(name==='Wallet')return renderWallet();
  if(name==='Home'){service='Ride';app.classList.remove('zr-booking-mode');return oldShowPage(name)}
  return oldShowPage(name)
