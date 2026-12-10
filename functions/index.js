@@ -167,3 +167,25 @@ exports.savePricingRules = onCall({ region: REGION }, async (request) => {
   await db.collection("pricingAudit").add({oldValue:old,newValue:next,administratorUid:request.auth.uid,reason:String(request.data.reason||"Pricing settings updated").slice(0,300),createdAt:FieldValue.serverTimestamp()});
   return {saved:true,warningOutstandingUGX:warning,bookingBlockOutstandingUGX:block};
 });
+
+exports.applyVerifiedWalletRepayment = onCall({ region: REGION }, async (request) => {
+  requireAuth(request);
+  const uid=request.auth.uid, id=String((request.data||{}).transactionId||"");
+  if(!id || !/^[A-Za-z0-9_-]{1,128}$/.test(id)) throw new HttpsError("invalid-argument","A valid payment transaction ID is required.");
+  const paymentRef=db.collection("paymentTransactions").doc(id), repaymentRef=db.collection("walletRepayments").doc(id), walletRef=db.doc("providerWallets/"+uid), ledgerRef=db.collection("walletLedger").doc("repayment-"+id);
+  return db.runTransaction(async tx=>{
+    const [paymentSnap,repaymentSnap,walletSnap]=await Promise.all([tx.get(paymentRef),tx.get(repaymentRef),tx.get(walletRef)]);
+    if(repaymentSnap.exists) return {alreadyApplied:true};
+    if(!paymentSnap.exists) throw new HttpsError("not-found","Verified payment record not found.");
+    const payment=paymentSnap.data();
+    if(payment.providerUid!==uid || payment.purpose!=="wallet_repayment" || payment.status!=="confirmed") throw new HttpsError("permission-denied","This payment is not a verified wallet repayment for this provider.");
+    const amount=integer(payment.amountUGX,"repayment amount"),wallet=walletSnap.exists?walletSnap.data():{};
+    const outstanding=Math.max(0,Number(wallet.outstanding||0)),paid=Math.min(amount,outstanding),remaining=Math.max(0,outstanding-paid),excess=amount-paid;
+    const available=Number(wallet.available||0)+excess,pending=Number(wallet.pending||0);
+    tx.set(walletRef,{available,pending,outstanding:remaining,updatedAt:FieldValue.serverTimestamp()},{merge:true});
+    tx.create(repaymentRef,{transactionId:id,providerUid:uid,amountUGX:amount,appliedToDebtUGX:paid,excessCreditedUGX:excess,createdAt:FieldValue.serverTimestamp()});
+    tx.create(ledgerRef,{entryType:"wallet_repayment",providerUid:uid,transactionId:id,amountUGX:amount,appliedToDebtUGX:paid,excessCreditedUGX:excess,outstandingAfterUGX:remaining,createdAt:FieldValue.serverTimestamp()});
+    tx.update(paymentRef,{walletRepaymentApplied:true,appliedAt:FieldValue.serverTimestamp()});
+    return {alreadyApplied:false,appliedToDebtUGX:paid,outstandingUGX:remaining,availableUGX:available,bookingAccessRestored:remaining<Number((await pricing()).bookingBlockOutstandingUGX||15000)};
+  });
+});
