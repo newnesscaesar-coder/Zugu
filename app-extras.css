@@ -66,3 +66,43 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 #app:not(.zr-booking-mode) .brand{margin:0 0 24px}
 #app:not(.zr-booking-mode) .title,#app:not(.zr-booking-mode) .sub,#app:not(.zr-booking-mode) .card{max-width:100%;overflow-wrap:anywhere}
 #app.zr-booking-mode .zr-map-topbar{top:max(48px,calc(env(safe-area-inset-top) + 12px))}
+
+
+/* Touch-safe navigation in the luminous green reference style */
+button,.zr-bottom-nav button{touch-action:manipulation}
+.zr-privacy-cover{display:none!important;pointer-events:none!important}
+.zr-bottom-nav{box-sizing:border-box;bottom:max(10px,env(safe-area-inset-bottom));width:min(calc(100% - 22px),500px);min-height:74px;padding:8px 8px;align-items:center;gap:4px;border:1px solid #72ee32;border-radius:38px;background:linear-gradient(135deg,#07180d 0%,#0d2710 55%,#06150b 100%);box-shadow:0 0 8px #73ff2b88,inset 0 0 15px #5cff1630;backdrop-filter:blur(14px)}
+.zr-bottom-nav button{position:relative;flex:1;min-width:0;min-height:56px;padding:5px 2px;border:1px solid transparent;border-radius:28px;color:#e7f3e7;font-size:clamp(9px,2.8vw,13px);font-weight:700;line-height:1.1}
+.zr-bottom-nav button span{font-size:23px;color:inherit;line-height:1}
+.zr-bottom-nav button.active{color:#bdff00;background:linear-gradient(135deg,#1e4e0d,#0c2b0a);border-color:#83f522;box-shadow:0 0 14px #73f52d99,inset 0 0 10px #80ff2040}
+.zr-bottom-nav button.zr-tab-book{flex:0 0 68px;width:62px;height:62px;min-height:62px;margin-top:-17px;border:3px solid #a6ff20;border-radius:50%;background:radial-gradient(circle at 36% 28%,#d2ff28,#66df00 65%,#3b9d00);color:#102b09;font-size:34px;box-shadow:0 0 18px #80ff49aa,inset 0 0 11px #ebff8370}
+.zr-dashboard{padding-bottom:112px!important}
+.zr-dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.zr-flow-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0 22px}
+.zr-flow-card{display:flex;flex-direction:column;gap:8px;min-width:0;padding:10px;border:1px solid #4f8736;border-radius:18px;background:linear-gradient(145deg,#122016,#09130d);color:var(--ink);text-align:left;box-shadow:0 6px 16px #0005;cursor:pointer}
+.zr-flow-card:active,.zr-account-option:active{transform:scale(.98)}
+.zr-flow-image{display:block;width:100%;aspect-ratio:1.55;border-radius:12px;background-size:400% 200%;background-repeat:no-repeat;background-color:#172519}
+.zr-rent-grid .zr-flow-image{background-size:300% 200%}
+.zr-flow-card b{font-size:15px}.zr-flow-card small{font-size:12px;color:var(--muted);line-height:1.35}.zr-flow-price{font-weight:800;color:#bcff00;font-size:12px}
+.zr-booking-mode .zr-booking-view{height:100dvh;max-height:100dvh;display:flex;flex-direction:column}
+.zr-booking-mode .zr-map-stage{position:relative;flex:0 0 40dvh;min-height:220px}
+.zr-booking-mode .zr-map-stage .map{height:100%;min-height:220px}
+.zr-booking-mode .zr-booking-controls{flex:1;overflow:auto;padding-bottom:max(95px,calc(env(safe-area-inset-bottom) + 86px))}
+.zr-flow-extras,.zr-payment-card,.zr-rent-controls{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.zr-payment-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.zr-payment-option{min-width:0;padding:10px 6px;border:1px solid var(--line);border-radius:13px;background:var(--surface2);color:var(--ink);text-align:left;cursor:pointer}
+.zr-payment-option span,.zr-payment-option b,.zr-payment-option small{display:block}.zr-payment-option small{font-size:10px;line-height:1.25;color:var(--muted);margin-top:4px}
+.zr-payment-option.active{border-color:#a5f62a;box-shadow:0 0 10px #8cf52d55}
+.zr-account-option{display:flex;width:100%;align-items:center;gap:12px;padding:12px;margin:8px 0;border:1px solid var(--line);border-radius:14px;background:var(--surface2);color:var(--ink);text-align:left;cursor:pointer}
+.zr-account-option span:nth-child(2){display:grid;gap:3px;flex:1}.zr-account-option small{color:var(--muted)}
+.zr-wallet-rule,.zr-notification-row{padding:12px 0;border-bottom:1px solid var(--line)}.zr-wallet-rule small,.zr-notification-row small{display:block;color:var(--muted);margin-top:4px}
+.btn.google.zr-google-button{background:#8bdc18;color:#14210f;border:0}.zr-google-button{display:flex!important;align-items:center;justify-content:center;gap:10px}.zr-google-button svg{width:22px;height:22px;flex:0 0 22px}
+.zr-phone-block{margin:12px 0}.zr-phone-block input{width:100%}
+.zr-tab-motion{animation:zrTabFadeUp .18s ease-out both}
+@keyframes zrTabFadeUp{from{opacity:.78;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.zr-light-theme{--ink:#18231b;--muted:#58645b;--surface:#fff;--surface2:#f1f5ef;--line:#cbd6c8;background:#f4f7f3;color:#18231b}
+.zr-light-theme .zr-dashboard,.zr-light-theme .card,.zr-light-theme .zr-booking-controls,.zr-light-theme .zr-flow-card{background:#fff;color:#18231b}
+.zr-light-theme .zr-bottom-nav{background:linear-gradient(135deg,#ecffdf,#f7fff0 55%,#e6f6d8)}
+.zr-light-theme .zr-bottom-nav button{color:#243522}.zr-light-theme .zr-bottom-nav button.active{color:#4b9700}
+.zr-light-theme .zr-home-greeting button{color:#243522}
+@media(max-width:360px){.zr-bottom-nav{width:calc(100% - 12px);gap:1px}.zr-bottom-nav button.zr-tab-book{flex-basis:58px;width:56px;height:56px;min-height:56px}}

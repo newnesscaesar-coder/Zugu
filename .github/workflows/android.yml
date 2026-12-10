@@ -35,6 +35,7 @@ jobs:
           cp app-config.js www/app-config.js
           cp app-update.js www/app-update.js
           cp app-extras.js www/app-extras.js
+          cp service-flows.js www/service-flows.js
           cp app-extras.css www/app-extras.css
           cp policy-data.js www/policy-data.js
           cp assets/launch-screen.png www/assets/launch-screen.png
@@ -42,6 +43,8 @@ jobs:
           cp assets/delivery-card.png www/assets/delivery-card.png
           cp assets/transport-card.png www/assets/transport-card.png
           cp assets/rent-card.png www/assets/rent-card.png
+          cp assets/delivery-sprite.png www/assets/delivery-sprite.png
+          cp assets/rent-sprite.png www/assets/rent-sprite.png
           cp configure.py scripts/configure.py
           cp icon.png scripts/icon.png
       - run: npm install --no-audit --no-fund

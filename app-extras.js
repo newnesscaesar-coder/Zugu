@@ -131,12 +131,10 @@
     });
   }
   function coverApp() {
-    if (privacyCover) return;
+    // Keep lifecycle tracking for the lock timer without placing a touch-blocking
+    // full-screen element above the app controls.
     inactiveAt = Date.now();
-    privacyCover = document.createElement('div');
-    privacyCover.className = 'zr-privacy-cover';
-    privacyCover.setAttribute('aria-hidden', 'true');
-    document.body.appendChild(privacyCover);
+    if (privacyCover) { privacyCover.remove(); privacyCover = null; }
   }
   function resumeApp() {
     if (!inactiveAt) return;
