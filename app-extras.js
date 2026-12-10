@@ -131,12 +131,9 @@
     });
   }
   function coverApp() {
-    if (privacyCover) return;
-    inactiveAt = Date.now();
-    privacyCover = document.createElement('div');
-    privacyCover.className = 'zr-privacy-cover';
-    privacyCover.setAttribute('aria-hidden', 'true');
-    document.body.appendChild(privacyCover);
+    // Track background time without adding a full-screen WebView layer.
+    // Android may not always deliver the matching resume event after dialogs or keyboard changes.
+    if (!inactiveAt) inactiveAt = Date.now();
   }
   function resumeApp() {
     if (!inactiveAt) return;
@@ -289,8 +286,7 @@
           exitOnSecondBack(); return;
         }
         if (!app.querySelector('.zr-dashboard')) {
-          lastBackAt=0;
-          if (user) homePage(); else originalAuthPage();
+          exitOnSecondBack();
           return;
         }
         exitOnSecondBack();
