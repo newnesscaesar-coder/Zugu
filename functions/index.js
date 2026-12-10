@@ -172,6 +172,7 @@ exports.applyVerifiedWalletRepayment = onCall({ region: REGION }, async (request
   requireAuth(request);
   const uid=request.auth.uid, id=String((request.data||{}).transactionId||"");
   if(!id || !/^[A-Za-z0-9_-]{1,128}$/.test(id)) throw new HttpsError("invalid-argument","A valid payment transaction ID is required.");
+  const p=await pricing();
   const paymentRef=db.collection("paymentTransactions").doc(id), repaymentRef=db.collection("walletRepayments").doc(id), walletRef=db.doc("providerWallets/"+uid), ledgerRef=db.collection("walletLedger").doc("repayment-"+id);
   return db.runTransaction(async tx=>{
     const [paymentSnap,repaymentSnap,walletSnap]=await Promise.all([tx.get(paymentRef),tx.get(repaymentRef),tx.get(walletRef)]);
@@ -186,6 +187,6 @@ exports.applyVerifiedWalletRepayment = onCall({ region: REGION }, async (request
     tx.create(repaymentRef,{transactionId:id,providerUid:uid,amountUGX:amount,appliedToDebtUGX:paid,excessCreditedUGX:excess,createdAt:FieldValue.serverTimestamp()});
     tx.create(ledgerRef,{entryType:"wallet_repayment",providerUid:uid,transactionId:id,amountUGX:amount,appliedToDebtUGX:paid,excessCreditedUGX:excess,outstandingAfterUGX:remaining,createdAt:FieldValue.serverTimestamp()});
     tx.update(paymentRef,{walletRepaymentApplied:true,appliedAt:FieldValue.serverTimestamp()});
-    return {alreadyApplied:false,appliedToDebtUGX:paid,outstandingUGX:remaining,availableUGX:available,bookingAccessRestored:remaining<Number((await pricing()).bookingBlockOutstandingUGX||15000)};
+    return {alreadyApplied:false,appliedToDebtUGX:paid,outstandingUGX:remaining,availableUGX:available,bookingAccessRestored:remaining<Number(p.bookingBlockOutstandingUGX||15000)};
   });
 });
