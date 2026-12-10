@@ -7,23 +7,27 @@ var oldStartBooking=window.startBooking;
 var oldCalculateRoute=window.calculateRoute;
 var service='Ride', deliveryKey='boda', rentKey='economy', rentMode='self', rentTerm='day';
 var deliveryStops=0, extraKm=0, waiting=0, helpers=0, helperHours=1;
-var rates={
-  boda:{label:'Boda',use:'Documents and small parcels',base:2000,km:700,min:3000,free:10,wait:300,stop:2000,commission:8,cell:[0,0]},
-  tukutuku:{label:'Tukutuku',use:'Bulky local goods and shop orders',base:5000,km:1200,min:7000,free:10,wait:500,stop:2000,commission:8,cell:[1,0]},
-  pickup:{label:'Pickup',use:'Produce, furniture and supplies',base:15000,km:2500,min:25000,free:15,wait:1000,stop:5000,commission:10,cell:[2,0]},
-  van:{label:'Cargo van',use:'Enclosed cartons, stock and fragile goods',base:20000,km:3000,min:35000,free:15,wait:1000,stop:5000,commission:10,cell:[3,0]},
-  light:{label:'Light truck',use:'Wholesale and shop replenishment · 1–3 t',base:30000,km:4000,min:50000,free:30,wait:1500,stop:10000,commission:10,cell:[0,1]},
-  medium:{label:'Medium truck',use:'Bulk and inter-district cargo · 3–7 t',base:50000,km:5500,min:80000,free:30,wait:1500,stop:10000,commission:10,cell:[1,1]},
-  large:{label:'Large truck',use:'High-volume wholesale cargo · 7 t+',base:80000,km:7000,min:120000,free:30,wait:1500,stop:10000,commission:10,cell:[2,1]}
-};
-var rentRates={
-  economy:{label:'Economy car',self:[15000,120000,750000],driver:[25000,180000,1050000],cell:[3,1]},
-  standard:{label:'Standard sedan / SUV',self:[20000,180000,1100000],driver:[35000,250000,1500000],cell:[0,2]},
-  premium:{label:'Premium SUV',self:[35000,300000,1900000],driver:[55000,400000,2400000],cell:[2,2]},
-  mpv:{label:'7-seat MPV',self:[25000,220000,1400000],driver:[40000,300000,1800000],cell:[3,2]},
-  pickup:{label:'Pickup',self:[25000,220000,1400000],driver:[40000,300000,1800000],cell:[0,3]},
-  van:{label:'Cargo van',self:[30000,250000,1600000],driver:[45000,350000,2100000],cell:[1,3]}
-};
+var deliveryCells={boda:[0,0],tukutuku:[1,0],pickup:[2,0],van:[3,0],light:[0,1],medium:[1,1],large:[2,1]};
+var deliveryDescriptions={boda:"Documents and small parcels",tukutuku:"Bulky local goods and shop orders",pickup:"Produce, furniture and supplies",van:"Enclosed cartons, stock and fragile goods",light:"Wholesale and shop replenishment · 1–3 t",medium:"Bulk and inter-district cargo · 3–7 t",large:"High-volume wholesale cargo · 7 t+"};
+var rentCells={economy:[3,1],standard:[0,2],premium:[2,2],mpv:[3,2],pickup:[0,3],van:[1,3]};
+var rates={},rentRates={},pricingBusy=null,pricingError="",quoteRevision=0;
+async function loadPricingCatalog(){
+ if(pricingBusy)return pricingBusy;
+ if(!window.firebase||!auth||!auth.currentUser){pricingError="Sign in to load approved prices.";return null}
+ pricingBusy=(async function(){
+  try{
+   var fn=firebase.app().functions("us-central1").httpsCallable("getPricingCatalog");
+   var result=await fn({}),c=result.data||{};
+   rates={};Object.keys(c.deliver||{}).forEach(function(k){var v=c.deliver[k];rates[k]={label:v.label,use:deliveryDescriptions[k]||v.use||"",base:v.base,km:v.perKm,min:v.minimum,free:v.freeLoadingMin,wait:v.waitingPerMin,stop:v.extraStop,commission:(c.commission.deliver||{})[k],cell:deliveryCells[k]||[0,0]};});
+   rentRates={};Object.keys(c.rent||{}).forEach(function(k){var v=c.rent[k];rentRates[k]={label:v.label,self:v.self,driver:v.driver,cell:rentCells[k]||[0,0]};});
+   pricingError="";
+   return c;
+  }catch(e){pricingError=(e&&e.message)||"Pricing service is not available.";throw e}
+  finally{pricingBusy=null}
+ })();
+ return pricingBusy;
+}
+window.refreshZuguPricing=loadPricingCatalog;
 function money(n){return 'UGX '+Math.round(Number(n)||0).toLocaleString('en-UG')}
 function esc2(s){return String(s||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function personName(){return user&&(user.displayName||(user.email&&user.email.split('@')[0]))||'there'}
@@ -89,10 +93,12 @@ function renderService(kind){
  var subtitle=kind==='Deliver'?'Compare the delivery options and select the vehicle that fits your parcel.':'Choose a vehicle, rental duration and whether you need a driver.';
  var html='<div class="zr-extra-screen"><div class="zr-page-header"><button class="back" onclick="showZuguPage(\'Home\')">‹</button><strong>'+heading+'</strong><button class="zr-menu-button" aria-label="Open menu" onclick="showZuguPage(\'More\')">☰</button></div><div class="eyebrow">ZuguRide '+kind+'</div><h1 class="title">'+heading+'</h1><p class="sub">'+subtitle+'</p>';
  if(kind==='Deliver'){
+   if(!Object.keys(rates).length){html+='<section class="zr-form-card"><p class="sub">'+esc2(pricingError||'Loading approved prices…')+'</p><button class="btn primary" onclick="retryZuguPricing(\''+kind+'\')">Retry pricing</button></section></div>';app.innerHTML=html;loadPricingCatalog().then(function(){renderService(kind)}).catch(function(){});return}
    html+='<div class="zr-vehicle-select-grid">';
    Object.keys(rates).forEach(function(k){var v=rates[k];html+=tile(v.label,v.use,k,v.cell,k===deliveryKey,'selectDeliveryVehicle(\''+k+'\')',money(v.min)+' minimum');});
    html+='</div><section class="zr-form-card"><div class="zr-quote-line"><b>Dispatch</b><span>'+money(rates[deliveryKey].base)+'</span></div><div class="zr-quote-line"><b>Distance rate</b><span>'+money(rates[deliveryKey].km)+'/km</span></div><div class="zr-quote-line"><b>Service minimum</b><span>'+money(rates[deliveryKey].min)+'</span></div><p class="small">Final vehicle assignment must match verified payload and cargo dimensions.</p></section>';
  }else{
+   if(!Object.keys(rentRates).length){html+='<section class="zr-form-card"><p class="sub">'+esc2(pricingError||'Loading approved prices…')+'</p><button class="btn primary" onclick="retryZuguPricing(\''+kind+'\')">Retry pricing</button></section></div>';app.innerHTML=html;loadPricingCatalog().then(function(){renderService(kind)}).catch(function(){});return}
    html+='<div class="zr-vehicle-select-grid">';
    Object.keys(rentRates).forEach(function(k){var v=rentRates[k];html+=tile(v.label,'Self-drive from '+money(v.self[1])+' / 24 hours',k,v.cell,k===rentKey,'selectRentVehicle(\''+k+'\')','With driver from '+money(v.driver[1])+'/day');});
    html+='</div><section class="zr-form-card"><label for="zrRentMode">Rental type</label><select id="zrRentMode" onchange="selectRentMode(this.value)"><option value="self" '+(rentMode==='self'?'selected':'')+'>Self-drive</option><option value="driver" '+(rentMode==='driver'?'selected':'')+'>With driver</option></select><label for="zrRentTerm">Hire period</label><select id="zrRentTerm" onchange="selectRentTerm(this.value)"><option value="hour" '+(rentTerm==='hour'?'selected':'')+'>Hourly · 2-hour minimum</option><option value="day" '+(rentTerm==='day'?'selected':'')+'>24 hours</option><option value="week" '+(rentTerm==='week'?'selected':'')+'>7 days</option></select><div class="zr-choice-chip">Selected rate: '+money(rentRates[rentKey][rentMode][rentTerm==='hour'?0:rentTerm==='day'?1:2])+(rentTerm==='hour'?'/hour':rentTerm==='day'?'/24 hours':'/7 days')+'</div><p class="small">The map step records the collection and drop-off locations. Fuel, refundable deposit, mileage and insurance terms must be confirmed before payment.</p></section>';
@@ -111,19 +117,40 @@ function mapPage(){
  (isRent?'<section class="zr-form-card"><label for="zrRentPhone">'+contactLabel+'</label><input id="zrRentPhone" type="tel" autocomplete="tel" placeholder="+256 7xx xxx xxx" required><label for="zrRentStart">Rental start</label><input id="zrRentStart" type="datetime-local"><label for="zrRentHours">Hours (hourly bookings)</label><input id="zrRentHours" type="number" min="2" max="168" value="2" oninput="updateExtraQuote()"><div class="small">With-driver day includes up to 8 driver service hours; overtime and overnight stays are quoted separately.</div></section>':
  '<section class="zr-form-card"><label for="zrRecipientPhone">Recipient phone — rider will call this number</label><input id="zrRecipientPhone" type="tel" autocomplete="tel" placeholder="+256 7xx xxx xxx" required><label for="zrParcel">Parcel / cargo description</label><input id="zrParcel" type="text" placeholder="Describe the items being delivered" required><label for="zrStops">Additional stops</label><select id="zrStops" onchange="deliveryStops=Number(this.value);updateExtraQuote()"><option value="0">No extra stops</option><option value="1">1 extra stop</option><option value="2">2 extra stops</option><option value="3">3 extra stops</option></select><label for="zrExtraKm">Extra route distance for those stops (km)</label><input id="zrExtraKm" type="number" min="0" step="0.5" value="0" oninput="extraKm=Number(this.value)||0;updateExtraQuote()"><label for="zrWait">Waiting time beyond free loading (minutes)</label><input id="zrWait" type="number" min="0" value="0" oninput="waiting=Number(this.value)||0;updateExtraQuote()"><label for="zrHelpers">Extra helpers (UGX 15,000 per helper/hour)</label><select id="zrHelpers" onchange="helpers=Number(this.value);updateExtraQuote()"><option value="0">No extra helper</option><option value="1">1 helper</option><option value="2">2 helpers</option></select><label for="zrHelperHours">Helper hours</label><input id="zrHelperHours" type="number" min="1" value="1" oninput="helperHours=Math.max(1,Number(this.value)||1);updateExtraQuote()"><p class="small">Free loading: '+rates[deliveryKey].free+' minutes. Tolls and parking are itemised at actual cost.</p></section>')+
  '<section class="zr-form-card"><div class="eyebrow">Payment method</div><div class="zr-payment-options"><div class="zr-payment-option active"><span>💵</span><b>Cash</b><small>Available now</small></div><div class="zr-payment-option" aria-disabled="true"><span>📱</span><b>Mobile Money / Card</b><small>Payment provider setup pending</small></div></div></section><section class="zr-form-card hidden" id="zrExtraQuote"><h2 class="title">Price estimate</h2><div id="zrQuoteLines"></div><strong id="zrQuoteTotal"></strong></section><button class="btn primary" id="requestBtn" disabled onclick="requestExtraBooking()">Calculate route to continue</button><div class="powered">Prices shown in Ugandan shillings</div></div>';
+ if(!rates[deliveryKey]&&!rentRates[rentKey]){setBookingStatus('Approved pricing is not loaded. Return to vehicle selection and retry.');return}
  if(typeof loadMaps==='function')loadMaps();
  if(typeof locateMe==='function')window.setTimeout(locateMe,300);
 }
 function routePoint(x){return typeof x.lat==='function'?{lat:x.lat(),lng:x.lng()}:x}
 function setBookingStatus(msg){var n=document.getElementById('mapStatus');if(n)n.textContent=msg}
-function deliveryQuote(km){
- var r=rates[deliveryKey],base=Math.max(r.min,r.base+km*r.km);
- var stopFee=deliveryStops*(r.stop+extraKm*r.km),waitFee=Math.max(0,waiting-r.free)*r.wait,helperFee=helpers*helperHours*15000;
- return {base:Math.round(base),stop:Math.round(stopFee),wait:Math.round(waitFee),helper:Math.round(helperFee),total:Math.round(base+stopFee+waitFee+helperFee),routeKm:km,rate:r};
+async function calculateServiceQuote(){
+ await loadPricingCatalog();
+ var fn=firebase.app().functions("us-central1").httpsCallable("calculateServiceQuote"),data={service:service.toLowerCase(),vehicleClass:service==="Deliver"?deliveryKey:rentKey};
+ if(service==="Deliver"){data.km=route.quote.km;data.extraKm=deliveryStops?extraKm:0;data.extraStops=deliveryStops;data.waitingMinutes=waiting;data.helpers=helpers;data.helperHours=helperHours}
+ else {data.mode=rentMode;data.term=rentTerm;data.count=rentTerm==="hour"?Math.max(2,Number(document.getElementById("zrRentHours")&&document.getElementById("zrRentHours").value)||2):1}
+ var result=await fn(data);return result.data;
 }
-function updateExtraQuote(){
- if(service==='Deliver'&&route&&route.quote){var q=deliveryQuote(route.quote.km),box=document.getElementById('zrExtraQuote');if(box){box.classList.remove('hidden');document.getElementById('zrQuoteLines').innerHTML='<div class="zr-quote-line"><span>Dispatch + '+q.routeKm.toFixed(1)+' km</span><b>'+money(q.base)+'</b></div><div class="zr-quote-line"><span>Extra stops and route distance</span><b>'+money(q.stop)+'</b></div><div class="zr-quote-line"><span>Waiting after '+q.rate.free+' free minutes</span><b>'+money(q.wait)+'</b></div><div class="zr-quote-line"><span>Helpers</span><b>'+money(q.helper)+'</b></div>';document.getElementById('zrQuoteTotal').textContent='Estimated total: '+money(q.total)}}
- if(service==='Rent'){var box2=document.getElementById('zrExtraQuote');if(box2){box2.classList.remove('hidden');var hrs=Math.max(2,Number(document.getElementById('zrRentHours')&&document.getElementById('zrRentHours').value)||2),idx=rentTerm==='hour'?0:rentTerm==='day'?1:2,v=rentRates[rentKey],value=v[rentMode][idx];if(rentTerm==='hour')value*=hrs;document.getElementById('zrQuoteLines').innerHTML='<div class="zr-quote-line"><span>'+esc2(v.label)+' · '+(rentMode==='driver'?'With driver':'Self-drive')+'</span><b>'+rentTerm+'</b></div><div class="zr-quote-line"><span>Rental service charge</span><b>'+money(value)+'</b></div><div class="small">Refundable deposit, mileage, fuel and extras will be itemised before payment.</div>';document.getElementById('zrQuoteTotal').textContent='Rental estimate: '+money(value);var b=document.getElementById('requestBtn');if(b){b.disabled=!(pickup&&destination);b.textContent=b.disabled?'Set pickup and destination':'Request rental →'}}}
+async function updateExtraQuote(){
+ var box=document.getElementById("zrExtraQuote");if(!box)return;
+ var rev=++quoteRevision;box.classList.remove("hidden");
+ document.getElementById("zrQuoteLines").innerHTML='<p class="small">Calculating approved price…</p>';
+ try{
+  if(service==="Deliver"&&(!route||!route.quote))return;
+  var q=await calculateServiceQuote();if(rev!==quoteRevision)return;
+  var lines=service==="Deliver"?[
+   ["Dispatch and route distance",q.breakdown.dispatchAndDistance],
+   ["Extra stops and route distance",q.breakdown.extraStopsAndDistance],
+   ["Waiting after "+q.breakdown.freeLoadingMinutes+" free minutes",q.breakdown.waiting],
+   ["Helpers",q.breakdown.helpers]
+  ]:[["Rental service charge",q.fareUGX]];
+  document.getElementById("zrQuoteLines").innerHTML=lines.map(function(x){return '<div class="zr-quote-line"><span>'+x[0]+'</span><b>'+money(x[1])+'</b></div>'}).join("");
+  document.getElementById("zrQuoteTotal").textContent=(service==="Rent"?"Rental estimate: ":"Estimated total: ")+money(q.fareUGX);
+  var btn=document.getElementById("requestBtn");if(btn){btn.disabled=service==="Deliver"?false:!(pickup&&destination);btn.textContent=btn.disabled?"Set pickup and destination":"Request "+(service==="Rent"?"rental":"delivery")+" · "+money(q.fareUGX)}
+ }catch(e){
+  if(rev!==quoteRevision)return;
+  document.getElementById("zrQuoteLines").innerHTML='<p class="small">Secure pricing is not connected yet. Please try again later.</p>';
+  var btn2=document.getElementById("requestBtn");if(btn2){btn2.disabled=true;btn2.textContent="Pricing service unavailable"}
+ }
 }
 async function calculateExtraRoute(){
  if(!pickup||!destination||!RouteClass){setBookingStatus('Set your pickup and destination first.');return}
@@ -132,7 +159,7 @@ async function calculateExtraRoute(){
   var response=await RouteClass.computeRoutes({origin:routePoint(pickup.location),destination:routePoint(destination.location),travelMode:'DRIVING',fields:['distanceMeters','durationMillis','path','viewport']});
   var found=response.routes&&response.routes[0];if(!found)throw new Error('No route');route=found;routePolylines.forEach(function(line){line.setMap(null)});routePolylines=[new google.maps.Polyline({map:map,path:found.path,strokeColor:'#b7f522',strokeOpacity:.9,strokeWeight:6})];if(found.viewport)map.fitBounds(found.viewport);
   var km=found.distanceMeters/1000;route.quote={km:km,minutes:Math.ceil(found.durationMillis/60000)};
-  var b=document.getElementById('requestBtn');if(service==='Deliver'){var q=deliveryQuote(km);if(b){b.disabled=false;b.textContent='Request delivery · '+money(q.total)}updateExtraQuote()}else{updateExtraQuote()}
+  var b=document.getElementById('requestBtn');if(service==='Deliver'){if(b){b.disabled=true;b.textContent='Getting approved price…'}updateExtraQuote()}else{updateExtraQuote()}
   setBookingStatus('Route found. Review the service price and confirm your request.');
  }catch(e){setBookingStatus('Could not calculate this road route. Check Google Maps setup and choose another destination.')}
 }
@@ -148,17 +175,18 @@ function initializeExtraMap(){
   return google.maps.importLibrary('routes');
  }).then(function(lib){RouteClass=lib.Route;setBookingStatus('Google Maps ready. Set pickup and choose a destination.');if(pickup&&destination)calculateExtraRoute()}).catch(function(){setBookingStatus('Google Maps could not load. Check the Maps setup and connection.')});
 }
-function requestExtraBooking(){
+async function requestExtraBooking(){
  if(!pickup||!destination||!route||!route.quote){setBookingStatus('Set pickup and destination first.');return}
  var isRent=service==='Rent', phone=(document.getElementById(isRent?'zrRentPhone':'zrRecipientPhone')||{}).value||'';
  if(!/^(?:\+256|0)?7\d{8}$/.test(phone.replace(/[\s-]/g,''))){setBookingStatus('Enter a valid Ugandan mobile number beginning 07 or +256 7.');return}
- var detail=[],total=0;
+ var detail=[],total=0,q;
+ try{q=await calculateServiceQuote()}catch(e){setBookingStatus('Secure pricing is not connected yet. Please try again later.');return}
  if(isRent){
-  var v=rentRates[rentKey],idx=rentTerm==='hour'?0:rentTerm==='day'?1:2,hrs=Math.max(2,Number(document.getElementById('zrRentHours').value)||2);total=v[rentMode][idx]*(rentTerm==='hour'?hrs:1);
+  var v=rentRates[rentKey],hrs=Math.max(2,Number(document.getElementById('zrRentHours').value)||2);total=q.fareUGX;
   detail=['*ZuguRide vehicle rental request*','Customer: '+personName(),'Vehicle: '+v.label,'Hire type: '+(rentMode==='driver'?'With driver':'Self-drive'),'Duration: '+(rentTerm==='hour'?hrs+' hours':rentTerm==='day'?'24 hours':'7 days'),'Pickup / collection: '+(pickup.label||'Current location'),'Drop-off: '+destination.label,'Contact phone: '+phone,'Estimated rental service charge: '+money(total),'Payment method: Cash (online setup pending)'];
  }else{
-  var q=deliveryQuote(route.quote.km),parcel=(document.getElementById('zrParcel').value||'').trim();if(!parcel){setBookingStatus('Describe the parcel or cargo before requesting delivery.');return}total=q.total;
-  detail=['*ZuguRide delivery request*','Customer: '+personName(),'Vehicle: '+q.rate.label,'Parcel / cargo: '+parcel,'Pickup: '+(pickup.label||'Current location'),'Delivery destination: '+destination.label,'Recipient phone — rider call contact: '+phone,'Distance: '+q.routeKm.toFixed(1)+' km','Estimated fare: '+money(q.base),'Additional stops and route distance: '+money(q.stop),'Waiting beyond free loading: '+money(q.wait),'Extra helpers: '+money(q.helper),'Estimated total: '+money(total),'Payment method: Cash (online setup pending)','Provider commission: '+q.rate.commission+'% of completed service charge'];
+  var parcel=(document.getElementById('zrParcel').value||'').trim();if(!parcel){setBookingStatus('Describe the parcel or cargo before requesting delivery.');return}total=q.total;
+  detail=['*ZuguRide delivery request*','Customer: '+personName(),'Vehicle: '+q.rate.label,'Parcel / cargo: '+parcel,'Pickup: '+(pickup.label||'Current location'),'Delivery destination: '+destination.label,'Recipient phone — rider call contact: '+phone,'Distance: '+q.routeKm.toFixed(1)+' km','Estimated fare: '+money(q.breakdown.dispatchAndDistance),'Additional stops and route distance: '+money(q.breakdown.extraStopsAndDistance),'Waiting beyond free loading: '+money(q.breakdown.waiting),'Extra helpers: '+money(q.breakdown.helpers),'Estimated total: '+money(total),'Payment method: Cash (online setup pending)','Provider commission: '+q.commissionPercent+'% of completed service charge'];
   if(helpers>0&&!document.getElementById('zrHelperHours').value){setBookingStatus('Confirm the helper hours to include the helper charge.');return}
  }
  detail.push('Request is a demo booking sent for dispatch confirmation.');
@@ -198,6 +226,7 @@ function renderWallet(){
  if(db&&user)db.collection('providerWallets').doc(user.uid).get().then(function(doc){var d=doc.exists?doc.data():{},available=Number(d.available||0),pending=Number(d.pending||0),outstanding=Math.abs(Number(d.outstanding||0)),box=document.getElementById('zrWalletBalances');if(box)box.innerHTML='<div class="zr-quote-line"><span>Available</span><b>'+money(available)+'</b></div><div class="zr-quote-line"><span>Pending</span><b>'+money(pending)+'</b></div><div class="zr-quote-line"><span>Outstanding commission</span><b>'+money(outstanding)+'</b></div>'+(outstanding>=15000?'<div class="notice">Booking access blocked until outstanding commission is settled.</div>':outstanding>=10000?'<div class="notice">Wallet debt is approaching the booking limit.</div>':'')}).catch(function(){var box=document.getElementById('zrWalletBalances');if(box)box.innerHTML='<p class="small">Wallet service is not connected yet. No balance or payment was changed.</p>'});
 }
 function setActiveTab(name){document.querySelectorAll('.zr-bottom-nav button').forEach(function(b){b.classList.toggle('active',b.textContent.trim()===name)})}
+window.retryZuguPricing=function(kind){loadPricingCatalog().then(function(){renderService(kind)}).catch(function(){renderService(kind)})};
 window.selectDeliveryVehicle=function(k){if(rates[k])deliveryKey=k;renderService('Deliver')};
 window.selectRentVehicle=function(k){if(rentRates[k])rentKey=k;renderService('Rent')};
 window.selectRentMode=function(v){rentMode=v==='driver'?'driver':'self';renderService('Rent')};
@@ -219,6 +248,7 @@ window.requestExtraBooking=requestExtraBooking;
 window.updateExtraQuote=updateExtraQuote;
 var previousStart=window.home;
 window.home=function(){service='Ride';return previousStart()};
+loadPricingCatalog().catch(function(){});
 var theme=localStorage.getItem('zrTheme');if(theme==='light')document.documentElement.classList.add('zr-light-theme');
 var mo=new MutationObserver(pageChanged);if(app)mo.observe(app,{childList:true,subtree:true});
 pageChanged();
