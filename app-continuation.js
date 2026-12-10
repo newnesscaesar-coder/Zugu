@@ -126,7 +126,7 @@ function setBookingStatus(msg){var n=document.getElementById('mapStatus');if(n)n
 async function calculateServiceQuote(){
  await loadPricingCatalog();
  var fn=firebase.app().functions("us-central1").httpsCallable("calculateServiceQuote"),data={service:service.toLowerCase(),vehicleClass:service==="Deliver"?deliveryKey:rentKey};
- if(service==="Deliver"){data.km=route.quote.km;data.extraKm=deliveryStops?extraKm:0;data.extraStops=deliveryStops;data.waitingMinutes=waiting;data.helpers=helpers;data.helperHours=helperHours;data.tollsParkingUGX=Number(document.getElementById(\"zrTolls\")&&document.getElementById(\"zrTolls\").value)||0}
+ if(service==="Deliver"){data.km=route.quote.km;data.extraKm=deliveryStops?extraKm:0;data.extraStops=deliveryStops;data.waitingMinutes=waiting;data.helpers=helpers;data.helperHours=helperHours;data.tollsParkingUGX=Number(document.getElementById("zrTolls")&&document.getElementById("zrTolls").value)||0}
  else {data.mode=rentMode;data.term=rentTerm;data.count=rentTerm==="hour"?Math.max(2,Number(document.getElementById("zrRentHours")&&document.getElementById("zrRentHours").value)||2):1}
  var result=await fn(data);return result.data;
 }
@@ -141,7 +141,7 @@ async function updateExtraQuote(){
    ["Dispatch and route distance",q.breakdown.dispatchAndDistance],
    ["Extra stops and route distance",q.breakdown.extraStopsAndDistance],
    ["Waiting after "+q.breakdown.freeLoadingMinutes+" free minutes",q.breakdown.waiting],
-   ["Helpers",q.breakdown.helpers]
+   ["Helpers",q.breakdown.helpers],["Tolls and parking (actual cost)",q.breakdown.passThrough]
   ]:[["Rental service charge",q.fareUGX]];
   document.getElementById("zrQuoteLines").innerHTML=lines.map(function(x){return '<div class="zr-quote-line"><span>'+x[0]+'</span><b>'+money(x[1])+'</b></div>'}).join("");
   document.getElementById("zrQuoteTotal").textContent=(service==="Rent"?"Rental estimate: ":"Estimated total: ")+money(q.fareUGX);
@@ -185,8 +185,8 @@ async function requestExtraBooking(){
   var v=rentRates[rentKey],hrs=Math.max(2,Number(document.getElementById('zrRentHours').value)||2);total=q.fareUGX;
   detail=['*ZuguRide vehicle rental request*','Customer: '+personName(),'Vehicle: '+v.label,'Hire type: '+(rentMode==='driver'?'With driver':'Self-drive'),'Duration: '+(rentTerm==='hour'?hrs+' hours':rentTerm==='day'?'24 hours':'7 days'),'Pickup / collection: '+(pickup.label||'Current location'),'Drop-off: '+destination.label,'Contact phone: '+phone,'Estimated rental service charge: '+money(total),'Payment method: Cash (online setup pending)'];
  }else{
-  var parcel=(document.getElementById('zrParcel').value||'').trim();if(!parcel){setBookingStatus('Describe the parcel or cargo before requesting delivery.');return}total=q.total;
-  detail=['*ZuguRide delivery request*','Customer: '+personName(),'Vehicle: '+rates[deliveryKey].label,'Parcel / cargo: '+parcel,'Pickup: '+(pickup.label||'Current location'),'Delivery destination: '+destination.label,'Recipient phone — rider call contact: '+phone,'Distance: '+route.quote.km.toFixed(1)+' km','Estimated fare: '+money(q.breakdown.dispatchAndDistance),'Additional stops and route distance: '+money(q.breakdown.extraStopsAndDistance),'Waiting beyond free loading: '+money(q.breakdown.waiting),'Extra helpers: '+money(q.breakdown.helpers),'Estimated total: '+money(total),'Payment method: Cash (online setup pending)','Provider commission: '+q.commissionPercent+'% of completed service charge'];
+  var parcel=(document.getElementById('zrParcel').value||'').trim();if(!parcel){setBookingStatus('Describe the parcel or cargo before requesting delivery.');return}total=q.fareUGX;
+  detail=['*ZuguRide delivery request*','Customer: '+personName(),'Vehicle: '+rates[deliveryKey].label,'Parcel / cargo: '+parcel,'Pickup: '+(pickup.label||'Current location'),'Delivery destination: '+destination.label,'Recipient phone — rider call contact: '+phone,'Distance: '+route.quote.km.toFixed(1)+' km','Estimated fare: '+money(q.breakdown.dispatchAndDistance),'Additional stops and route distance: '+money(q.breakdown.extraStopsAndDistance),'Waiting beyond free loading: '+money(q.breakdown.waiting),'Extra helpers: '+money(q.breakdown.helpers),'Tolls and parking (actual cost): '+money(q.breakdown.passThrough),'Estimated total: '+money(total),'Payment method: Cash (online setup pending)','Provider commission: '+q.commissionPercent+'% of completed service charge'];
   if(helpers>0&&!document.getElementById('zrConfirmHelpers').checked){setBookingStatus('Confirm the extra helper charge before requesting this delivery.');return}
  }
  detail.push('Request is a demo booking sent for dispatch confirmation.');
