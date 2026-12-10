@@ -54,7 +54,7 @@ function integer(value, name, max=10000000) {
   if (!Number.isFinite(n) || n < 0 || n > max) throw new HttpsError("invalid-argument", "Invalid " + name + ".");
   return Math.round(n);
 }
-function requireAuth(request) {
+function decimal(value,name,max=10000000) {\n  const n=Number(value);\n  if (!Number.isFinite(n) || n < 0 || n > max) throw new HttpsError("invalid-argument", "Invalid " + name + ".");\n  return Math.round(n*100)/100;\n}\nfunction requireAuth(request) {
   if (!request.auth) throw new HttpsError("unauthenticated", "Sign in to continue.");
 }
 function isAdmin(request) { return !!(request.auth && request.auth.token && request.auth.token.admin === true); }
@@ -71,14 +71,14 @@ exports.calculateServiceQuote = onCall({ region: REGION }, async (request) => {
   if (service === "ride") {
     const r=p.ride[kind];
     if(!r) throw new HttpsError("invalid-argument","Choose an approved ride class.");
-    const km=integer(d.km,"route distance",2000), minutes=integer(d.minutes,"trip time",10000);
+    const km=decimal(d.km,"route distance",2000), minutes=integer(d.minutes,"trip time",10000);
     const fare=Math.max(r.minimum,Math.round(r.base+km*r.perKm+minutes*r.perMin));
     return { service, vehicleClass:kind, fareUGX:fare, breakdown:{base:r.base,distanceUGX:Math.round(km*r.perKm),timeUGX:Math.round(minutes*r.perMin),minimum:r.minimum,km,minutes}, commissionPercent:p.commission.ride[kind] };
   }
   if (service === "deliver") {
     const r=p.deliver[kind];
     if(!r) throw new HttpsError("invalid-argument","Choose an approved delivery vehicle.");
-    const km=integer(d.km,"route distance",2000), extraKm=integer(d.extraKm,"extra route distance",2000);
+    const km=decimal(d.km,"route distance",2000), extraKm=decimal(d.extraKm,"extra route distance",2000);
     const stops=integer(d.extraStops,"number of extra stops",20), waiting=integer(d.waitingMinutes,"waiting time",10000);
     const helpers=integer(d.helpers,"number of helpers",10), hours=Math.max(1,integer(d.helperHours,"helper hours",168));
     const base=Math.max(r.minimum,Math.round(r.base+km*r.perKm));
