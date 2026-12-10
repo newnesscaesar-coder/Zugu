@@ -85,7 +85,9 @@ exports.calculateServiceQuote = onCall({ region: REGION }, async (request) => {
     const stopFee=stops?Math.round(stops*r.extraStop+extraKm*r.perKm):0;
     const waitFee=Math.max(0,waiting-r.freeLoadingMin)*r.waitingPerMin;
     const helperFee=helpers*hours*15000;
-    return { service,vehicleClass:kind,fareUGX:base+stopFee+waitFee+helperFee,breakdown:{dispatchAndDistance:base,extraStopsAndDistance:stopFee,waiting:waitFee,helpers:helperFee,freeLoadingMinutes:r.freeLoadingMin,km,extraKm},commissionPercent:p.commission.deliver[kind] };
+    const passThrough=integer(d.tollsParkingUGX||0,"tolls and parking");
+    const serviceCharge=base+stopFee+waitFee+helperFee;
+    return { service,vehicleClass:kind,fareUGX:serviceCharge+passThrough,serviceChargeUGX:serviceCharge,breakdown:{dispatchAndDistance:base,extraStopsAndDistance:stopFee,waiting:waitFee,helpers:helperFee,passThrough,freeLoadingMinutes:r.freeLoadingMin,km,extraKm},commissionPercent:p.commission.deliver[kind] };
   }
   if (service === "rent") {
     const r=p.rent[kind], mode=d.mode==="driver"?"driver":"self", term=String(d.term||"day"), count=integer(d.count||1,"rental count",30);
@@ -145,6 +147,22 @@ exports.savePricingRules = onCall({ region: REGION }, async (request) => {
   const ref=db.doc("settings/pricing"), before=await ref.get(), old=before.exists?before.data():DEFAULTS;
   const warning=integer(next.warningOutstandingUGX,"warning threshold"), block=integer(next.bookingBlockOutstandingUGX,"booking block threshold");
   if(!warning || block<=warning) throw new HttpsError("invalid-argument","The block threshold must be greater than the warning threshold.");
+  for(const group of ["ride","deliver","rent"]){
+    if(!next[group] || typeof next[group]!=="object") throw new HttpsError("invalid-argument","Pricing rules are missing "+group+".");
+    for(const [key,value] of Object.entries(next[group])){
+      if(group==="rent"){
+        for(const mode of ["self","driver"]) if(!Array.isArray(value[mode])||value[mode].length!==3||value[mode].some(n=>!Number.isFinite(Number(n))||Number(n)<=0)) throw new HttpsError("invalid-argument","Invalid rental rate for "+key+".");
+      }else{
+        const required=group==="ride"?["base","perKm","perMin","minimum"]:["base","perKm","minimum","freeLoadingMin","waitingPerMin","extraStop"];
+        for(const field of required) if(!Number.isFinite(Number(value[field]))||Number(value[field])<0) throw new HttpsError("invalid-argument","Invalid "+field+" for "+key+".");
+      }
+    }
+  }
+  for(const group of ["ride","deliver","rent"]){
+    const rates=next.commission&&next.commission[group];
+    if(!rates) throw new HttpsError("invalid-argument","Commission rates are missing for "+group+".");
+    for(const [key,value] of Object.entries(rates)) if(!Number.isFinite(Number(value))||Number(value)<0||Number(value)>100) throw new HttpsError("invalid-argument","Invalid commission rate for "+key+".");
+  }
   await ref.set({...next,warningOutstandingUGX:warning,bookingBlockOutstandingUGX:block,updatedAt:FieldValue.serverTimestamp(),updatedBy:request.auth.uid},{merge:true});
   await db.collection("pricingAudit").add({oldValue:old,newValue:next,administratorUid:request.auth.uid,reason:String(request.data.reason||"Pricing settings updated").slice(0,300),createdAt:FieldValue.serverTimestamp()});
   return {saved:true,warningOutstandingUGX:warning,bookingBlockOutstandingUGX:block};
