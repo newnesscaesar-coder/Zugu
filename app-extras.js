@@ -312,30 +312,6 @@
     window.addEventListener('pageshow', resumeApp);
   }
 
-  function installRevealAnimations() {
-    if (!('IntersectionObserver' in window)) return;
-    var revealObserver = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible');
-          revealObserver.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.12, rootMargin: '0px 0px -24px 0px' });
-    function revealTargets() {
-      var targets = app.querySelectorAll('.zr-page-header,.eyebrow,.title,.sub,.card,.ride,.zr-more-grid,.zr-policy-button,.zr-service-card,.zr-payment-card');
-      targets.forEach(function (target, index) {
-        if (target.dataset.zrReveal === '1') return;
-        target.dataset.zrReveal = '1';
-        target.classList.add('zr-reveal');
-        target.style.setProperty('--zr-reveal-delay', Math.min(index % 7, 6) * 45 + 'ms');
-        revealObserver.observe(target);
-      });
-    }
-    var tabObserver = new MutationObserver(revealTargets);
-    tabObserver.observe(app, { childList: true, subtree: true });
-    revealTargets();
-  }
   startLaunchFlow();
   installSecurity();
 }());
