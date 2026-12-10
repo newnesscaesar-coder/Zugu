@@ -54,7 +54,12 @@ function integer(value, name, max=10000000) {
   if (!Number.isFinite(n) || n < 0 || n > max) throw new HttpsError("invalid-argument", "Invalid " + name + ".");
   return Math.round(n);
 }
-function decimal(value,name,max=10000000) {\n  const n=Number(value);\n  if (!Number.isFinite(n) || n < 0 || n > max) throw new HttpsError("invalid-argument", "Invalid " + name + ".");\n  return Math.round(n*100)/100;\n}\nfunction requireAuth(request) {
+function decimal(value,name,max=10000000) {
+  const n=Number(value);
+  if (!Number.isFinite(n) || n < 0 || n > max) throw new HttpsError("invalid-argument", "Invalid " + name + ".");
+  return Math.round(n*100)/100;
+}
+function requireAuth(request) {
   if (!request.auth) throw new HttpsError("unauthenticated", "Sign in to continue.");
 }
 function isAdmin(request) { return !!(request.auth && request.auth.token && request.auth.token.admin === true); }
