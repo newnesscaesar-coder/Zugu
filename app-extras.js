@@ -190,7 +190,6 @@
   };
   function startLaunchFlow() {
     var splash=document.getElementById('zrLaunchScreen');
-    var startedAt=Date.now();
     function finishLaunch() {
       if (splash) splash.remove();
       if (!onboardingComplete()) renderOnboarding();
@@ -198,12 +197,9 @@
       else if (!hasAcceptedTerms()) renderConsent();
       else window.authPage();
     }
-    function waitForAuthRestore() {
-      var elapsed=Date.now()-startedAt;
-      if (elapsed<150 || (!window.__zrAuthReady && elapsed<1000)) { window.setTimeout(waitForAuthRestore,100); return; }
-      finishLaunch();
-    }
-    waitForAuthRestore();
+    // Render immediately. Firebase restores the session asynchronously and its
+    // auth-state listener will switch to the signed-in home when ready.
+    finishLaunch();
   }
   window.openDashboardMaps = function(){
     if (typeof window.startBooking === 'function') window.startBooking();
