@@ -198,7 +198,9 @@
     }
     function waitForAuthRestore() {
       var elapsed=Date.now()-startedAt;
-      if (elapsed<1500 || (!window.__zrAuthReady && elapsed<8000)) { window.setTimeout(waitForAuthRestore,100); return; }
+      // Keep a brief branded transition, but never hold the customer behind
+      // a slow or offline Firebase restore. Auth state can finish afterward.
+      if (elapsed<200 || (!window.__zrAuthReady && elapsed<1200)) { window.setTimeout(waitForAuthRestore,50); return; }
       finishLaunch();
     }
     waitForAuthRestore();
