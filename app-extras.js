@@ -131,10 +131,12 @@
     });
   }
   function coverApp() {
-    // Keep lifecycle tracking for the lock timer without placing a touch-blocking
-    // full-screen element above the app controls.
+    if (privacyCover) return;
     inactiveAt = Date.now();
-    if (privacyCover) { privacyCover.remove(); privacyCover = null; }
+    privacyCover = document.createElement('div');
+    privacyCover.className = 'zr-privacy-cover';
+    privacyCover.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(privacyCover);
   }
   function resumeApp() {
     if (!inactiveAt) return;
@@ -198,9 +200,7 @@
     }
     function waitForAuthRestore() {
       var elapsed=Date.now()-startedAt;
-      // Keep a brief branded transition, but never hold the customer behind
-      // a slow or offline Firebase restore. Auth state can finish afterward.
-      if (elapsed<200 || (!window.__zrAuthReady && elapsed<1200)) { window.setTimeout(waitForAuthRestore,50); return; }
+      if (elapsed<1500 || (!window.__zrAuthReady && elapsed<8000)) { window.setTimeout(waitForAuthRestore,100); return; }
       finishLaunch();
     }
     waitForAuthRestore();

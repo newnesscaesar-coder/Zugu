@@ -5,6 +5,5 @@ import { App } from '@capacitor/app';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { AppLauncher } from '@capacitor/app-launcher';
 import { Browser } from '@capacitor/browser';
-import { LocalNotifications } from '@capacitor/local-notifications';
 
-export { Capacitor, FirebaseAuthentication, BiometricAuth, App, SplashScreen, AppLauncher, Browser, LocalNotifications };
+export { Capacitor, FirebaseAuthentication, BiometricAuth, App, SplashScreen, AppLauncher, Browser };

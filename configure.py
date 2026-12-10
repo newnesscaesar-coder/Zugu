@@ -3,7 +3,7 @@ from PIL import Image
 import xml.etree.ElementTree as ET
 import os,re,shutil,json
 root=Path('android/app/src/main'); manifest=root/'AndroidManifest.xml'; ns='http://schemas.android.com/apk/res/android'; ET.register_namespace('android',ns); tree=ET.parse(manifest); r=tree.getroot()
-for perm in ['ACCESS_COARSE_LOCATION','ACCESS_FINE_LOCATION','POST_NOTIFICATIONS']:
+for perm in ['ACCESS_COARSE_LOCATION','ACCESS_FINE_LOCATION']:
  if not any(x.get('{'+ns+'}name')=='android.permission.'+perm for x in r.findall('uses-permission')): ET.SubElement(r,'uses-permission',{'{'+ns+'}name':'android.permission.'+perm})
 tree.write(manifest,encoding='utf-8',xml_declaration=True)
 im=Image.open('scripts/icon.png'); res=root/'res'
