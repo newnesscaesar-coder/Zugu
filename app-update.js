@@ -3,7 +3,7 @@
   const capacitor = auth.Capacitor || window.Capacitor;
   const App = auth.App || capacitor?.Plugins?.App;
   const Browser = auth.Browser || capacitor?.Plugins?.Browser;
-  const releases = 'https://api.github.com/repos/newnesscaesar-coder/Zugu/releases/latest';
+  const releases = 'https://api.github.com/repos/newnesscaesar-coder/Zugu/releases?per_page=100';
   let checking = false;
   let lastCheckAt = 0;
   let offeredVersion = 0;
@@ -25,12 +25,23 @@
       signal: AbortSignal.timeout(10000),
     });
     if (!response.ok) throw new Error('Could not check the latest version.');
-    const release = await response.json();
-    const match = /^android-(\d+)$/.exec(release.tag_name || '');
+    const releasesList = await response.json();
+    const release = (Array.isArray(releasesList) ? releasesList : [])
+      .map(item => {
+        const match = /^android-(\d+)$/.exec(item.tag_name || '');
+        return { item, version: Number(match?.[1]) };
+      })
+      .filter(entry =>
+        !entry.item.draft &&
+        Number.isSafeInteger(entry.version) &&
+        entry.item.assets?.some(asset => asset.name === 'ZuguRide.apk' && asset.browser_download_url)
+      )
+      .sort((a, b) => b.version - a.version)[0]?.item;
+    const match = /^android-(\d+)$/.exec(release?.tag_name || '');
     const version = Number(match?.[1]);
-    const asset = release.assets?.find(item => item.name === 'ZuguRide.apk');
+    const asset = release?.assets?.find(item => item.name === 'ZuguRide.apk');
     if (!Number.isSafeInteger(version) || !asset?.browser_download_url) {
-      throw new Error('The latest release does not include an installable update.');
+      throw new Error('No Android release with an installable update was found.');
     }
     return { native: true, installed, version, release, url: asset.browser_download_url };
   }
