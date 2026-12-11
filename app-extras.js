@@ -108,6 +108,23 @@
       '<p class="small zr-delivery-capacity">Boda transport is for limited light loads. Cargo must fit the approved vehicle payload and dimensions.</p>' +
       linksBar('Home');
   }
+  function rentOptions() {
+    var rates = window.ZR_RENT_RATES || {};
+    var cards = Object.keys(rates).map(function (key) {
+      var rate = rates[key];
+      return '<button type="button" class="zr-delivery-option" onclick="startRentBooking(&quot;' + key + '&quot;)">' +
+        '<img src="' + esc(rate.image) + '" alt="' + esc(rate.label) + '" loading="lazy">' +
+        '<span class="zr-delivery-option-copy"><b>' + esc(rate.label) + '</b><small>' + esc(rate.usage) + '</small></span>' +
+        '<span class="zr-delivery-arrow" aria-hidden="true">›</span></button>';
+    }).join('');
+    app.classList.remove('zr-home-mode');
+    app.innerHTML = pageHeader('Rent a car') +
+      '<div class="eyebrow">Choose a rental vehicle</div><h1 class="title">What would you like to rent?</h1>' +
+      '<p class="sub">Select a vehicle class, choose self-drive or a driver, and set your hire period. Collection location uses the same in-app map as Ride.</p>' +
+      '<div class="zr-delivery-options zr-rent-options">' + cards + '</div>' +
+      '<section class="zr-rent-notice"><b>Before you pay</b><p>We’ll confirm availability, mileage, fuel, refundable deposit, and late-return and cancellation terms with the provider.</p></section>' +
+      linksBar('Home');
+  }
   function serviceScreen(service) {
     stopHomeHeroCarousel();
     app.classList.remove('zr-home-mode');
@@ -124,6 +141,7 @@
     }
     if (service === 'Deliver') return deliveryOptions();
     if (service === 'Transport') return transportOptions();
+    if (service === 'Rent') return rentOptions();
     var detail = {
       Deliver: ['Send and receive across Uganda', 'Packages, food, groceries and shop-and-send orders.', '📦'],
       Transport: ['Move bigger items and cargo', 'Pickup and truck transport for personal or business cargo. Request a quote for commercial jobs.', '🚚'],
@@ -434,13 +452,13 @@
     if (!hasAcceptedTerms()) return renderConsent();
     return homePage();
   };
-  window.startBooking = function () {
+  window.startBooking = function (mode) {
     if (!onboardingComplete()) return renderOnboarding();
     if (!hasAcceptedTerms()) return renderConsent();
     if (appLocked) return screenLock();
     stopHomeHeroCarousel();
     app.classList.remove('zr-home-mode','zr-onboarding-mode');
-    return originalStartBooking();
+    return originalStartBooking(mode);
   };
   window.home = window.home;
 

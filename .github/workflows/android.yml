@@ -59,6 +59,12 @@ jobs:
           cp assets/transport-light-truck.webp www/assets/transport-light-truck.webp
           cp assets/transport-medium-truck.webp www/assets/transport-medium-truck.webp
           cp assets/transport-large-truck.webp www/assets/transport-large-truck.webp
+          cp assets/rent-economy.webp www/assets/rent-economy.webp
+          cp assets/rent-standard.webp www/assets/rent-standard.webp
+          cp assets/rent-premium.webp www/assets/rent-premium.webp
+          cp assets/rent-mpv.webp www/assets/rent-mpv.webp
+          cp assets/rent-pickup.webp www/assets/rent-pickup.webp
+          cp assets/rent-van.webp www/assets/rent-van.webp
           cp assets/onboarding-edge-frame.png www/assets/onboarding-edge-frame.png
           cp configure.py scripts/configure.py
           cp icon.png scripts/icon.png

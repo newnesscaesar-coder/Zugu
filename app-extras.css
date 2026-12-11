@@ -275,3 +275,16 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 .zr-home-nav>button.zr-nav-item.zr-tab-book .zr-nav-icon,.zr-home-nav>button.zr-nav-item.zr-tab-book .zr-nav-icon svg{width:30px;height:30px}
 @media(max-width:390px){.zr-home-nav{height:60px}.zr-home-nav>button.zr-nav-item:not(.zr-tab-book){height:48px}.zr-home-nav>button.zr-nav-item:not(.zr-tab-book).active{width:min(100%,46px);height:46px}.zr-home-nav>button.zr-nav-item.zr-tab-book{width:48px;min-width:48px;height:48px}.zr-home-nav>button.zr-nav-item.zr-tab-book .zr-nav-icon,.zr-home-nav>button.zr-nav-item.zr-tab-book .zr-nav-icon svg{width:27px;height:27px}}
 
+
+/* Vehicle rental choices and booking details */
+.zr-rent-panel{padding:14px;border:1px solid #2e4331;border-radius:18px;background:linear-gradient(145deg,#142318,#0e1a12);margin:10px 0 16px}
+.zr-rent-panel label:first-child{margin-top:0}
+.zr-rent-mode{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:7px 0 14px}
+.zr-rent-toggle{padding:12px 10px;border:1px solid #344a37;border-radius:14px;background:#101d14;color:#dce6dc;font-weight:750}
+.zr-rent-toggle.active{border-color:#b7f522;background:#233b1c;color:#c7ff46;box-shadow:0 0 12px #9fff2228}
+.zr-rent-panel select{width:100%;padding:12px 14px;border:1px solid #304232;border-radius:12px;background:#edf3ec;color:#142017;font:inherit}
+.zr-rent-panel input{border:1px solid #304232}
+.zr-rent-notice{margin:10px 2px 22px;padding:14px 15px;border:1px solid #455b2e;border-radius:16px;background:#172319;color:#e8f1e6}
+.zr-rent-notice b{color:#b7f522}
+.zr-rent-notice p{margin:5px 0 0;color:#aebbad;font-size:13px;line-height:1.45}
+.zr-rent-options{padding-bottom:16px}
