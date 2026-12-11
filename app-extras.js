@@ -29,9 +29,19 @@
     return localStorage.getItem('zrCustomerTermsVersion') === customerTermsVersion;
   }
   function linksBar(active) {
-    var links = [['Home', '⌂', "showZuguPage('Home')"], ['Bookings', '▤', "showZuguPage('Bookings')"], ['Book', '+', "openZuguService('Ride')"], ['Wallet', '▣', "showZuguPage('Wallet')"], ['Profile', '♙', "showZuguPage('Profile')"]];
+    if (active === 'Home') {
+      return '<nav class="zr-bottom-nav zr-home-nav" aria-label="Main navigation"><img src="assets/home-bottom-nav.webp" alt="" aria-hidden="true">' +
+        '<button aria-label="Home" onclick="showZuguPage(' + "'Home'" + ')"></button><button aria-label="Bookings" onclick="showZuguPage(' + "'Bookings'" + ')"></button><button aria-label="Book now" onclick="openZuguService(' + "'Ride'" + ')"></button><button aria-label="Wallet" onclick="showZuguPage(' + "'Wallet'" + ')"></button><button aria-label="Profile" onclick="showZuguPage(' + "'Profile'" + ')"></button></nav>';
+    }
+    var links = [
+      ['Home', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>', "showZuguPage('Home')"],
+      ['Bookings', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4m8-4v4M4 10h16m-12 4h4"/></svg>', "showZuguPage('Bookings')"],
+      ['Book', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>', "openZuguService('Ride')"],
+      ['Wallet', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h15a2 2 0 0 1 2 2v11H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h13"/><path d="M21 11h-5a2 2 0 0 0 0 4h5"/><path d="M16 13h.01"/></svg>', "showZuguPage('Wallet')"],
+      ['Profile', '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2z"/></svg>', "showZuguPage('Profile')"]
+    ];
     return '<nav class="zr-bottom-nav">' + links.map(function (item) {
-      return '<button class="' + (active === item[0] ? 'active ' : '') + (item[0] === 'Book' ? 'zr-tab-book' : '') + '" onclick="' + item[2] + '"><span>' + item[1] + '</span>' + (item[0] === 'Book' ? '' : item[0]) + '</button>';
+      return '<button class="' + (active === item[0] ? 'active ' : '') + (item[0] === 'Book' ? 'zr-tab-book' : '') + '" onclick="' + item[2] + '"><span>' + item[1] + '</span><small>' + (item[0] === 'Book' ? 'Book Now' : item[0]) + '</small></button>';
     }).join('') + '</nav>';
   }
   function pageHeader(title, back) {
@@ -81,16 +91,22 @@
     if (!hasAcceptedTerms()) { renderConsent(); return; }
     var name = esc(user && (user.displayName || (user.email && user.email.split('@')[0])) || 'rider');
     app.innerHTML = '<div class="zr-dashboard">' +
-      '<header class="zr-home-topbar"><button class="zr-menu-button" aria-label="Open menu" onclick="showZuguPage(' + "'More'" + ')">☰</button>' +
-      '<div class="zr-home-brand">' + brand() + '</div><button class="zr-bell-button" aria-label="Notifications" onclick="showZuguPage(' + "'Notifications'" + ')"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><i></i></button></header>' +
-      '<div class="zr-home-greeting"><h2>Hello, ' + name + ' 👋</h2><button onclick="openDashboardMaps()">📍 <span id="zrCurrentCity">Kampala</span>⌄</button></div>' +
-      '<input class="zr-service-search" id="zrServiceSearch" placeholder="What do you need today?" oninput="filterZuguServices(this.value)">' +
-      '<div class="zr-service-grid zr-dashboard-grid" id="zrServiceGrid">' +
-      '<button class="zr-service-card ride-card" data-service="Ride" onclick="openZuguService(' + "'Ride'" + ')"><img src="' + assets.Ride + '" alt=""><b>Ride</b><small>Get around safely and affordably</small></button>' +
-      '<button class="zr-service-card deliver-card" data-service="Deliver" onclick="openZuguService(' + "'Deliver'" + ')"><img src="' + assets.Deliver + '" alt=""><b>Deliver</b><small>Send parcels, food and shop items</small></button>' +
-      '<button class="zr-service-card transport-card" data-service="Transport" onclick="openZuguService(' + "'Transport'" + ')"><img src="' + assets.Transport + '" alt=""><b>Transport</b><small>Move goods, bulky items and cargo</small></button>' +
-      '<button class="zr-service-card rent-card" data-service="Rent" onclick="openZuguService(' + "'Rent'" + ')"><img src="' + assets.Rent + '" alt=""><b>Rent</b><small>Vehicles, equipment and more</small></button></div>' +
-      '<div class="zr-home-spacer"></div>' + linksBar('Home') + '</div>';
+      '<header class="zr-home-topbar"><button class="zr-menu-button" aria-label="Open menu" onclick="showZuguPage(' + "'More'" + ')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>' +
+      '<div class="zr-home-brand"><img src="assets/home-logo-reference.webp" alt="ZuguRide"></div><button class="zr-city-button" onclick="openDashboardMaps()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span id="zrCurrentCity">Kampala</span><b>⌄</b></button><button class="zr-bell-button" aria-label="Notifications" onclick="showZuguPage(' + "'Notifications'" + ')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><i></i></button></header>' +
+      '<section class="zr-home-intro"><h1>Hello, ' + name + ' 👋</h1><p>What do you need today?</p></section>' +
+      '<section class="zr-home-hero" aria-label="ZuguRide services promotion"><img src="assets/home-hero-reference.webp" alt="Ride, Deliver, Transport and Rent in One App"></section>' +
+      '<section class="zr-home-services" aria-label="Services">' +
+      '<button class="zr-home-service ride-card" aria-label="Ride — Get a safe ride anytime" onclick="openZuguService(' + "'Ride'" + ')"></button>' +
+      '<button class="zr-home-service deliver-card" aria-label="Deliver — Send parcels, food and goods" onclick="openZuguService(' + "'Deliver'" + ')"></button>' +
+      '<button class="zr-home-service transport-card" aria-label="Transport — Move bulky items and cargo" onclick="openZuguService(' + "'Transport'" + ')"></button>' +
+      '<button class="zr-home-service rent-card" aria-label="Rent — Hire a vehicle" onclick="openZuguService(' + "'Rent'" + ')"></button></section>' +
+      '<button class="zr-home-rent-banner" aria-label="Rent a vehicle for hours, days or weeks" onclick="openZuguService(' + "'Rent'" + ')"><img src="assets/home-rent-reference.webp" alt=""></button>' +
+      '<section class="zr-quick-actions"><h2>Quick Actions</h2><div class="zr-quick-grid">' +
+      '<button aria-label="Favourites" onclick="showZuguPage(' + "'Favourites'" + ')"><img src="assets/home-quick-favourites.webp" alt=""></button>' +
+      '<button aria-label="Help and support" onclick="showZuguPage(' + "'Support'" + ')"><img src="assets/home-quick-support.webp" alt=""></button>' +
+      '<button aria-label="Saved addresses" onclick="showZuguPage(' + "'Saved Addresses'" + ')"><img src="assets/home-quick-addresses.webp" alt=""></button>' +
+      '<button aria-label="Promotions" onclick="showZuguPage(' + "'Promotions'" + ')"><img src="assets/home-quick-promotions.webp" alt=""></button>' +
+      '</div></section>' + linksBar('Home') + '</div>';
   }
   function morePage() {
     app.innerHTML = pageHeader('More in ZuguRide') + '<div class="zr-more-grid">' +
@@ -312,30 +328,6 @@
     window.addEventListener('pageshow', resumeApp);
   }
 
-  function installRevealAnimations() {
-    if (!('IntersectionObserver' in window)) return;
-    var revealObserver = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('is-visible');
-          revealObserver.unobserve(entry.target);
-        }
-      });
-    }, { threshold: 0.12, rootMargin: '0px 0px -24px 0px' });
-    function revealTargets() {
-      var targets = app.querySelectorAll('.zr-page-header,.eyebrow,.title,.sub,.card,.ride,.zr-more-grid,.zr-policy-button,.zr-service-card,.zr-payment-card');
-      targets.forEach(function (target, index) {
-        if (target.dataset.zrReveal === '1') return;
-        target.dataset.zrReveal = '1';
-        target.classList.add('zr-reveal');
-        target.style.setProperty('--zr-reveal-delay', Math.min(index % 7, 6) * 45 + 'ms');
-        revealObserver.observe(target);
-      });
-    }
-    var tabObserver = new MutationObserver(revealTargets);
-    tabObserver.observe(app, { childList: true, subtree: true });
-    revealTargets();
-  }
   startLaunchFlow();
   installSecurity();
 }());
