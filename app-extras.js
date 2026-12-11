@@ -49,7 +49,7 @@
       tabs.map(function (tab) {
         var current = active === tab.page;
         var book = tab.page === 'Book' ? ' zr-tab-book' : '';
-        return '<button type="button" class="zr-nav-item' + book + (current ? ' active' : '') + '" aria-label="' + tab.label + '"' + (current ? ' aria-current="page"' : '') + ' onclick="' + tab.action + '"><span class="zr-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false">' + tab.icon + '</svg></span>' + (tab.page === 'Book' ? '' : '<small>' + tab.label + '</small>') + '</button>';
+        return '<button type="button" class="zr-nav-item' + book + (current ? ' active' : '') + '" aria-label="' + tab.label + '"' + (current ? ' aria-current="page"' : '') + ' onclick="' + tab.action + '"><span class="zr-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false">' + tab.icon + '</svg></span></button>';
       }).join('') + '</nav>';
   }
   function pageHeader(title, back) {
@@ -82,8 +82,7 @@
       return '<button type="button" class="zr-delivery-option" onclick="startDeliveryBooking(&quot;' + key + '&quot;)">' +
         '<img src="' + esc(rate.image) + '" alt="' + esc(rate.label) + '" loading="lazy">' +
         '<span class="zr-delivery-option-copy"><b>' + esc(rate.label) + '</b><small>' + esc(rate.usage) + '</small>' +
-        '<strong>' + money(rate.base) + ' dispatch · ' + money(rate.perKm) + '/km</strong>' +
-        '<small>Minimum ' + money(rate.minimum) + '</small></span><span class="zr-delivery-arrow" aria-hidden="true">›</span></button>';
+        '</span><span class="zr-delivery-arrow" aria-hidden="true">›</span></button>';
     }).join('');
     app.classList.remove('zr-home-mode');
     app.innerHTML = pageHeader('Deliver') +
