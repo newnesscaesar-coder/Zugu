@@ -52,6 +52,13 @@ jobs:
           cp assets/deliver-light-truck.webp www/assets/deliver-light-truck.webp
           cp assets/deliver-medium-truck.webp www/assets/deliver-medium-truck.webp
           cp assets/deliver-large-truck.webp www/assets/deliver-large-truck.webp
+          cp assets/transport-boda.webp www/assets/transport-boda.webp
+          cp assets/transport-tuktuk.webp www/assets/transport-tuktuk.webp
+          cp assets/transport-pickup.webp www/assets/transport-pickup.webp
+          cp assets/transport-van.webp www/assets/transport-van.webp
+          cp assets/transport-light-truck.webp www/assets/transport-light-truck.webp
+          cp assets/transport-medium-truck.webp www/assets/transport-medium-truck.webp
+          cp assets/transport-large-truck.webp www/assets/transport-large-truck.webp
           cp assets/onboarding-edge-frame.png www/assets/onboarding-edge-frame.png
           cp configure.py scripts/configure.py
           cp icon.png scripts/icon.png

@@ -264,7 +264,6 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 
 .zr-delivery-extras summary{cursor:pointer;color:var(--green);font-weight:750;list-style:disclosure-closed}.zr-delivery-extras[open] summary{margin-bottom:8px;list-style:disclosure-open}
 
-
 /* Icon-only bottom navigation with the existing visual treatment */
 .zr-home-nav{height:64px;padding:4px 6px}
 .zr-home-nav>button.zr-nav-item:not(.zr-tab-book){height:52px;padding:0;gap:0}
@@ -275,3 +274,4 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 .zr-home-nav>button.zr-nav-item.zr-tab-book{width:52px;min-width:52px;height:52px;margin-top:-8px}
 .zr-home-nav>button.zr-nav-item.zr-tab-book .zr-nav-icon,.zr-home-nav>button.zr-nav-item.zr-tab-book .zr-nav-icon svg{width:30px;height:30px}
 @media(max-width:390px){.zr-home-nav{height:60px}.zr-home-nav>button.zr-nav-item:not(.zr-tab-book){height:48px}.zr-home-nav>button.zr-nav-item:not(.zr-tab-book).active{width:min(100%,46px);height:46px}.zr-home-nav>button.zr-nav-item.zr-tab-book{width:48px;min-width:48px;height:48px}.zr-home-nav>button.zr-nav-item.zr-tab-book .zr-nav-icon,.zr-home-nav>button.zr-nav-item.zr-tab-book .zr-nav-icon svg{width:27px;height:27px}}
+

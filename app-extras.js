@@ -78,7 +78,6 @@
     var rates = window.ZR_DELIVERY_RATES || {};
     var cards = Object.keys(rates).map(function (key) {
       var rate = rates[key];
-      var money = function (value) { return 'UGX ' + Number(value).toLocaleString('en-UG'); };
       return '<button type="button" class="zr-delivery-option" onclick="startDeliveryBooking(&quot;' + key + '&quot;)">' +
         '<img src="' + esc(rate.image) + '" alt="' + esc(rate.label) + '" loading="lazy">' +
         '<span class="zr-delivery-option-copy"><b>' + esc(rate.label) + '</b><small>' + esc(rate.usage) + '</small>' +
@@ -90,6 +89,23 @@
       '<p class="sub">Select a vehicle that fits your parcel or cargo. We will map the route and show an itemized estimate.</p>' +
       '<div class="zr-delivery-options">' + cards + '</div>' +
       '<p class="small zr-delivery-capacity">For bulky or commercial cargo, confirm vehicle payload and dimensions before booking.</p>' +
+      linksBar('Home');
+  }
+  function transportOptions() {
+    var rates = window.ZR_TRANSPORT_RATES || {};
+    var cards = Object.keys(rates).map(function (key) {
+      var rate = rates[key];
+      return '<button type="button" class="zr-delivery-option" onclick="startTransportBooking(&quot;' + key + '&quot;)">' +
+        '<img src="' + esc(rate.image) + '" alt="' + esc(rate.label) + '" loading="lazy">' +
+        '<span class="zr-delivery-option-copy"><b>' + esc(rate.label) + '</b><small>' + esc(rate.usage) + '</small></span>' +
+        '<span class="zr-delivery-arrow" aria-hidden="true">›</span></button>';
+    }).join('');
+    app.classList.remove('zr-home-mode');
+    app.innerHTML = pageHeader('Transport') +
+      '<div class="eyebrow">Choose a transport vehicle</div><h1 class="title">What are you moving?</h1>' +
+      '<p class="sub">Choose a vehicle for your cargo. We will map the road route and calculate the estimate using the delivery rates.</p>' +
+      '<div class="zr-delivery-options">' + cards + '</div>' +
+      '<p class="small zr-delivery-capacity">Boda transport is for limited light loads. Cargo must fit the approved vehicle payload and dimensions.</p>' +
       linksBar('Home');
   }
   function serviceScreen(service) {
@@ -107,6 +123,7 @@
       return;
     }
     if (service === 'Deliver') return deliveryOptions();
+    if (service === 'Transport') return transportOptions();
     var detail = {
       Deliver: ['Send and receive across Uganda', 'Packages, food, groceries and shop-and-send orders.', '📦'],
       Transport: ['Move bigger items and cargo', 'Pickup and truck transport for personal or business cargo. Request a quote for commercial jobs.', '🚚'],
