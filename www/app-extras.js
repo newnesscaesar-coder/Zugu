@@ -25,6 +25,14 @@
   var originalHome = window.home;
   var originalStartBooking = window.startBooking;
   var homeGreetingForSession = null;
+  var homeHeroIndex = 0;
+  var homeHeroTimer = null;
+  var homeHeroSlides = [
+    {src:'assets/home-hero-reference.webp', alt:'Ride, Deliver, Transport and Rent in One App'},
+    {src:'assets/home-hero-deliver.webp', alt:'ZuguRide courier delivering in Kampala', title:'Deliver anything', text:'Parcels, food and goods made simple.'},
+    {src:'assets/home-hero-transport.webp', alt:'ZuguRide branded cargo truck in Kampala', title:'Move bulky items', text:'Cargo that gets where it needs to go.'},
+    {src:'assets/home-hero-rent.webp', alt:'ZuguRide branded rental SUV in Kampala', title:'Rent a vehicle', text:'Choose a ride for hours, days or weeks.'}
+  ];
 
   function hasAcceptedTerms() {
     return localStorage.getItem('zrCustomerTermsVersion') === customerTermsVersion;
@@ -66,6 +74,7 @@
       '<a class="zr-contact-link" href="mailto:' + supportEmail + '"><span>✉</span><span><b>Email support</b><small>' + supportEmail + '</small></span></a></section>' + linksBar('More');
   }
   function serviceScreen(service) {
+    stopHomeHeroCarousel();
     app.classList.remove('zr-home-mode');
     if (service === 'Ride') {
       app.innerHTML = pageHeader('Ride') + '<div class="eyebrow">Choose how you want to move</div><h1 class="title">Book a ride</h1><p class="sub">A quick, safe ride around Uganda.</p>' +
@@ -116,8 +125,78 @@
     }
     return homeGreetingForSession;
   }
+  function stopHomeHeroCarousel() {
+    if (homeHeroTimer) window.clearInterval(homeHeroTimer);
+    homeHeroTimer = null;
+  }
+  function updateHomeHeroSlide(index) {
+    var previousIndex = homeHeroIndex;
+    var forward = Number(index) > previousIndex;
+    var nextIndex = ((Number(index) % homeHeroSlides.length) + homeHeroSlides.length) % homeHeroSlides.length;
+    var slides = app.querySelectorAll('.zr-hero-slide');
+    var dots = app.querySelectorAll('.zr-hero-dot');
+    homeHeroIndex = nextIndex;
+    slides.forEach(function (slide, i) {
+      slide.classList.remove('active', 'zr-enter-from-left', 'zr-enter-from-right', 'zr-exit-to-left', 'zr-exit-to-right');
+      slide.setAttribute('aria-hidden', i === nextIndex ? 'false' : 'true');
+    });
+    if (previousIndex !== nextIndex && slides[previousIndex]) slides[previousIndex].classList.add(forward ? 'zr-exit-to-left' : 'zr-exit-to-right');
+    if (slides[nextIndex]) {
+      slides[nextIndex].classList.add('active');
+      if (previousIndex !== nextIndex) slides[nextIndex].classList.add(forward ? 'zr-enter-from-right' : 'zr-enter-from-left');
+    }
+    dots.forEach(function (dot, i) {
+      var active = i === nextIndex;
+      dot.classList.toggle('active', active);
+      dot.setAttribute('aria-current', active ? 'true' : 'false');
+    });
+  }
+  function startHomeHeroCarousel() {
+    stopHomeHeroCarousel();
+    var hero = app.querySelector('.zr-home-hero');
+    if (!hero) return;
+    updateHomeHeroSlide(homeHeroIndex);
+    var touchStartX = 0;
+    hero.addEventListener('touchstart', function (event) {
+      if (event.changedTouches && event.changedTouches.length) touchStartX = event.changedTouches[0].clientX;
+    }, {passive:true});
+    hero.addEventListener('touchend', function (event) {
+      if (!event.changedTouches || !event.changedTouches.length) return;
+      var deltaX = event.changedTouches[0].clientX - touchStartX;
+      if (Math.abs(deltaX) > 42) {
+        updateHomeHeroSlide(homeHeroIndex + (deltaX < 0 ? 1 : -1));
+        restartHomeHeroTimer();
+      }
+    }, {passive:true});
+    homeHeroTimer = window.setInterval(function () {
+      updateHomeHeroSlide(homeHeroIndex + 1);
+    }, 4800);
+  }
+  function restartHomeHeroTimer() {
+    stopHomeHeroCarousel();
+    homeHeroTimer = window.setInterval(function () {
+      updateHomeHeroSlide(homeHeroIndex + 1);
+    }, 4800);
+  }
+  window.setZuguHomeHeroSlide = function (index) {
+    updateHomeHeroSlide(Number(index) || 0);
+    restartHomeHeroTimer();
+  };
+  function homeHeroMarkup() {
+    return '<section class="zr-home-hero" aria-label="ZuguRide services promotion" aria-roledescription="carousel">' +
+      '<div class="zr-home-slides">' + homeHeroSlides.map(function (slide, i) {
+        return '<div class="zr-hero-slide' + (i === homeHeroIndex ? ' active' : '') + '" role="group" aria-roledescription="slide" aria-label="' + (i + 1) + ' of ' + homeHeroSlides.length + '" aria-hidden="' + (i === homeHeroIndex ? 'false' : 'true') + '">' +
+          '<img src="' + slide.src + '" alt="' + esc(slide.alt) + '" loading="eager" decoding="async">' +
+          (slide.title ? '<div class="zr-hero-copy"><strong>' + esc(slide.title) + '</strong><span>' + esc(slide.text) + '</span></div>' : '') +
+        '</div>';
+      }).join('') + '</div><div class="zr-hero-dots" role="group" aria-label="Choose promotion slide">' +
+      homeHeroSlides.map(function (slide, i) {
+        return '<button class="zr-hero-dot' + (i === homeHeroIndex ? ' active' : '') + '" type="button" aria-label="Show ' + (slide.title || 'Ride') + ' slide" aria-current="' + (i === homeHeroIndex ? 'true' : 'false') + '" onclick="setZuguHomeHeroSlide(' + i + ')"></button>';
+      }).join('') + '</div></section>';
+  }
   function homePage() {
     if (!hasAcceptedTerms()) { renderConsent(); return; }
+    stopHomeHeroCarousel();
     app.classList.remove('zr-booking-mode');
     app.classList.add('zr-home-mode');
     var name = esc(user && (user.displayName || (user.email && user.email.split('@')[0])) || 'rider');
@@ -126,7 +205,7 @@
       '<header class="zr-home-topbar"><button class="zr-menu-button" aria-label="Open menu" onclick="showZuguPage(' + "'More'" + ')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>' +
       '<div class="zr-home-brand"><img src="assets/home-logo-reference.webp" alt="ZuguRide"></div><button class="zr-city-button" onclick="openDashboardMaps()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span id="zrCurrentCity">Kampala</span><b>⌄</b></button><button class="zr-bell-button" aria-label="Notifications" onclick="showZuguPage(' + "'Notifications'" + ')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><i></i></button></header>' +
       '<section class="zr-home-intro"><h1>' + esc(greeting.title) + '</h1><p>' + esc(greeting.subtitle) + '</p></section>' +
-      '<section class="zr-home-hero" aria-label="ZuguRide services promotion"><img src="assets/home-hero-reference.webp" alt="Ride, Deliver, Transport and Rent in One App"></section>' +
+      homeHeroMarkup() +
       '<section class="zr-home-services" aria-label="Services">' +
       '<button class="zr-home-service ride-card" aria-label="Ride — Get a safe ride anytime" onclick="openZuguService(' + "'Ride'" + ')"></button>' +
       '<button class="zr-home-service deliver-card" aria-label="Deliver — Send parcels, food and goods" onclick="openZuguService(' + "'Deliver'" + ')"></button>' +
@@ -139,6 +218,7 @@
       '<button aria-label="Saved addresses" onclick="showZuguPage(' + "'Saved Addresses'" + ')"><img src="assets/home-quick-addresses.webp" alt=""></button>' +
       '<button aria-label="Promotions" onclick="showZuguPage(' + "'Promotions'" + ')"><img src="assets/home-quick-promotions.webp" alt=""></button>' +
       '</div></section>' + linksBar('Home') + '</div>';
+    startHomeHeroCarousel();
   }
   function morePage() {
     app.innerHTML = pageHeader('More in ZuguRide') + '<div class="zr-more-grid">' +
@@ -260,6 +340,7 @@
     window.showZuguPolicy = function (kind) { showFullPolicy(kind); };
   window.showZuguPage = function (name) {
     if (name === 'Home') return homePage();
+    stopHomeHeroCarousel();
     app.classList.remove('zr-home-mode');
     if (name === 'More') return morePage();
     if (name === 'Support') return showSupport();
@@ -317,6 +398,7 @@
     if (!onboardingComplete()) return renderOnboarding();
     if (!hasAcceptedTerms()) return renderConsent();
     if (appLocked) return screenLock();
+    stopHomeHeroCarousel();
     app.classList.remove('zr-home-mode');
     return originalStartBooking();
   };
