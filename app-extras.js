@@ -24,6 +24,7 @@
   var originalAuthPage = window.authPage;
   var originalHome = window.home;
   var originalStartBooking = window.startBooking;
+  var homeGreetingForSession = null;
 
   function hasAcceptedTerms() {
     return localStorage.getItem('zrCustomerTermsVersion') === customerTermsVersion;
@@ -86,15 +87,45 @@
       '<section class="card"><div class="zr-service-emoji">' + detail[2] + '</div><p class="sub">' + detail[1] + '</p><p class="small">This booking flow is still being connected. Contact support for help with this service.</p><button class="btn primary" onclick="showZuguPage(' + "'Support'" + ')">Contact support →</button></section>' +
       '' + linksBar('Home');
   }
+  function getHomeGreeting(name) {
+    if (!homeGreetingForSession) {
+      var hour = new Date().getHours();
+      if (hour >= 23 || hour < 4) {
+        var nightMessages = [
+          'Where are you going, night owl? 🦉',
+          'Don’t you think you need to go back to sleep? 😴',
+          'Out this late? Let’s get you there safely. 🌙',
+          'Still on the move? Take care out there, night owl.',
+          'Late-night trip? ZuguRide is here for you. ✨',
+          'The city is quiet, but we can help you get there. 🌃',
+          'Heading somewhere after hours? Ride safe. 🛵'
+        ];
+        homeGreetingForSession = {
+          title: nightMessages[Math.floor(Math.random() * nightMessages.length)],
+          subtitle: 'What do you need tonight?'
+        };
+      } else {
+        homeGreetingForSession = {period: hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'};
+      }
+    }
+    if (homeGreetingForSession.period) {
+      return {
+        title: 'Good ' + homeGreetingForSession.period + ', ' + name + ' 👋',
+        subtitle: 'What do you need today?'
+      };
+    }
+    return homeGreetingForSession;
+  }
   function homePage() {
     if (!hasAcceptedTerms()) { renderConsent(); return; }
     app.classList.remove('zr-booking-mode');
     app.classList.add('zr-home-mode');
     var name = esc(user && (user.displayName || (user.email && user.email.split('@')[0])) || 'rider');
+    var greeting = getHomeGreeting(name);
     app.innerHTML = '<div class="zr-dashboard">' +
       '<header class="zr-home-topbar"><button class="zr-menu-button" aria-label="Open menu" onclick="showZuguPage(' + "'More'" + ')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>' +
       '<div class="zr-home-brand"><img src="assets/home-logo-reference.webp" alt="ZuguRide"></div><button class="zr-city-button" onclick="openDashboardMaps()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span id="zrCurrentCity">Kampala</span><b>⌄</b></button><button class="zr-bell-button" aria-label="Notifications" onclick="showZuguPage(' + "'Notifications'" + ')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><i></i></button></header>' +
-      '<section class="zr-home-intro"><h1>Hello, ' + name + ' 👋</h1><p>What do you need today?</p></section>' +
+      '<section class="zr-home-intro"><h1>' + esc(greeting.title) + '</h1><p>' + esc(greeting.subtitle) + '</p></section>' +
       '<section class="zr-home-hero" aria-label="ZuguRide services promotion"><img src="assets/home-hero-reference.webp" alt="Ride, Deliver, Transport and Rent in One App"></section>' +
       '<section class="zr-home-services" aria-label="Services">' +
       '<button class="zr-home-service ride-card" aria-label="Ride — Get a safe ride anytime" onclick="openZuguService(' + "'Ride'" + ')"></button>' +
