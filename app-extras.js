@@ -74,6 +74,25 @@
       '<a class="zr-contact-link" href="tel:' + supportPhone + '"><span>☎</span><span><b>Call support</b><small>' + supportPhoneLabel + '</small></span></a>' +
       '<a class="zr-contact-link" href="mailto:' + supportEmail + '"><span>✉</span><span><b>Email support</b><small>' + supportEmail + '</small></span></a></section>' + linksBar('More');
   }
+  function deliveryOptions() {
+    var rates = window.ZR_DELIVERY_RATES || {};
+    var cards = Object.keys(rates).map(function (key) {
+      var rate = rates[key];
+      var money = function (value) { return 'UGX ' + Number(value).toLocaleString('en-UG'); };
+      return '<button type="button" class="zr-delivery-option" onclick="startDeliveryBooking(&quot;' + key + '&quot;)">' +
+        '<img src="' + esc(rate.image) + '" alt="' + esc(rate.label) + '" loading="lazy">' +
+        '<span class="zr-delivery-option-copy"><b>' + esc(rate.label) + '</b><small>' + esc(rate.usage) + '</small>' +
+        '<strong>' + money(rate.base) + ' dispatch · ' + money(rate.perKm) + '/km</strong>' +
+        '<small>Minimum ' + money(rate.minimum) + '</small></span><span class="zr-delivery-arrow" aria-hidden="true">›</span></button>';
+    }).join('');
+    app.classList.remove('zr-home-mode');
+    app.innerHTML = pageHeader('Deliver') +
+      '<div class="eyebrow">Choose a delivery vehicle</div><h1 class="title">What are you sending?</h1>' +
+      '<p class="sub">Select a vehicle that fits your parcel or cargo. We will map the route and show an itemized estimate.</p>' +
+      '<div class="zr-delivery-options">' + cards + '</div>' +
+      '<p class="small zr-delivery-capacity">For bulky or commercial cargo, confirm vehicle payload and dimensions before booking.</p>' +
+      linksBar('Home');
+  }
   function serviceScreen(service) {
     stopHomeHeroCarousel();
     app.classList.remove('zr-home-mode');
@@ -88,6 +107,7 @@
         '<section class="card"><p>Fare estimate uses road distance, estimated trip time, and the minimum fare for your selected ride. Review it before you confirm.</p><button class="btn primary" onclick="startBooking()">Set pickup and destination →</button></section>' + linksBar('Home');
       return;
     }
+    if (service === 'Deliver') return deliveryOptions();
     var detail = {
       Deliver: ['Send and receive across Uganda', 'Packages, food, groceries and shop-and-send orders.', '📦'],
       Transport: ['Move bigger items and cargo', 'Pickup and truck transport for personal or business cargo. Request a quote for commercial jobs.', '🚚'],

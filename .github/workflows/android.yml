@@ -45,6 +45,13 @@ jobs:
           cp assets/onboarding-driver.webp www/assets/onboarding-driver.webp
           cp assets/onboarding-delivery.webp www/assets/onboarding-delivery.webp
           cp assets/onboarding-cargo.webp www/assets/onboarding-cargo.webp
+          cp assets/deliver-boda.webp www/assets/deliver-boda.webp
+          cp assets/deliver-tuktuk.webp www/assets/deliver-tuktuk.webp
+          cp assets/deliver-pickup.webp www/assets/deliver-pickup.webp
+          cp assets/deliver-van.webp www/assets/deliver-van.webp
+          cp assets/deliver-light-truck.webp www/assets/deliver-light-truck.webp
+          cp assets/deliver-medium-truck.webp www/assets/deliver-medium-truck.webp
+          cp assets/deliver-large-truck.webp www/assets/deliver-large-truck.webp
           cp assets/onboarding-edge-frame.png www/assets/onboarding-edge-frame.png
           cp configure.py scripts/configure.py
           cp icon.png scripts/icon.png
