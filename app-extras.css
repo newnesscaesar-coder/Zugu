@@ -261,3 +261,5 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 .zr-delivery-breakdown .row b{white-space:nowrap}
 .zr-delivery-fare .small{margin-top:10px}
 @media(min-width:600px){.zr-delivery-options{grid-template-columns:1fr 1fr}.zr-delivery-option{grid-template-columns:96px minmax(0,1fr) 16px}.zr-delivery-option img{width:96px;height:90px}}
+
+.zr-delivery-extras summary{cursor:pointer;color:var(--green);font-weight:750;list-style:disclosure-closed}.zr-delivery-extras[open] summary{margin-bottom:8px;list-style:disclosure-open}
