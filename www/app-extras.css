@@ -113,3 +113,8 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 .zr-quick-grid button:nth-child(4){aspect-ratio:204/131}
 @media(max-width:360px){.zr-home-topbar{grid-template-columns:30px minmax(88px,1fr) auto 30px;gap:3px}.zr-home-brand>img{width:min(150px,39vw);max-height:33px}.zr-city-button{font-size:10px}.zr-home-services,.zr-quick-grid{gap:5px}}
 @media(max-height:740px){.zr-home-topbar{margin-bottom:10px}.zr-home-intro{margin-bottom:9px}.zr-home-services{margin-bottom:9px}.zr-home-rent-banner{margin-bottom:10px}.zr-quick-actions h2{margin-bottom:6px}}
+
+/* Keep the dashboard fixed in the viewport; navigation screens still scroll normally. */
+#app.zr-home-mode{width:min(100%,500px);height:100dvh;min-height:100dvh;overflow:hidden;padding:calc(50px + env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) calc(82px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+#app.zr-home-mode .zr-dashboard{height:100%;min-height:0;overflow:hidden;padding-bottom:0}
+@media(max-height:780px){#app.zr-home-mode{padding-top:calc(42px + env(safe-area-inset-top));padding-bottom:calc(74px + env(safe-area-inset-bottom))}.zr-dashboard{padding-top:3px}.zr-home-topbar{margin-bottom:7px}.zr-home-hero{margin-bottom:8px}.zr-home-services{margin-bottom:8px}.zr-home-rent-banner{margin-bottom:8px}}

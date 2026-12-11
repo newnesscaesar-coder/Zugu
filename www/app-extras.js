@@ -29,20 +29,18 @@
     return localStorage.getItem('zrCustomerTermsVersion') === customerTermsVersion;
   }
   function linksBar(active) {
-    if (active === 'Home') {
-      return '<nav class="zr-bottom-nav zr-home-nav" aria-label="Main navigation"><img src="assets/home-bottom-nav.webp" alt="" aria-hidden="true">' +
-        '<button aria-label="Home" onclick="showZuguPage(' + "'Home'" + ')"></button><button aria-label="Bookings" onclick="showZuguPage(' + "'Bookings'" + ')"></button><button aria-label="Book now" onclick="openZuguService(' + "'Ride'" + ')"></button><button aria-label="Wallet" onclick="showZuguPage(' + "'Wallet'" + ')"></button><button aria-label="Profile" onclick="showZuguPage(' + "'Profile'" + ')"></button></nav>';
-    }
-    var links = [
-      ['Home', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>', "showZuguPage('Home')"],
-      ['Bookings', '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4m8-4v4M4 10h16m-12 4h4"/></svg>', "showZuguPage('Bookings')"],
-      ['Book', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>', "openZuguService('Ride')"],
-      ['Wallet', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h15a2 2 0 0 1 2 2v11H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h13"/><path d="M21 11h-5a2 2 0 0 0 0 4h5"/><path d="M16 13h.01"/></svg>', "showZuguPage('Wallet')"],
-      ['Profile', '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2z"/></svg>', "showZuguPage('Profile')"]
+    var tabs = [
+      ['Home', "showZuguPage('Home')"],
+      ['Bookings', "showZuguPage('Bookings')"],
+      ['Book now', "openZuguService('Ride')"],
+      ['Wallet', "showZuguPage('Wallet')"],
+      ['Profile', "showZuguPage('Profile')"]
     ];
-    return '<nav class="zr-bottom-nav">' + links.map(function (item) {
-      return '<button class="' + (active === item[0] ? 'active ' : '') + (item[0] === 'Book' ? 'zr-tab-book' : '') + '" onclick="' + item[2] + '"><span>' + item[1] + '</span><small>' + (item[0] === 'Book' ? 'Book Now' : item[0]) + '</small></button>';
-    }).join('') + '</nav>';
+    return '<nav class="zr-bottom-nav zr-home-nav" aria-label="Main navigation"><img src="assets/home-bottom-nav.webp" alt="" aria-hidden="true">' +
+      tabs.map(function (tab) {
+        var page = tab[0] === 'Book now' ? 'Book' : tab[0];
+        return '<button aria-label="' + tab[0] + '"' + (active === page ? ' aria-current="page"' : '') + ' onclick="' + tab[1] + '"></button>';
+      }).join('') + '</nav>';
   }
   function pageHeader(title, back) {
     return '<div class="zr-page-header"><button class="back" onclick="' + (back || "showZuguPage('Home')") + '">‹</button><strong>' + title + '</strong><button class="zr-menu-button" aria-label="Open menu" onclick="showZuguPage(' + "'More'" + ')">☰</button></div>';
@@ -67,6 +65,7 @@
       '<a class="zr-contact-link" href="mailto:' + supportEmail + '"><span>✉</span><span><b>Email support</b><small>' + supportEmail + '</small></span></a></section>' + linksBar('More');
   }
   function serviceScreen(service) {
+    app.classList.remove('zr-home-mode');
     if (service === 'Ride') {
       app.innerHTML = pageHeader('Ride') + '<div class="eyebrow">Choose how you want to move</div><h1 class="title">Book a ride</h1><p class="sub">A quick, safe ride around Uganda.</p>' +
         '<div class="ride-grid zr-vehicle-grid"><button class="ride zr-vehicle-card ' + (selected === 'boda' ? 'active' : '') + '" onclick="selectRide(' + "'boda'" + ')"><span class="emoji">🏍️</span><img class="zr-ride-art zr-ride-art-boda" src="' + vehicleArtBoda + '" alt=""><strong>Boda</strong><small>From UGX 2,000</small><span class="zr-choice-mark">✓</span></button>' +
@@ -89,6 +88,8 @@
   }
   function homePage() {
     if (!hasAcceptedTerms()) { renderConsent(); return; }
+    app.classList.remove('zr-booking-mode');
+    app.classList.add('zr-home-mode');
     var name = esc(user && (user.displayName || (user.email && user.email.split('@')[0])) || 'rider');
     app.innerHTML = '<div class="zr-dashboard">' +
       '<header class="zr-home-topbar"><button class="zr-menu-button" aria-label="Open menu" onclick="showZuguPage(' + "'More'" + ')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>' +
@@ -228,6 +229,7 @@
     window.showZuguPolicy = function (kind) { showFullPolicy(kind); };
   window.showZuguPage = function (name) {
     if (name === 'Home') return homePage();
+    app.classList.remove('zr-home-mode');
     if (name === 'More') return morePage();
     if (name === 'Support') return showSupport();
     if (name === 'Security') {
@@ -284,6 +286,7 @@
     if (!onboardingComplete()) return renderOnboarding();
     if (!hasAcceptedTerms()) return renderConsent();
     if (appLocked) return screenLock();
+    app.classList.remove('zr-home-mode');
     return originalStartBooking();
   };
   window.home = window.home;
