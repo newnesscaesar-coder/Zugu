@@ -13,9 +13,9 @@
   var introIndex = 0;
   var wantsSignup = false;
   var slides = [
-    {title:'Beyond a Ride',text:'Your all-in-one mobility, delivery, transport and rental partner in Uganda.',image:assets.Ride},
-    {title:'Deliver with ease',text:'Send parcels, order food and shop for everyday items.',image:assets.Deliver},
-    {title:'Move more',text:'Book cargo transport and vehicle rentals in one place.',image:assets.Transport}
+    {title:'Beyond a Ride',text:'Your all-in-one mobility, delivery, transport and rental partner in Uganda.',image:'assets/onboarding-driver.webp'},
+    {title:'Deliver with ease',text:'Send parcels, order food and shop for everyday items.',image:'assets/onboarding-delivery.webp'},
+    {title:'Move more',text:'Book cargo transport and vehicle rentals in one place.',image:'assets/onboarding-cargo.webp'}
   ];
   var inactiveAt = 0;
   var privacyCover = null;
@@ -301,12 +301,12 @@
     var slide = slides[introIndex];
     app.classList.remove('zr-home-mode','zr-booking-mode');
     app.classList.add('zr-onboarding-mode');
-    app.innerHTML = '<section class="zr-onboarding"><header class="zr-onboarding-top"><div class="zr-onboard-logo">' + brand() + '</div><button class="zr-skip" onclick="finishZuguOnboarding(false)">Skip</button></header>' +
+    app.innerHTML = '<section class="zr-onboarding"><header class="zr-onboarding-top"><button class="zr-skip" onclick="finishZuguOnboarding(false)">Skip</button></header>' +
       '<div class="zr-onboard-hero"><img class="zr-onboard-image" src="' + esc(slide.image) + '" alt="' + esc(slide.alt || slide.title) + '"><div class="zr-onboard-glow"></div></div>' +
       '<div class="zr-onboard-copy"><h1>' + slide.title.replace('Ride','<i>Ride</i>') + '</h1><p>' + slide.text + '</p>' +
       '<div class="zr-onboard-dots">' + slides.map(function (_,n){return '<button aria-label="Slide '+(n+1)+'" class="'+(n===introIndex?'active':'')+'" onclick="setZuguIntroSlide('+n+')"></button>';}).join('') + '</div>' +
       '<button class="btn primary zr-get-started" onclick="finishZuguOnboarding(false)">Get Started →</button>' +
-      '<button class="zr-create-account" onclick="finishZuguOnboarding(true)">Create an Account</button></div></section>';
+      '</div></section>';
     var hero = app.querySelector('.zr-onboard-hero'), startX = 0;
     if (hero) {
       hero.addEventListener('touchstart', function(e){startX=e.changedTouches[0].screenX;},{passive:true});
