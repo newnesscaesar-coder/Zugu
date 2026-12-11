@@ -56,7 +56,7 @@
     return '<div class="zr-page-header"><button class="back" onclick="' + (back || "showZuguPage('Home')") + '">‹</button><strong>' + title + '</strong><button class="zr-menu-button" aria-label="Open menu" onclick="showZuguPage(' + "'More'" + ')">☰</button></div>';
   }
   function renderConsent() {
-    app.innerHTML = '<div class="zr-consent-backdrop"><section class="zr-consent-card" role="dialog" aria-modal="true" aria-labelledby="zrConsentTitle">' +
+    app.innerHTML = '<div class="zr-consent-backdrop"><img class="zr-consent-photo" src="assets/onboarding-delivery.webp" alt="" aria-hidden="true"><section class="zr-consent-card" role="dialog" aria-modal="true" aria-labelledby="zrConsentTitle">' +
       '<div class="eyebrow">Welcome to ZuguRide</div><h1 class="title" id="zrConsentTitle">Before you get moving</h1>' +
       '<p class="sub">Please read and agree to the Customer Terms &amp; Conditions before signing in or booking.</p>' +
       '<details><summary>Customer Terms &amp; Conditions</summary><pre class="zr-legal-copy">' + esc(docs.customer || 'Terms document unavailable.') + '</pre></details>' +

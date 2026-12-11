@@ -223,3 +223,10 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 .zr-home-nav>button.zr-nav-item.zr-tab-book .zr-nav-icon svg{display:block;width:42px;height:42px;margin:0;stroke-width:2.2}
 .zr-home-nav>button.zr-nav-item.zr-tab-book small{display:none}
 @media(max-width:390px){.zr-home-nav{height:80px}.zr-home-nav>button.zr-nav-item:not(.zr-tab-book){height:68px;gap:4px}.zr-home-nav>button.zr-nav-item:not(.zr-tab-book) .zr-nav-icon{flex-basis:26px;width:26px;height:26px}.zr-home-nav>button.zr-nav-item:not(.zr-tab-book) .zr-nav-icon svg{width:26px;height:26px}.zr-home-nav>button.zr-nav-item:not(.zr-tab-book).active{width:min(100%,68px);height:68px}.zr-home-nav>button.zr-nav-item.zr-tab-book{width:70px;min-width:70px;height:70px}.zr-home-nav>button.zr-nav-item.zr-tab-book .zr-nav-icon,.zr-home-nav>button.zr-nav-item.zr-tab-book .zr-nav-icon svg{width:38px;height:38px}}
+
+
+/* Full-screen boda rider background behind the customer terms panel */
+.zr-consent-backdrop{background:transparent;isolation:isolate;overflow:hidden}
+.zr-consent-backdrop::before{content:"";position:absolute;inset:0;z-index:0;background:linear-gradient(180deg,rgba(3,8,5,.3),rgba(3,8,5,.58));pointer-events:none}
+.zr-consent-photo{position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover;object-position:center;pointer-events:none}
+.zr-consent-card{position:relative;z-index:1;background:rgba(17,30,20,.93);backdrop-filter:blur(2px)}
