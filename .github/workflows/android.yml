@@ -42,6 +42,7 @@ jobs:
           cp assets/delivery-card.png www/assets/delivery-card.png
           cp assets/transport-card.png www/assets/transport-card.png
           cp assets/rent-card.png www/assets/rent-card.png
+          cp assets/onboarding-edge-frame.png www/assets/onboarding-edge-frame.png
           cp configure.py scripts/configure.py
           cp icon.png scripts/icon.png
       - run: npm install --no-audit --no-fund

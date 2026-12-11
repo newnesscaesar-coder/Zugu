@@ -39,16 +39,17 @@
   }
   function linksBar(active) {
     var tabs = [
-      ['Home', "showZuguPage('Home')"],
-      ['Bookings', "showZuguPage('Bookings')"],
-      ['Book now', "openZuguService('Ride')"],
-      ['Wallet', "showZuguPage('Wallet')"],
-      ['Profile', "showZuguPage('Profile')"]
+      {label:'Home',page:'Home',action:"showZuguPage('Home')",icon:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1Z"/>'},
+      {label:'Bookings',page:'Bookings',action:"showZuguPage('Bookings')",icon:'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4m8-4v4M4 10h16m-11 4h2m3 0h2m-7 4h2"/>'},
+      {label:'Book now',page:'Book',action:"openZuguService('Ride')",icon:'<path d="M12 5v14M5 12h14"/>'},
+      {label:'Wallet',page:'Wallet',action:"showZuguPage('Wallet')",icon:'<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18m-5 5h2"/>'},
+      {label:'Profile',page:'Profile',action:"showZuguPage('Profile')",icon:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'}
     ];
-    return '<nav class="zr-bottom-nav zr-home-nav" aria-label="Main navigation"><img src="assets/home-bottom-nav.webp" alt="" aria-hidden="true">' +
+    return '<nav class="zr-bottom-nav zr-home-nav" aria-label="Main navigation">' +
       tabs.map(function (tab) {
-        var page = tab[0] === 'Book now' ? 'Book' : tab[0];
-        return '<button aria-label="' + tab[0] + '"' + (active === page ? ' aria-current="page"' : '') + ' onclick="' + tab[1] + '"></button>';
+        var current = active === tab.page;
+        var book = tab.page === 'Book' ? ' zr-tab-book' : '';
+        return '<button type="button" class="zr-nav-item' + book + (current ? ' active' : '') + '" aria-label="' + tab.label + '"' + (current ? ' aria-current="page"' : '') + ' onclick="' + tab.action + '"><span class="zr-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false">' + tab.icon + '</svg></span><small>' + tab.label + '</small></button>';
       }).join('') + '</nav>';
   }
   function pageHeader(title, back) {
@@ -197,7 +198,7 @@
   function homePage() {
     if (!hasAcceptedTerms()) { renderConsent(); return; }
     stopHomeHeroCarousel();
-    app.classList.remove('zr-booking-mode');
+    app.classList.remove('zr-booking-mode','zr-onboarding-mode');
     app.classList.add('zr-home-mode');
     var name = esc(user && (user.displayName || (user.email && user.email.split('@')[0])) || 'rider');
     var greeting = getHomeGreeting(name);
@@ -298,8 +299,10 @@
     function onboardingComplete() { return localStorage.getItem('zrOnboardingComplete') === 'yes'; }
   function renderOnboarding() {
     var slide = slides[introIndex];
+    app.classList.remove('zr-home-mode','zr-booking-mode');
+    app.classList.add('zr-onboarding-mode');
     app.innerHTML = '<section class="zr-onboarding"><header class="zr-onboarding-top"><div class="zr-onboard-logo">' + brand() + '</div><button class="zr-skip" onclick="finishZuguOnboarding(false)">Skip</button></header>' +
-      '<div class="zr-onboard-hero" style="background-image:linear-gradient(180deg,#06100900 20%,#061009d9 100%),url(&quot;' + slide.image + '&quot;)"><div class="zr-onboard-glow"></div></div>' +
+      '<div class="zr-onboard-hero"><img class="zr-onboard-image" src="' + esc(slide.image) + '" alt="' + esc(slide.alt || slide.title) + '"><img class="zr-onboard-frame" src="assets/onboarding-edge-frame.png" alt="" aria-hidden="true"><div class="zr-onboard-glow"></div></div>' +
       '<div class="zr-onboard-copy"><h1>' + slide.title.replace('Ride','<i>Ride</i>') + '</h1><p>' + slide.text + '</p>' +
       '<div class="zr-onboard-dots">' + slides.map(function (_,n){return '<button aria-label="Slide '+(n+1)+'" class="'+(n===introIndex?'active':'')+'" onclick="setZuguIntroSlide('+n+')"></button>';}).join('') + '</div>' +
       '<button class="btn primary zr-get-started" onclick="finishZuguOnboarding(false)">Get Started →</button>' +
@@ -312,6 +315,7 @@
   }
   window.setZuguIntroSlide = function(index){introIndex=(Number(index)+slides.length)%slides.length;renderOnboarding();};
   window.finishZuguOnboarding = function(createAccount){
+    app.classList.remove('zr-onboarding-mode');
     localStorage.setItem('zrOnboardingComplete','yes');
     wantsSignup=!!createAccount;
     if (!hasAcceptedTerms()) renderConsent(); else homeOrAuth();
@@ -341,7 +345,7 @@
   window.showZuguPage = function (name) {
     if (name === 'Home') return homePage();
     stopHomeHeroCarousel();
-    app.classList.remove('zr-home-mode');
+    app.classList.remove('zr-home-mode','zr-onboarding-mode');
     if (name === 'More') return morePage();
     if (name === 'Support') return showSupport();
     if (name === 'Security') {
@@ -399,7 +403,7 @@
     if (!hasAcceptedTerms()) return renderConsent();
     if (appLocked) return screenLock();
     stopHomeHeroCarousel();
-    app.classList.remove('zr-home-mode');
+    app.classList.remove('zr-home-mode','zr-onboarding-mode');
     return originalStartBooking();
   };
   window.home = window.home;
