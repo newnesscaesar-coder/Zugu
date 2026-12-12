@@ -438,3 +438,9 @@ html.zr-light-theme .zr-favorite-copy small,html.zr-light-theme .zr-address-copy
 html.zr-light-theme .zr-address-toggle{background:#eff7e9;border-color:#b9d3ae;color:#356a19}
 html.zr-light-theme .zr-favorite-toggle{background:#f4f6f2;border-color:#cbd9c8;color:#506052}
 html.zr-light-theme .zr-favorite-toggle.saved{background:#ffe9ee;border-color:#e8aab7;color:#bd304c}
+
+
+/* The Internet recovery screen covers the app viewport edge to edge. */
+.zr-offline-screen{position:fixed;inset:0;z-index:2147483647;display:none;width:100vw;height:100vh;height:100dvh;overflow:hidden;background:#071009;touch-action:none}
+.zr-offline-screen.is-visible{display:block}
+.zr-offline-screen img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:center}

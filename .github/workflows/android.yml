@@ -67,6 +67,12 @@ jobs:
           cp assets/rent-van.webp www/assets/rent-van.webp
           cp assets/onboarding-edge-frame.png www/assets/onboarding-edge-frame.png
           cp assets/zugurider-commission-promo.webp www/assets/zugurider-commission-promo.webp
+          cp assets/offline-boda.webp www/assets/offline-boda.webp
+          cp assets/offline-tuktuk.webp www/assets/offline-tuktuk.webp
+          cp assets/offline-car.webp www/assets/offline-car.webp
+          cp assets/offline-pickup.webp www/assets/offline-pickup.webp
+          cp assets/offline-large-truck.webp www/assets/offline-large-truck.webp
+          cp assets/offline-suv.webp www/assets/offline-suv.webp
           cp configure.py scripts/configure.py
           cp icon.png scripts/icon.png
       - run: npm install --no-audit --no-fund

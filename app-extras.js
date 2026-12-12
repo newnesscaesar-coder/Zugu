@@ -765,3 +765,99 @@
   startLaunchFlow();
   installSecurity();
 }());
+
+
+/* Full-screen offline recovery screen; picks a different ZuguRide image on each outage. */
+(function initZuguRideOfflineScreen(){
+  if (window.__ZR_OFFLINE_SCREEN_BOUND__) return;
+  window.__ZR_OFFLINE_SCREEN_BOUND__ = true;
+
+  const offlineImages = [
+    "assets/offline-boda.webp",
+    "assets/offline-tuktuk.webp",
+    "assets/offline-car.webp",
+    "assets/offline-pickup.webp",
+    "assets/offline-large-truck.webp",
+    "assets/offline-suv.webp"
+  ];
+  let screen = null;
+  let screenImage = null;
+  let isVisible = false;
+  let lastImage = "";
+  let failedChecks = 0;
+  let checking = false;
+
+  function ensureScreen(){
+    if (screen) return;
+    screen = document.createElement("div");
+    screen.className = "zr-offline-screen";
+    screen.setAttribute("role", "alert");
+    screen.setAttribute("aria-live", "assertive");
+    screen.setAttribute("aria-label", "Internet connection lost");
+    screen.setAttribute("aria-hidden", "true");
+    screenImage = document.createElement("img");
+    screenImage.alt = "";
+    screenImage.draggable = false;
+    screen.appendChild(screenImage);
+    document.body.appendChild(screen);
+  }
+
+  function showScreen(){
+    ensureScreen();
+    if (isVisible) return;
+    const choices = offlineImages.filter(path => path !== lastImage);
+    const nextImage = choices[Math.floor(Math.random() * choices.length)] || offlineImages[0];
+    lastImage = nextImage;
+    screenImage.src = nextImage;
+    screen.classList.add("is-visible");
+    screen.setAttribute("aria-hidden", "false");
+    isVisible = true;
+  }
+
+  function hideScreen(){
+    if (!screen || !isVisible) return;
+    screen.classList.remove("is-visible");
+    screen.setAttribute("aria-hidden", "true");
+    isVisible = false;
+  }
+
+  async function checkInternet(){
+    if (checking) return;
+    if (!navigator.onLine) {
+      failedChecks = 2;
+      showScreen();
+      return;
+    }
+    checking = true;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 4500);
+    try {
+      await fetch("https://www.gstatic.com/generate_204?zr=" + Date.now(), {
+        method: "GET",
+        mode: "no-cors",
+        cache: "no-store",
+        signal: controller.signal
+      });
+      failedChecks = 0;
+      hideScreen();
+    } catch (_error) {
+      failedChecks += 1;
+      if (failedChecks >= 2) showScreen();
+    } finally {
+      window.clearTimeout(timeout);
+      checking = false;
+    }
+  }
+
+  window.addEventListener("offline", () => {
+    failedChecks = 2;
+    showScreen();
+  });
+  window.addEventListener("online", checkInternet);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) checkInternet();
+  });
+  window.setInterval(checkInternet, 12000);
+  if (!navigator.onLine) showScreen();
+  else checkInternet();
+})();
