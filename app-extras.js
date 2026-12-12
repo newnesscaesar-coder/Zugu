@@ -249,16 +249,21 @@
         return '<button class="zr-hero-dot' + (i === homeHeroIndex ? ' active' : '') + '" type="button" aria-label="Show ' + (slide.title || 'Ride') + ' slide" aria-current="' + (i === homeHeroIndex ? 'true' : 'false') + '" onclick="setZuguHomeHeroSlide(' + i + ')"></button>';
       }).join('') + '</div></section>';
   }
+  function notificationBellMarkup() {
+    var count = getUnreadNotificationCount();
+    return '<button class="zr-bell-button" aria-label="Notifications' + (count ? ', ' + count + ' unread' : '') + '" onclick="showZuguPage(\'Notifications\')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>' + (count ? '<span class="zr-notification-count">' + Math.min(count,99) + '</span>' : '') + '</button>';
+  }
   function homePage() {
     if (!hasAcceptedTerms()) { renderConsent(); return; }
     stopHomeHeroCarousel();
+    createUpcomingHireNotifications();
     app.classList.remove('zr-booking-mode','zr-onboarding-mode','zr-more-page');
     app.classList.add('zr-home-mode');
     var name = esc(user && (user.displayName || (user.email && user.email.split('@')[0])) || 'rider');
     var greeting = getHomeGreeting(name);
     app.innerHTML = '<div class="zr-dashboard">' +
       '<header class="zr-home-topbar"><button class="zr-menu-button" aria-label="Open menu" onclick="showZuguPage(' + "'More'" + ')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>' +
-      '<div class="zr-home-brand"><img src="assets/home-logo-reference.webp" alt="ZuguRide"></div><button class="zr-city-button" onclick="openDashboardMaps()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span id="zrCurrentCity">Kampala</span><b>⌄</b></button><button class="zr-bell-button" aria-label="Notifications" onclick="showZuguPage(' + "'Notifications'" + ')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><i></i></button></header>' +
+      '<div class="zr-home-brand"><img src="assets/home-logo-reference.webp" alt="ZuguRide"></div><button class="zr-city-button" onclick="openDashboardMaps()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span id="zrCurrentCity">Kampala</span><b>⌄</b></button>' + notificationBellMarkup() + '</header>' +
       '<section class="zr-home-intro"><h1>' + esc(greeting.title) + '</h1><p>' + esc(greeting.subtitle) + '</p></section>' +
       homeHeroMarkup() +
       '<section class="zr-home-services" aria-label="Services">' +
@@ -358,6 +363,86 @@
       else window.open(web,'_blank','noopener');
     } catch (_) { if (native && browser) await browser.open({url:web}); else window.open(web,'_blank','noopener'); }
   };
+  function notificationStorageKey() {
+    var current = null;
+    try { current = window.firebase && window.firebase.auth ? window.firebase.auth().currentUser : null; } catch (_) {}
+    return 'zrNotificationsV1:' + (current && current.uid ? current.uid : 'guest');
+  }
+  function getZuguNotifications() {
+    try { var rows = JSON.parse(localStorage.getItem(notificationStorageKey()) || '[]'); return Array.isArray(rows) ? rows : []; }
+    catch (_) { return []; }
+  }
+  function getUnreadNotificationCount() {
+    return getZuguNotifications().filter(function (item) { return !item.read; }).length;
+  }
+  function updateNotificationBadge() {
+    var button = app.querySelector('.zr-bell-button');
+    if (!button) return;
+    var count = getUnreadNotificationCount(), badge = button.querySelector('.zr-notification-count');
+    button.setAttribute('aria-label','Notifications' + (count ? ', ' + count + ' unread' : ''));
+    if (count && !badge) { badge = document.createElement('span'); badge.className = 'zr-notification-count'; button.appendChild(badge); }
+    if (badge) { badge.textContent = String(Math.min(count,99)); if (!count) badge.remove(); }
+  }
+  window.recordZuguNotification = function (item) {
+    if (!item || !item.key) return false;
+    var rows = getZuguNotifications();
+    if (rows.some(function (row) { return row.key === item.key; })) return false;
+    rows.unshift({id:'notice-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),key:item.key,title:item.title||'ZuguRide update',body:item.body||'',type:item.type||'general',action:item.action||'',actionUrl:item.actionUrl||'',version:item.version||0,createdAt:item.createdAt||new Date().toISOString(),read:false});
+    try { localStorage.setItem(notificationStorageKey(),JSON.stringify(rows.slice(0,60))); } catch (_) { return false; }
+    updateNotificationBadge();
+    return true;
+  };
+  window.dismissZuguNotification = function (key) {
+    var rows = getZuguNotifications().filter(function (item) { return item.key !== key; });
+    try { localStorage.setItem(notificationStorageKey(),JSON.stringify(rows)); } catch (_) {}
+    updateNotificationBadge();
+  };
+  window.resolveZuguUpdateNotifications = function (installedVersion) {
+    var rows = getZuguNotifications().filter(function (item) { return item.type !== 'update' || Number(item.version) > Number(installedVersion); });
+    try { localStorage.setItem(notificationStorageKey(),JSON.stringify(rows)); } catch (_) {}
+    updateNotificationBadge();
+  };
+  window.markAllZuguNotificationsRead = function () {
+    var rows = getZuguNotifications().map(function (item) { item.read = true; return item; });
+    try { localStorage.setItem(notificationStorageKey(),JSON.stringify(rows)); } catch (_) {}
+    renderNotifications();
+  };
+  window.clearZuguNotifications = function () {
+    try { localStorage.removeItem(notificationStorageKey()); } catch (_) {}
+    renderNotifications();
+  };
+  window.openZuguNotification = function (id) {
+    var rows = getZuguNotifications(), item = rows.find(function (row) { return row.id === id; });
+    if (!item) return;
+    item.read = true;
+    try { localStorage.setItem(notificationStorageKey(),JSON.stringify(rows)); } catch (_) {}
+    updateNotificationBadge();
+    if (item.type === 'update' && item.actionUrl) {
+      if (typeof window.openZuguUpdate === 'function') window.openZuguUpdate(item.actionUrl);
+      renderNotifications();
+    } else if (item.action === 'Bookings') window.showZuguPage('Bookings');
+    else renderNotifications();
+  };
+  function createUpcomingHireNotifications() {
+    var now = Date.now(), withinDay = now + 24*60*60*1000;
+    getHireBookings().forEach(function (hire) {
+      var start = new Date(hire.startAt).getTime();
+      if (Number.isFinite(start) && start > now && start <= withinDay) {
+        window.recordZuguNotification({key:'hire-upcoming-'+hire.id,type:'hire',action:'Bookings',title:'Planned hire coming up',body:'Your saved '+hire.vehicle+' request is scheduled for '+new Date(start).toLocaleString('en-UG')+'. Confirm availability with the provider before you go.'});
+      }
+    });
+  }
+  function renderNotifications() {
+    createUpcomingHireNotifications();
+    var rows = getZuguNotifications();
+    var cards = rows.map(function (item) {
+      var date = new Date(item.createdAt), when = Number.isNaN(date.getTime()) ? '' : date.toLocaleString('en-UG',{dateStyle:'medium',timeStyle:'short'});
+      var actionText = item.type === 'update' ? 'Download update →' : item.action === 'Bookings' ? 'View Bookings →' : '';
+      return '<article class="zr-notification-card '+(item.read?'':'unread')+'"><button type="button" class="zr-notification-open" onclick="openZuguNotification(&quot;'+esc(item.id)+'&quot;)"><span class="zr-notification-symbol" aria-hidden="true">'+(item.type==='ride'?'🚘':item.type==='hire'?'🔑':item.type==='update'?'⬇':'●')+'</span><span class="zr-notification-copy"><b>'+esc(item.title)+'</b><small>'+esc(item.body)+'</small><time>'+esc(when)+'</time>'+(actionText?'<strong class="zr-notification-action">'+actionText+'</strong>':'')+'</span>'+(item.read?'':'<i class="zr-notification-unread-dot" aria-label="Unread"></i>')+'</button></article>';
+    }).join('');
+    app.classList.remove('zr-home-mode','zr-booking-mode','zr-more-page');
+    app.innerHTML = pageHeader('Notifications') + '<div class="zr-notification-heading"><div><div class="eyebrow">Activity updates</div><h1 class="title">Notifications</h1><p class="sub">Ride updates, saved hire reminders, and app updates.</p></div>'+(rows.some(function(item){return !item.read;})?'<button class="link" onclick="markAllZuguNotificationsRead()">Mark all read</button>':'')+'</div>'+(cards||'<section class="card zr-notification-empty"><span>✓</span><h2>You’re all caught up</h2><p class="sub">Important ZuguRide activity will appear here.</p></section>')+(rows.length?'<button class="zr-clear-notifications" onclick="clearZuguNotifications()">Clear notifications</button>':'')+linksBar('Notifications');
+  }
   function hireBookingsKey() {
     var current = null;
     try { current = window.firebase && window.firebase.auth ? window.firebase.auth().currentUser : null; } catch (_) {}
@@ -372,7 +457,10 @@
     rows.unshift(record);
     localStorage.setItem(hireBookingsKey(), JSON.stringify(rows));
   }
-  window.saveZuguHireBooking = saveHireBooking;
+  window.saveZuguHireBooking = function (record) {
+    saveHireBooking(record);
+    if (record && !record.requestOpenedAt) window.recordZuguNotification({key:'hire-saved-'+record.id,type:'hire',action:'Bookings',title:'Hire saved to Bookings',body:record.vehicle+' · '+record.days+' day'+(Number(record.days)===1?'':'s')+'. Your saved request is ready when you want to contact the provider.'});
+  };
   window.removeZuguHireBooking = function (id) {
     localStorage.setItem(hireBookingsKey(), JSON.stringify(getHireBookings().filter(function (item) { return item.id !== id; })));
     renderHireBookings();
@@ -526,6 +614,7 @@
     app.classList.remove('zr-home-mode','zr-onboarding-mode');
     if (name === 'Bookings') return renderHireBookings();
     if (name === 'More') return morePage();
+    if (name === 'Notifications') return renderNotifications();
     if (name === 'Support') return showSupport();
     if (name === 'About') return aboutPage();
     if (name === 'Report bug') return reportBugPage();
