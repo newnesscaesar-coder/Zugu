@@ -295,13 +295,13 @@
       '<button class="zr-policy-button" onclick="signOut()">Sign out<span aria-hidden="true">›</span></button></section>' + linksBar('More');
   }
   function moreIcon(name) {
-    if (name === 'play') return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 3.5v17l9.6-8.5L4 3.5Z" fill="#35c9f5" stroke="none"/><path d="m4 3.5 12.2 6.7 3-2L6.4 2a2 2 0 0 0-2.4 1.5Z" fill="#39d66a" stroke="none"/><path d="m16.2 10.2 4.4 1.8a2 2 0 0 1 0 3.7l-4.4 1.8-3.1-5.5Z" fill="#ffc83f" stroke="none"/><path d="m4 20.5 12.2-6.7 3 2L6.4 22a2 2 0 0 1-2.4-1.5Z" fill="#ff5c67" stroke="none"/></svg>';
+    if (name === 'play') return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 3.2 13 12l-8.5 8.8c-.3-.3-.5-.8-.5-1.4V4.6c0-.6.2-1.1.5-1.4Z" fill="#4285F4" stroke="none"/><path d="m4.5 3.2 11.2 6.1L13 12 4.5 3.2Z" fill="#34A853" stroke="none"/><path d="m15.7 9.3 4.5 2.4c.8.4.8 1.2 0 1.6l-4.5 2.4-2.7-3.7 2.7-2.7Z" fill="#FBBC04" stroke="none"/><path d="m4.5 20.8 11.2-6.1-2.7-2.7-8.5 8.8Z" fill="#EA4335" stroke="none"/></svg>';
     var paths = {
-      support:'<path d="M5 5a3 3 0 0 0-3 3v1a3 3 0 0 0 3 3h2l7 7a3 3 0 0 0 4-4l-2-2v-2a3 3 0 0 0 3-3V8a3 3 0 0 0-3-3H5Z"/><path d="M8 8h.01M12 8h.01M16 8h.01"/>',
+      support:'<path d="M6.5 3.5h3l1.6 4.1-2.2 1.8a15 15 0 0 0 5.7 5.7l1.8-2.2 4.1 1.6v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.5 5.7a2 2 0 0 1 2-2.2Z"/><path d="M15 3a6 6 0 0 1 6 6M15 6a3 3 0 0 1 3 3"/>',
       security:'<path d="M12 3 20 6v5c0 5-3.4 8.3-8 10-4.6-1.7-8-5-8-10V6l8-3Z"/><rect x="9" y="10" width="6" height="5" rx="1"/><path d="M10 10V8a2 2 0 0 1 4 0v2"/>',
       terms:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5M9 12h6M9 16h6"/>',
       about:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
-      appearance:'<circle cx="8" cy="12" r="4"/><path d="M8 2v2m0 16v2m-6-10h2m8 0h2M3.8 7.8l1.4 1.4m5.6 5.6 1.4 1.4m0-8.4-1.4 1.4m-5.6 5.6-1.4 1.4"/><path d="M16 4a8 8 0 1 0 5 14 8 8 0 0 1-5-14Z"/>',
+      appearance:'<circle cx="7" cy="12" r="3.5"/><path d="M7 2v2m0 16v2M2 12h2m6 0h2M3.5 5.5 5 7m4 10 1.5 1.5M10.5 5.5 9 7m-4 10-1.5 1.5"/><path d="M17.5 4.5a7.5 7.5 0 1 0 2 14.7 7 7 0 0 1-2-14.7Z"/>',
       bug:'<path d="M8 8 6 6m10 2 2-2M7 12H4m16 0h-3M7 16l-2 2m12-2 2 2M9 7h6a3 3 0 0 1 3 3v6a6 6 0 0 1-12 0v-6a3 3 0 0 1 3-3Z"/><path d="M12 10v7"/>'
     };
     return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (paths[name] || paths.about) + '</svg>';
