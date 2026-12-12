@@ -288,3 +288,6 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 .zr-rent-notice b{color:#b7f522}
 .zr-rent-notice p{margin:5px 0 0;color:#aebbad;font-size:13px;line-height:1.45}
 .zr-rent-options{padding-bottom:16px}
+.zr-hire-booking-card .row{align-items:flex-start}
+.zr-hire-booking-card .eyebrow{max-width:48%;text-align:right;font-size:10px;letter-spacing:.6px}
+.zr-hire-booking-card .btn{margin:4px 0 8px}

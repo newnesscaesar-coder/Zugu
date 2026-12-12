@@ -31,7 +31,7 @@
     {src:'assets/home-hero-reference.webp', alt:'Ride, Deliver, Transport and Rent in One App'},
     {src:'assets/home-hero-deliver.webp', alt:'ZuguRide courier delivering in Kampala', title:'Deliver anything', text:'Parcels, food and goods made simple.'},
     {src:'assets/home-hero-transport.webp', alt:'ZuguRide branded cargo truck in Kampala', title:'Move bulky items', text:'Cargo that gets where it needs to go.'},
-    {src:'assets/home-hero-rent.webp', alt:'ZuguRide branded rental SUV in Kampala', title:'Rent a vehicle', text:'Choose a ride for hours, days or weeks.'}
+    {src:'assets/home-hero-rent.webp', alt:'ZuguRide branded rental SUV in Kampala', title:'Hire a vehicle', text:'Request a vehicle for 1 to 30 days.'}
   ];
 
   function hasAcceptedTerms() {
@@ -41,7 +41,7 @@
     var tabs = [
       {label:'Home',page:'Home',action:"showZuguPage('Home')",icon:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1Z"/>'},
       {label:'Bookings',page:'Bookings',action:"showZuguPage('Bookings')",icon:'<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4m8-4v4M4 10h16m-11 4h2m3 0h2m-7 4h2"/>'},
-      {label:'Book now',page:'Book',action:"openZuguService('Ride')",icon:'<path d="M12 5v14M5 12h14"/>'},
+      {label:'Hire',page:'Hire',action:"openZuguService('Rent')",icon:'<path d="M12 5v14M5 12h14"/>'},
       {label:'Wallet',page:'Wallet',action:"showZuguPage('Wallet')",icon:'<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18m-5 5h2"/>'},
       {label:'Profile',page:'Profile',action:"showZuguPage('Profile')",icon:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'}
     ];
@@ -118,9 +118,9 @@
         '<span class="zr-delivery-arrow" aria-hidden="true">›</span></button>';
     }).join('');
     app.classList.remove('zr-home-mode');
-    app.innerHTML = pageHeader('Rent a car') +
-      '<div class="eyebrow">Choose a rental vehicle</div><h1 class="title">What would you like to rent?</h1>' +
-      '<p class="sub">Select a vehicle class, choose self-drive or a driver, and set your hire period. Collection location uses the same in-app map as Ride.</p>' +
+    app.innerHTML = pageHeader('Hire a vehicle') +
+      '<div class="eyebrow">Vehicle hire</div><h1 class="title">What would you like to hire?</h1>' +
+      '<p class="sub">Choose a vehicle and hire type, then request it immediately or save a later hire to Bookings. Hire periods run from 1 to 30 days.</p>' +
       '<div class="zr-delivery-options zr-rent-options">' + cards + '</div>' +
       '<section class="zr-rent-notice"><b>Before you pay</b><p>We’ll confirm availability, mileage, fuel, refundable deposit, and late-return and cancellation terms with the provider.</p></section>' +
       linksBar('Home');
@@ -266,7 +266,7 @@
       '<button class="zr-home-service deliver-card" aria-label="Deliver — Send parcels, food and goods" onclick="openZuguService(' + "'Deliver'" + ')"></button>' +
       '<button class="zr-home-service transport-card" aria-label="Transport — Move bulky items and cargo" onclick="openZuguService(' + "'Transport'" + ')"></button>' +
       '<button class="zr-home-service rent-card" aria-label="Rent — Hire a vehicle" onclick="openZuguService(' + "'Rent'" + ')"></button></section>' +
-      '<button class="zr-home-rent-banner" aria-label="Rent a vehicle for hours, days or weeks" onclick="openZuguService(' + "'Rent'" + ')"><img src="assets/home-rent-reference.webp" alt=""></button>' +
+      '<button class="zr-home-rent-banner" aria-label="Hire a vehicle for 1 to 30 days" onclick="openZuguService(' + "'Rent'" + ')"><img src="assets/home-rent-reference.webp" alt=""></button>' +
       '<section class="zr-quick-actions"><h2>Quick Actions</h2><div class="zr-quick-grid">' +
       '<button aria-label="Favourites" onclick="showZuguPage(' + "'Favourites'" + ')"><img src="assets/home-quick-favourites.webp" alt=""></button>' +
       '<button aria-label="Help and support" onclick="showZuguPage(' + "'Support'" + ')"><img src="assets/home-quick-support.webp" alt=""></button>' +
@@ -281,6 +281,53 @@
       '<button onclick="showZuguPage(' + "'Security'" + ')"><span>🔒</span><b>Safety &amp; security</b><small>App lock and help</small></button>' +
       '<button onclick="showZuguPolicy(' + "'provider'" + ')"><span>🧾</span><b>Provider terms</b><small>Service provider policies</small></button></div>' +
       '<section class="card"><h2>Terms and information</h2><button class="zr-policy-button" onclick="showZuguPolicy(' + "'customer'" + ')">Customer Terms &amp; Conditions</button><button class="zr-policy-button" onclick="shareZuguRide()">Share ZuguRide</button><button class="zr-policy-button" onclick="signOut()">Sign out</button></section>' + linksBar('More');
+  }
+  function hireBookingsKey() {
+    var current = null;
+    try { current = window.firebase && window.firebase.auth ? window.firebase.auth().currentUser : null; } catch (_) {}
+    return 'zrHireBookingsV1:' + (current && current.uid ? current.uid : 'guest');
+  }
+  function getHireBookings() {
+    try { var rows = JSON.parse(localStorage.getItem(hireBookingsKey()) || '[]'); return Array.isArray(rows) ? rows : []; }
+    catch (_) { return []; }
+  }
+  function saveHireBooking(record) {
+    var rows = getHireBookings().filter(function (item) { return item.id !== record.id; });
+    rows.unshift(record);
+    localStorage.setItem(hireBookingsKey(), JSON.stringify(rows));
+  }
+  window.saveZuguHireBooking = saveHireBooking;
+  window.removeZuguHireBooking = function (id) {
+    localStorage.setItem(hireBookingsKey(), JSON.stringify(getHireBookings().filter(function (item) { return item.id !== id; })));
+    renderHireBookings();
+  };
+  window.openZuguHireRequest = async function (id) {
+    var item = getHireBookings().find(function (row) { return row.id === id; });
+    if (!item) return;
+    var start = new Date(item.startAt);
+    var customer = window.ZRAuth && window.ZRAuth.currentUser;
+    var customerLabel = customer ? (customer.displayName || customer.email || 'ZuguRide customer') : 'ZuguRide customer';
+    var message = ['*ZuguRide vehicle hire request*','Customer: ' + customerLabel,'Phone for the provider to call: ' + item.phone,'Vehicle class: ' + item.vehicle,'Hire type: ' + (item.hireType === 'self' ? 'Self-drive' : 'With driver'),'Hire period: ' + item.days + ' day' + (item.days === 1 ? '' : 's'),'Start: ' + start.toLocaleString('en-UG'),'Collection point: ' + item.collectionPoint,'Estimated hire charge: UGX ' + Number(item.estimatedAmount || 0).toLocaleString('en-UG'),item.hireType === 'driver' ? 'Included driver service limit: up to 8 hours per day' : '','Please confirm availability, mileage allowance and excess-km charge, fuel policy, refundable deposit, late-return and cancellation terms before payment.','Hire handover photos, odometer, fuel and damage record to be completed at collection and return.'].filter(Boolean).join('\n');
+    var url = 'https://wa.me/256764861546?text=' + encodeURIComponent(message);
+    try {
+      var native = !!(window.ZRAuth && window.ZRAuth.Capacitor && window.ZRAuth.Capacitor.isNativePlatform());
+      var launcher = window.ZRAuth && window.ZRAuth.AppLauncher;
+      var browser = window.ZRAuth && window.ZRAuth.Browser;
+      if (native && launcher && launcher.openUrl) { var opened = await launcher.openUrl({url:url}); if (opened && opened.completed === false && browser) await browser.open({url:url}); }
+      else if (native && browser) await browser.open({url:url});
+      else window.location.href = url;
+      item.requestOpenedAt = new Date().toISOString(); saveHireBooking(item); renderHireBookings();
+    } catch (_) { window.alert('Could not open WhatsApp. Check that WhatsApp or a browser is available, then try again.'); }
+  };
+  function renderHireBookings() {
+    var rows = getHireBookings();
+    var cards = rows.map(function (item) {
+      var start = new Date(item.startAt);
+      var status = item.requestOpenedAt ? 'WhatsApp request opened' : 'Saved for later · request not sent';
+      return '<article class="card zr-hire-booking-card"><div class="row"><strong>' + esc(item.vehicle) + '</strong><span class="eyebrow">' + esc(status) + '</span></div><p class="small">' + start.toLocaleString('en-UG',{dateStyle:'medium',timeStyle:'short'}) + ' · ' + Number(item.days) + ' day' + (Number(item.days) === 1 ? '' : 's') + '</p><p class="small">' + esc(item.hireType === 'self' ? 'Self-drive' : 'With driver') + ' · ' + esc(item.collectionPoint) + '</p><p><b>Estimated hire: UGX ' + Number(item.estimatedAmount || 0).toLocaleString('en-UG') + '</b></p><button class="btn primary" onclick="openZuguHireRequest(&quot;' + esc(item.id) + '&quot;)">' + (item.requestOpenedAt ? 'Open WhatsApp request again' : 'Send hire request via WhatsApp') + '</button><button class="link" onclick="removeZuguHireBooking(&quot;' + esc(item.id) + '&quot;)">Remove saved hire</button></article>';
+    }).join('');
+    app.classList.remove('zr-home-mode','zr-booking-mode');
+    app.innerHTML = pageHeader('Bookings') + '<div class="eyebrow">Vehicle hire</div><h1 class="title">Your saved hires</h1><p class="sub">Later hires stay here on this device until you send the request or remove them.</p>' + (cards || '<section class="card"><h2>No saved hires yet</h2><p class="sub">Choose Hire, select a vehicle, then choose Later to save a booking here.</p><button class="btn primary" onclick="openZuguService(\'Rent\')">Hire a vehicle →</button></section>') + linksBar('Bookings');
   }
   function screenLock() {
     app.innerHTML = '<div class="zr-lock-screen"><div class="zr-lock-icon">🔒</div><div class="eyebrow">ZuguRide security</div><h1 class="title">App locked</h1><p class="sub">Unlock with your fingerprint or your phone PIN, pattern or password.</p><button class="btn primary" onclick="unlockZuguRide()">Unlock ZuguRide</button><p class="small" id="zrLockMessage"></p></div>';
@@ -400,6 +447,7 @@
     if (name === 'Home') return homePage();
     stopHomeHeroCarousel();
     app.classList.remove('zr-home-mode','zr-onboarding-mode');
+    if (name === 'Bookings') return renderHireBookings();
     if (name === 'More') return morePage();
     if (name === 'Support') return showSupport();
     if (name === 'Security') {
