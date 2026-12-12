@@ -127,7 +127,7 @@
   }
   function serviceScreen(service) {
     stopHomeHeroCarousel();
-    app.classList.remove('zr-home-mode');
+    app.classList.remove('zr-home-mode','zr-more-page');
     if (service === 'Ride') {
       app.innerHTML = pageHeader('Ride') + '<div class="eyebrow">Choose how you want to move</div><h1 class="title">Book a ride</h1><p class="sub">A quick, safe ride around Uganda.</p>' +
         '<div class="ride-grid zr-vehicle-grid"><button class="ride zr-vehicle-card ' + (selected === 'boda' ? 'active' : '') + '" onclick="selectRide(' + "'boda'" + ')"><span class="emoji">🏍️</span><img class="zr-ride-art zr-ride-art-boda" src="' + vehicleArtBoda + '" alt=""><strong>Boda</strong><small>From UGX 2,000</small><span class="zr-choice-mark">✓</span></button>' +
@@ -252,7 +252,7 @@
   function homePage() {
     if (!hasAcceptedTerms()) { renderConsent(); return; }
     stopHomeHeroCarousel();
-    app.classList.remove('zr-booking-mode','zr-onboarding-mode');
+    app.classList.remove('zr-booking-mode','zr-onboarding-mode','zr-more-page');
     app.classList.add('zr-home-mode');
     var name = esc(user && (user.displayName || (user.email && user.email.split('@')[0])) || 'rider');
     var greeting = getHomeGreeting(name);
@@ -276,12 +276,88 @@
     startHomeHeroCarousel();
   }
   function morePage() {
-    app.innerHTML = pageHeader('More in ZuguRide') + '<div class="zr-more-grid">' +
-      '<button onclick="showZuguPage(' + "'Support'" + ')"><span>☎</span><b>Support</b><small>Call or email ZuguRide</small></button>' +
-      '<button onclick="showZuguPage(' + "'Security'" + ')"><span>🔒</span><b>Safety &amp; security</b><small>App lock and help</small></button>' +
-      '<button onclick="showZuguPolicy(' + "'provider'" + ')"><span>🧾</span><b>Provider terms</b><small>Service provider policies</small></button></div>' +
-      '<section class="card"><h2>Terms and information</h2><button class="zr-policy-button" onclick="showZuguPolicy(' + "'customer'" + ')">Customer Terms &amp; Conditions</button><button class="zr-policy-button" onclick="shareZuguRide()">Share ZuguRide</button><button class="zr-policy-button" onclick="signOut()">Sign out</button></section>' + linksBar('More');
+    var isLight = getZuguTheme() === 'light';
+    app.classList.remove('zr-home-mode','zr-booking-mode');
+    app.classList.add('zr-more-page');
+    app.innerHTML = pageHeader('More in ZuguRide') +
+      '<div class="zr-more-grid">' +
+      moreItem('support','Support','Call or email ZuguRide',"showZuguPage('Support')") +
+      moreItem('security','Safety &amp; security','App lock and help',"showZuguPage('Security')") +
+      moreItem('terms','Provider terms','Service provider policies',"showZuguPolicy('provider')") +
+      moreItem('about','About','About ZuguRide',"showZuguPage('About')") +
+      '<button type="button" class="zr-more-item zr-more-appearance" onclick="toggleZuguTheme()"><span class="zr-more-icon">' + moreIcon('appearance') + '</span><span class="zr-more-copy"><b>Appearance</b><small>' + (isLight ? 'Light theme' : 'Dark theme') + '</small></span><span class="zr-theme-switch ' + (isLight ? '' : 'on') + '" role="switch" aria-checked="' + (isLight ? 'false' : 'true') + '" aria-label="Dark theme"><i></i></span><span class="zr-more-chevron" aria-hidden="true">›</span></button>' +
+      moreItem('bug','Report bug','Tell us what went wrong',"showZuguPage('Report bug')") +
+      moreItem('play','Rate ZuguRide','Rate us on Google Play','rateZuguRide()') +
+      '</div>' +
+      '<section class="zr-more-information"><h2>Terms and information</h2>' +
+      '<button class="zr-policy-button" onclick="showZuguPolicy(' + "'customer'" + ')">Customer Terms &amp; Conditions<span aria-hidden="true">›</span></button>' +
+      '<button class="zr-policy-button" onclick="shareZuguRide()">Share ZuguRide<span aria-hidden="true">›</span></button>' +
+      '<button class="zr-policy-button" onclick="signOut()">Sign out<span aria-hidden="true">›</span></button></section>' + linksBar('More');
   }
+  function moreIcon(name) {
+    if (name === 'play') return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 3.5v17l9.6-8.5L4 3.5Z" fill="#35c9f5" stroke="none"/><path d="m4 3.5 12.2 6.7 3-2L6.4 2a2 2 0 0 0-2.4 1.5Z" fill="#39d66a" stroke="none"/><path d="m16.2 10.2 4.4 1.8a2 2 0 0 1 0 3.7l-4.4 1.8-3.1-5.5Z" fill="#ffc83f" stroke="none"/><path d="m4 20.5 12.2-6.7 3 2L6.4 22a2 2 0 0 1-2.4-1.5Z" fill="#ff5c67" stroke="none"/></svg>';
+    var paths = {
+      support:'<path d="M5 5a3 3 0 0 0-3 3v1a3 3 0 0 0 3 3h2l7 7a3 3 0 0 0 4-4l-2-2v-2a3 3 0 0 0 3-3V8a3 3 0 0 0-3-3H5Z"/><path d="M8 8h.01M12 8h.01M16 8h.01"/>',
+      security:'<path d="M12 3 20 6v5c0 5-3.4 8.3-8 10-4.6-1.7-8-5-8-10V6l8-3Z"/><rect x="9" y="10" width="6" height="5" rx="1"/><path d="M10 10V8a2 2 0 0 1 4 0v2"/>',
+      terms:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5M9 12h6M9 16h6"/>',
+      about:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+      appearance:'<circle cx="8" cy="12" r="4"/><path d="M8 2v2m0 16v2m-6-10h2m8 0h2M3.8 7.8l1.4 1.4m5.6 5.6 1.4 1.4m0-8.4-1.4 1.4m-5.6 5.6-1.4 1.4"/><path d="M16 4a8 8 0 1 0 5 14 8 8 0 0 1-5-14Z"/>',
+      bug:'<path d="M8 8 6 6m10 2 2-2M7 12H4m16 0h-3M7 16l-2 2m12-2 2 2M9 7h6a3 3 0 0 1 3 3v6a6 6 0 0 1-12 0v-6a3 3 0 0 1 3-3Z"/><path d="M12 10v7"/>'
+    };
+    return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (paths[name] || paths.about) + '</svg>';
+  }
+  function moreItem(icon,title,subtitle,action) {
+    return '<button type="button" class="zr-more-item" onclick="' + action + '"><span class="zr-more-icon">' + moreIcon(icon) + '</span><span class="zr-more-copy"><b>' + title + '</b><small>' + subtitle + '</small></span><span class="zr-more-chevron" aria-hidden="true">›</span></button>';
+  }
+  function getZuguTheme() {
+    try { return localStorage.getItem('zrTheme') === 'light' ? 'light' : 'dark'; } catch (_) { return 'dark'; }
+  }
+  function applyZuguTheme(theme) {
+    document.documentElement.classList.toggle('zr-light-theme',theme === 'light');
+    document.documentElement.dataset.zrTheme = theme === 'light' ? 'light' : 'dark';
+  }
+  applyZuguTheme(getZuguTheme());
+  window.toggleZuguTheme = function () {
+    var next = getZuguTheme() === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('zrTheme',next); } catch (_) {}
+    applyZuguTheme(next);
+    morePage();
+  };
+  function aboutPage() {
+    app.classList.remove('zr-home-mode','zr-booking-mode');
+    app.innerHTML = pageHeader('About ZuguRide') + '<section class="zr-about-panel"><div class="zr-about-mark">ZR</div><div class="eyebrow">Your journey, your way</div><h1 class="title">ZuguRide</h1><p class="sub">Move around Uganda with ride, delivery, cargo transport, and vehicle hire services in one app.</p><div class="zr-about-facts"><div><span>Made for</span><b>Uganda</b></div><div><span>Version</span><b>3.3.0</b></div></div></section>' + '<button class="zr-policy-button" onclick="showZuguPage(\'More\')">Back to More<span aria-hidden="true">›</span></button>' + linksBar('More');
+  }
+  function reportBugPage() {
+    app.classList.remove('zr-home-mode','zr-booking-mode');
+    app.innerHTML = pageHeader('Report a bug') + '<div class="eyebrow">Help improve ZuguRide</div><h1 class="title">Tell us what went wrong</h1><p class="sub">Describe the issue below. WhatsApp will open with your report ready to review and send.</p><section class="zr-bug-form"><label for="zrBugDescription">What happened?</label><textarea id="zrBugDescription" rows="6" maxlength="1200" placeholder="Describe what you tapped and what happened…"></textarea><label for="zrBugContact">Your contact number (optional)</label><input id="zrBugContact" type="tel" inputmode="tel" placeholder="Phone number we can reach you on"><button class="btn primary" onclick="sendZuguBugReport()">Continue in WhatsApp →</button><p class="small">Your report is only sent after you review it and tap Send in WhatsApp.</p></section>' + linksBar('More');
+  }
+  window.sendZuguBugReport = async function () {
+    var description = (document.getElementById('zrBugDescription')?.value || '').trim();
+    var contact = (document.getElementById('zrBugContact')?.value || '').trim();
+    if (!description) { window.alert('Please describe the problem first.'); document.getElementById('zrBugDescription')?.focus(); return; }
+    var message = ['*ZuguRide bug report*','What happened: '+description,contact?'Contact number: '+contact:'', 'App version: 3.3.0'].filter(Boolean).join('\n');
+    var url = 'https://wa.me/256764861546?text=' + encodeURIComponent(message);
+    try {
+      var native = !!(window.ZRAuth && window.ZRAuth.Capacitor && window.ZRAuth.Capacitor.isNativePlatform());
+      var launcher = window.ZRAuth && window.ZRAuth.AppLauncher;
+      var browser = window.ZRAuth && window.ZRAuth.Browser;
+      if (native && launcher && launcher.openUrl) { var opened = await launcher.openUrl({url:url}); if (opened && opened.completed === false && browser) await browser.open({url:url}); }
+      else if (native && browser) await browser.open({url:url});
+      else window.location.href = url;
+    } catch (_) { window.alert('Could not open WhatsApp. Please contact ZuguRide Support.'); }
+  };
+  window.rateZuguRide = async function () {
+    var market = 'market://details?id=com.zuguride.app';
+    var web = 'https://play.google.com/store/apps/details?id=com.zuguride.app';
+    var native = !!(window.ZRAuth && window.ZRAuth.Capacitor && window.ZRAuth.Capacitor.isNativePlatform());
+    var launcher = window.ZRAuth && window.ZRAuth.AppLauncher;
+    var browser = window.ZRAuth && window.ZRAuth.Browser;
+    try {
+      if (native && launcher && launcher.openUrl) { var opened = await launcher.openUrl({url:market}); if (opened && opened.completed === false && browser) await browser.open({url:web}); }
+      else if (native && browser) await browser.open({url:web});
+      else window.open(web,'_blank','noopener');
+    } catch (_) { if (native && browser) await browser.open({url:web}); else window.open(web,'_blank','noopener'); }
+  };
   function hireBookingsKey() {
     var current = null;
     try { current = window.firebase && window.firebase.auth ? window.firebase.auth().currentUser : null; } catch (_) {}
@@ -442,14 +518,17 @@
     if (typeof window.startBooking === 'function') window.startBooking();
     else openZuguService('Ride');
   };
-    window.showZuguPolicy = function (kind) { showFullPolicy(kind); };
+    window.showZuguPolicy = function (kind) { app.classList.remove('zr-more-page'); showFullPolicy(kind); };
   window.showZuguPage = function (name) {
     if (name === 'Home') return homePage();
     stopHomeHeroCarousel();
+    app.classList.remove('zr-more-page');
     app.classList.remove('zr-home-mode','zr-onboarding-mode');
     if (name === 'Bookings') return renderHireBookings();
     if (name === 'More') return morePage();
     if (name === 'Support') return showSupport();
+    if (name === 'About') return aboutPage();
+    if (name === 'Report bug') return reportBugPage();
     if (name === 'Security') {
       app.innerHTML = pageHeader('App Security') + '<section class="card"><h1 class="title">Screen lock</h1><p class="sub">ZuguRide locks after it has been in the background for 2 minutes. Use fingerprint or your phone PIN, pattern or password.</p><button class="btn primary" onclick="lockZuguRide()">Lock ZuguRide now</button></section>' + linksBar('More');
       return;
