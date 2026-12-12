@@ -399,3 +399,13 @@ html.zr-light-theme .zr-notification-copy small{color:#4d5e50}
 html.zr-light-theme .zr-notification-copy time{color:#627363}
 html.zr-light-theme .zr-notification-action{color:#356a19}
 html.zr-light-theme .zr-notification-symbol,html.zr-light-theme .zr-notification-empty>span{background:#e7f4df;color:#357315}
+
+/* Rider recruitment promotion */
+.zr-rider-promo-page{padding:8px 0 calc(24px + env(safe-area-inset-bottom));text-align:center}
+.zr-rider-promo-art{position:relative;width:min(100%,480px);margin:0 auto;overflow:hidden;border:1px solid rgba(166,237,54,.58);border-radius:20px;background:#07190d;box-shadow:0 0 18px rgba(135,232,43,.2)}
+.zr-rider-promo-art img{display:block;width:100%;height:auto}
+.zr-rider-promo-cta{position:absolute;top:38.5%;left:38.3%;width:57%;height:10.2%;padding:0;border:0;border-radius:999px;background:transparent;cursor:pointer}
+.zr-rider-promo-cta:focus-visible{outline:3px solid #fff;outline-offset:3px;box-shadow:0 0 0 7px #8fef21}
+.zr-rider-promo-page>.small{margin:12px 8px 0;color:#c7d6c8}
+html.zr-light-theme .zr-rider-promo-art{border-color:#83cb38;box-shadow:0 0 14px rgba(117,210,29,.2)}
+html.zr-light-theme .zr-rider-promo-page>.small{color:#435747}

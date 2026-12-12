@@ -66,6 +66,7 @@ jobs:
           cp assets/rent-pickup.webp www/assets/rent-pickup.webp
           cp assets/rent-van.webp www/assets/rent-van.webp
           cp assets/onboarding-edge-frame.png www/assets/onboarding-edge-frame.png
+          cp assets/zugurider-commission-promo.webp www/assets/zugurider-commission-promo.webp
           cp configure.py scripts/configure.py
           cp icon.png scripts/icon.png
       - run: npm install --no-audit --no-fund

@@ -74,6 +74,31 @@
       '<a class="zr-contact-link" href="tel:' + supportPhone + '"><span>☎</span><span><b>Call support</b><small>' + supportPhoneLabel + '</small></span></a>' +
       '<a class="zr-contact-link" href="mailto:' + supportEmail + '"><span>✉</span><span><b>Email support</b><small>' + supportEmail + '</small></span></a></section>' + linksBar('More');
   }
+  window.contactZuguRiderOnboarding = async function () {
+    var message = 'Hello ZuguRide, I am interested in becoming a ZuguRider. Please share how to join and details about the one-week commission-free offer.';
+    var url = 'https://wa.me/' + supportPhone.replace(/\D/g, '') + '?text=' + encodeURIComponent(message);
+    var native = !!(window.ZRAuth && window.ZRAuth.Capacitor && window.ZRAuth.Capacitor.isNativePlatform());
+    var launcher = window.ZRAuth && window.ZRAuth.AppLauncher;
+    var browser = window.ZRAuth && window.ZRAuth.Browser;
+    try {
+      if (native && launcher && launcher.openUrl) {
+        var opened = await launcher.openUrl({url:url});
+        if (opened && opened.completed === false && browser) await browser.open({url:url});
+      } else if (native && browser) await browser.open({url:url});
+      else window.location.href = url;
+    } catch (_) {
+      if (native && browser) await browser.open({url:url});
+      else window.location.href = url;
+    }
+  };
+  function promotionsPage() {
+    app.classList.remove('zr-home-mode','zr-booking-mode','zr-more-page');
+    app.innerHTML = pageHeader('Promotions') +
+      '<section class="zr-rider-promo-page" aria-label="ZuguRider recruitment promotion">' +
+      '<div class="zr-rider-promo-art"><img src="assets/zugurider-commission-promo.webp" alt="Become a ZuguRider. Ride commission-free for your first week and keep every shilling you earn.">' +
+      '<button type="button" class="zr-rider-promo-cta" aria-label="Learn more about becoming a ZuguRider on WhatsApp" onclick="contactZuguRiderOnboarding()"></button></div>' +
+      '<p class="small">Tap <b>Learn More</b> to ask us on WhatsApp how to join.</p></section>' + linksBar('Home');
+  }
   function deliveryOptions() {
     var rates = window.ZR_DELIVERY_RATES || {};
     var cards = Object.keys(rates).map(function (key) {
@@ -615,6 +640,7 @@
     if (name === 'Bookings') return renderHireBookings();
     if (name === 'More') return morePage();
     if (name === 'Notifications') return renderNotifications();
+    if (name === 'Promotions') return promotionsPage();
     if (name === 'Support') return showSupport();
     if (name === 'About') return aboutPage();
     if (name === 'Report bug') return reportBugPage();
