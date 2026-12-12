@@ -277,10 +277,19 @@
   }
   function morePage() {
     app.innerHTML = pageHeader('More in ZuguRide') + '<div class="zr-more-grid">' +
+      '<button onclick="showZuguPage(' + "'Favourites'" + ')"><span>♥</span><b>Favorites</b><small>Your saved destinations and travel modes</small></button>' +
       '<button onclick="showZuguPage(' + "'Support'" + ')"><span>☎</span><b>Support</b><small>Call or email ZuguRide</small></button>' +
       '<button onclick="showZuguPage(' + "'Security'" + ')"><span>🔒</span><b>Safety &amp; security</b><small>App lock and help</small></button>' +
       '<button onclick="showZuguPolicy(' + "'provider'" + ')"><span>🧾</span><b>Provider terms</b><small>Service provider policies</small></button></div>' +
       '<section class="card"><h2>Terms and information</h2><button class="zr-policy-button" onclick="showZuguPolicy(' + "'customer'" + ')">Customer Terms &amp; Conditions</button><button class="zr-policy-button" onclick="shareZuguRide()">Share ZuguRide</button><button class="zr-policy-button" onclick="signOut()">Sign out</button></section>' + linksBar('More');
+  }
+  function favoritesPage() {
+    app.classList.remove('zr-booking-mode');
+    var favorites = window.getZuguFavorites ? window.getZuguFavorites() : [];
+    var body = favorites.length ? '<div class="zr-favorite-list">' + favorites.map(function (item) {
+      return '<article class="zr-favorite-card"><button type="button" class="zr-favorite-open" onclick="openZuguFavorite(\'' + esc(item.id) + '\')"><span class="zr-favorite-pin">♥</span><span class="zr-favorite-copy"><b>' + esc(item.label) + '</b><small>' + esc(item.modeLabel || 'Saved trip') + '</small></span><span class="zr-favorite-arrow">›</span></button><button type="button" class="zr-favorite-delete" aria-label="Remove ' + esc(item.label) + ' from favorites" onclick="deleteZuguFavorite(\'' + esc(item.id) + '\')">Remove</button></article>';
+    }).join('') + '</div>' : '<section class="card zr-favorites-empty"><div class="zr-favorites-empty-icon">♡</div><h2>No saved places yet</h2><p class="sub">Search for a destination, then tap the heart to save it with your ride or vehicle type.</p><button class="btn primary" onclick="openZuguService(\'Ride\')">Search a destination →</button></section>';
+    app.innerHTML = pageHeader('Favorites') + '<p class="sub">Open a saved place with the same service and vehicle you selected.</p>' + body + linksBar('Home');
   }
   function screenLock() {
     app.innerHTML = '<div class="zr-lock-screen"><div class="zr-lock-icon">🔒</div><div class="eyebrow">ZuguRide security</div><h1 class="title">App locked</h1><p class="sub">Unlock with your fingerprint or your phone PIN, pattern or password.</p><button class="btn primary" onclick="unlockZuguRide()">Unlock ZuguRide</button><p class="small" id="zrLockMessage"></p></div>';
@@ -401,6 +410,7 @@
     stopHomeHeroCarousel();
     app.classList.remove('zr-home-mode','zr-onboarding-mode');
     if (name === 'More') return morePage();
+    if (name === 'Favourites' || name === 'Favorites') return favoritesPage();
     if (name === 'Support') return showSupport();
     if (name === 'Security') {
       app.innerHTML = pageHeader('App Security') + '<section class="card"><h1 class="title">Screen lock</h1><p class="sub">ZuguRide locks after it has been in the background for 2 minutes. Use fingerprint or your phone PIN, pattern or password.</p><button class="btn primary" onclick="lockZuguRide()">Lock ZuguRide now</button></section>' + linksBar('More');
