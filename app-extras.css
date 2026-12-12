@@ -308,3 +308,5 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 .zr-favorites-empty-icon{font-size:48px;color:#ff6682}
 .zr-favorites-empty h2{margin:8px 0;font-size:20px}
 .zr-favorites-empty .sub{margin:0 auto 16px;max-width:330px}
+
+.zr-destination-search{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin:8px 0}.zr-destination-search input{min-width:0}.zr-destination-search .btn{width:auto;min-height:48px;padding:10px 15px}.zr-destination-search .btn:disabled{opacity:.65}
