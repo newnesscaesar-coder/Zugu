@@ -305,6 +305,22 @@
       '</div></section>' + linksBar('Home') + '</div>';
     startHomeHeroCarousel();
   }
+  function favoritesPage() {
+    app.classList.remove('zr-booking-mode');
+    var favorites = window.getZuguFavorites ? window.getZuguFavorites() : [];
+    var body = favorites.length ? '<div class="zr-favorite-list">' + favorites.map(function (item) {
+      return '<article class="zr-favorite-card"><button type="button" class="zr-favorite-open" onclick="openZuguFavorite(\'' + esc(item.id) + '\')"><span class="zr-favorite-pin">♥</span><span class="zr-favorite-copy"><b>' + esc(item.label) + '</b><small>' + esc(item.modeLabel || 'Saved trip') + '</small></span><span class="zr-favorite-arrow">›</span></button><button type="button" class="zr-favorite-delete" aria-label="Remove ' + esc(item.label) + ' from favorites" onclick="deleteZuguFavorite(\'' + esc(item.id) + '\')">Remove</button></article>';
+    }).join('') + '</div>' : '<section class="card zr-favorites-empty"><div class="zr-favorites-empty-icon">♡</div><h2>No saved places yet</h2><p class="sub">Search for a destination, then tap the heart to save it with your ride or vehicle type.</p><button class="btn primary" onclick="startBooking()">Search a destination</button></section>';
+    app.innerHTML = pageHeader('Favorites') + '<p class="sub">Open a saved place with the same service and vehicle you selected.</p>' + body + linksBar('Home');
+  }
+  function savedAddressesPage() {
+    app.classList.remove('zr-booking-mode');
+    var addresses = window.getZuguAddresses ? window.getZuguAddresses() : [];
+    var body = addresses.length ? '<div class="zr-address-list">' + addresses.map(function (item) {
+      return '<article class="zr-address-card"><button type="button" class="zr-address-open" aria-label="Use saved address ' + esc(item.label) + '" onclick="openZuguAddress(\'' + esc(item.id) + '\')"><span class="zr-address-pin">⌖</span><span class="zr-address-copy"><b>' + esc(item.label) + '</b><small>' + esc(item.address || 'Saved location') + '</small></span><span class="zr-favorite-arrow">›</span></button><button type="button" class="zr-favorite-delete" aria-label="Remove saved address ' + esc(item.label) + '" onclick="deleteZuguAddress(\'' + esc(item.id) + '\')">Remove</button></article>';
+    }).join('') + '</div>' : '<section class="card zr-favorites-empty"><div class="zr-address-empty-icon">⌖</div><h2>No saved addresses yet</h2><p class="sub">Save Home, Work, or another place from a booking screen. Tap the bookmark beside a selected destination.</p><button class="btn primary" onclick="startBooking()">Search for an address</button></section>';
+    app.innerHTML = pageHeader('Saved Addresses') + '<p class="sub">Your saved places are ready to use for a ride.</p>' + body + linksBar('Home');
+  }
   function morePage() {
     var isLight = getZuguTheme() === 'light';
     app.classList.remove('zr-home-mode','zr-booking-mode');
@@ -639,6 +655,8 @@
     app.classList.remove('zr-home-mode','zr-onboarding-mode');
     if (name === 'Bookings') return renderHireBookings();
     if (name === 'More') return morePage();
+    if (name === 'Favourites' || name === 'Favorites') return favoritesPage();
+    if (name === 'Saved Addresses') return savedAddressesPage();
     if (name === 'Notifications') return renderNotifications();
     if (name === 'Promotions') return promotionsPage();
     if (name === 'Support') return showSupport();

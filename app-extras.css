@@ -409,3 +409,32 @@ html.zr-light-theme .zr-notification-symbol,html.zr-light-theme .zr-notification
 .zr-rider-promo-page>.small{margin:12px 8px 0;color:#c7d6c8}
 html.zr-light-theme .zr-rider-promo-art{border-color:#83cb38;box-shadow:0 0 14px rgba(117,210,29,.2)}
 html.zr-light-theme .zr-rider-promo-page>.small{color:#435747}
+
+/* Saved addresses and destinations */
+.zr-destination-row{display:flex;align-items:center;gap:8px;min-height:42px;margin:4px 0 10px}
+.zr-destination-row>.current{flex:1;min-width:0;margin:0;overflow-wrap:anywhere}
+.zr-address-toggle,.zr-favorite-toggle{flex:0 0 42px;width:42px;height:42px;border:1px solid #52634c;border-radius:14px;background:#142219;color:#b7f522;font-size:25px;line-height:1;display:grid;place-items:center}
+.zr-favorite-toggle{color:#f4f8f3}
+.zr-address-toggle.hidden,.zr-favorite-toggle.hidden{display:none!important}
+.zr-favorite-toggle.saved{color:#ff6682;border-color:#a83d52;background:#351a21}
+.zr-favorite-list,.zr-address-list{display:grid;gap:11px;margin:14px 0 24px}
+.zr-favorite-card,.zr-address-card{display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid var(--line);border-radius:17px;background:linear-gradient(145deg,#15251a,#0c1710);box-shadow:0 7px 18px #0003}
+.zr-favorite-open,.zr-address-open{display:flex;align-items:center;gap:12px;flex:1;min-width:0;padding:5px 0;border:0;background:transparent;color:var(--ink);text-align:left}
+.zr-favorite-pin,.zr-address-pin{flex:0 0 42px;width:42px;height:42px;display:grid;place-items:center;border-radius:14px;background:#301a20;color:#ff6682;font-size:22px}
+.zr-address-pin{background:#22361e;color:#b7f522;font-size:24px}
+.zr-favorite-copy,.zr-address-copy{display:grid;gap:4px;min-width:0}
+.zr-favorite-copy b,.zr-address-copy b,.zr-address-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.zr-favorite-copy small,.zr-address-copy small{color:var(--muted);font-size:12px}
+.zr-favorite-arrow{font-size:28px;color:#b7f522;line-height:1}
+.zr-favorite-delete{padding:8px 10px;border:1px solid #475548;border-radius:11px;background:#111c14;color:#c6d1c5;font-size:12px}
+.zr-favorites-empty{text-align:center;padding:26px 18px}
+.zr-favorites-empty-icon,.zr-address-empty-icon{font-size:48px;color:#ff6682}
+.zr-address-empty-icon{color:#b7f522}
+.zr-favorites-empty h2{margin:8px 0;font-size:20px}
+.zr-favorites-empty .sub{margin:0 auto 16px;max-width:330px}
+html.zr-light-theme .zr-favorite-card,html.zr-light-theme .zr-address-card{background:linear-gradient(145deg,#fff,#f2f8ee);border-color:#cbd9c8;box-shadow:0 7px 18px #1a32151a}
+html.zr-light-theme .zr-favorite-open,html.zr-light-theme .zr-address-open{color:#17231a}
+html.zr-light-theme .zr-favorite-copy small,html.zr-light-theme .zr-address-copy small{color:#4d5e50}
+html.zr-light-theme .zr-address-toggle{background:#eff7e9;border-color:#b9d3ae;color:#356a19}
+html.zr-light-theme .zr-favorite-toggle{background:#f4f6f2;border-color:#cbd9c8;color:#506052}
+html.zr-light-theme .zr-favorite-toggle.saved{background:#ffe9ee;border-color:#e8aab7;color:#bd304c}
