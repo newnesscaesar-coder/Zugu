@@ -288,22 +288,23 @@
     var greeting = getHomeGreeting(name);
     app.innerHTML = '<div class="zr-dashboard">' +
       '<header class="zr-home-topbar"><button class="zr-menu-button" aria-label="Open menu" onclick="showZuguPage(' + "'More'" + ')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>' +
-      '<div class="zr-home-brand"><img src="assets/home-logo-reference.webp" alt="ZuguRide"></div><button class="zr-city-button" onclick="openDashboardMaps()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span id="zrCurrentCity">Kampala</span><b>⌄</b></button>' + notificationBellMarkup() + '</header>' +
+      '<div class="zr-home-brand" aria-label="ZuguRide"><span class="zr-home-logo-mark" aria-hidden="true">ZR</span><span class="zr-home-logo-name">Zugu<span>Ride</span></span></div><button class="zr-city-button" onclick="openDashboardMaps()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span id="zrCurrentCity">Kampala</span><b>⌄</b></button>' + notificationBellMarkup() + '</header>' +
       '<section class="zr-home-intro"><h1>' + esc(greeting.title) + '</h1><p>' + esc(greeting.subtitle) + '</p></section>' +
-      homeHeroMarkup() +
+      '<section class="zr-home-vehicle-selector" role="group" aria-label="Choose a ride type"><img src="assets/home-vehicle-cards.webp" alt="" loading="eager" decoding="async">' +
+      '<button class="zr-home-vehicle-hit zr-home-vehicle-hit-boda" type="button" aria-label="Choose Boda" onclick="selectRide(' + "'boda'" + ')"></button>' +
+      '<button class="zr-home-vehicle-hit zr-home-vehicle-hit-car" type="button" aria-label="Choose Car" onclick="selectRide(' + "'car'" + ')"></button></section>' +
+      '<button class="zr-home-find-boda" type="button" onclick="selectRide(' + "'boda'" + ')">Find a Boda<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></button>' +
       '<section class="zr-home-services" aria-label="Services">' +
-      '<button class="zr-home-service ride-card" aria-label="Ride — Get a safe ride anytime" onclick="openZuguService(' + "'Ride'" + ')"></button>' +
-      '<button class="zr-home-service deliver-card" aria-label="Deliver — Send parcels, food and goods" onclick="openZuguService(' + "'Deliver'" + ')"></button>' +
-      '<button class="zr-home-service transport-card" aria-label="Transport — Move bulky items and cargo" onclick="openZuguService(' + "'Transport'" + ')"></button>' +
-      '<button class="zr-home-service rent-card" aria-label="Rent — Hire a vehicle" onclick="openZuguService(' + "'Rent'" + ')"></button></section>' +
-      '<button class="zr-home-rent-banner" aria-label="Hire a vehicle for 1 to 30 days" onclick="openZuguService(' + "'Rent'" + ')"><img src="assets/home-rent-reference.webp" alt=""></button>' +
+      '<button class="zr-home-service ride-card" aria-label="Ride — Get a safe ride anytime" onclick="openZuguService(' + "'Ride'" + ')"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M9 27h30l-3.4-9a4 4 0 0 0-3.7-2.5H16.1a4 4 0 0 0-3.7 2.5L9 27Zm-2 1h34v6a3 3 0 0 1-3 3h-2v-4H12v4h-2a3 3 0 0 1-3-3v-6Z"/><circle cx="15" cy="28" r="2"/><circle cx="33" cy="28" r="2"/></svg><strong>Ride</strong><small>Get a safe ride anytime</small><span class="zr-home-service-arrow">→</span></button>' +
+      '<button class="zr-home-service deliver-card" aria-label="Deliver — Send parcels, food and goods" onclick="openZuguService(' + "'Deliver'" + ')"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="m24 5 17 9-17 9-17-9 17-9Zm-17 13 15 8v17L7 35V18Zm34 0v17l-15 8V26l15-8Zm-17-1 10-5-10-5-10 5 10 5Z"/></svg><strong>Deliver</strong><small>Send parcels, food &amp; goods</small><span class="zr-home-service-arrow">→</span></button>' +
+      '<button class="zr-home-service rent-card" aria-label="Rent — Hire a vehicle self-drive or with a driver" onclick="openZuguService(' + "'Rent'" + ')"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M31 6a11 11 0 0 0-10 15L8 34a5 5 0 0 0 7 7l13-13A11 11 0 0 0 43 14l-7 7-7-2-2-7 7-7a11 11 0 0 0-3-.5ZM13 36l2 2-3 3-2-2 3-3Z"/></svg><strong>Rent</strong><small>Hire a vehicle self-drive or with a driver</small><span class="zr-home-service-arrow">→</span></button></section>' +
+      '<button class="zr-home-rent-banner" aria-label="Need a vehicle for longer? Rent a car for hours, days or weeks. Rent now." onclick="openZuguService(' + "'Rent'" + ')"><img src="assets/home-rent-banner.webp" alt="" loading="lazy" decoding="async"></button>' +
       '<section class="zr-quick-actions"><h2>Quick Actions</h2><div class="zr-quick-grid">' +
-      '<button aria-label="Favourites" onclick="showZuguPage(' + "'Favourites'" + ')"><img src="assets/home-quick-favourites.webp" alt=""></button>' +
-      '<button aria-label="Help and support" onclick="showZuguPage(' + "'Support'" + ')"><img src="assets/home-quick-support.webp" alt=""></button>' +
-      '<button aria-label="Saved addresses" onclick="showZuguPage(' + "'Saved Addresses'" + ')"><img src="assets/home-quick-addresses.webp" alt=""></button>' +
-      '<button aria-label="Promotions" onclick="showZuguPage(' + "'Promotions'" + ')"><img src="assets/home-quick-promotions.webp" alt=""></button>' +
+      '<button type="button" aria-label="Favourites" onclick="showZuguPage(' + "'Favourites'" + ')"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 27s-11-6.7-11-14a6 6 0 0 1 11-3 6 6 0 0 1 11 3c0 7.3-11 14-11 14Z"/></svg><span>Favourites</span></button>' +
+      '<button type="button" aria-label="Help and Support" onclick="showZuguPage(' + "'Support'" + ')"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 17v-3a11 11 0 0 1 22 0v3M5 17h4v8H7a2 2 0 0 1-2-2v-6Zm22 0h-4v8h2a2 2 0 0 0 2-2v-6ZM23 26a8 8 0 0 1-7 3"/></svg><span>Help &amp; Support</span></button>' +
+      '<button type="button" aria-label="Saved Addresses" onclick="showZuguPage(' + "'Saved Addresses'" + ')"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M25 13c0 7-9 15-9 15S7 20 7 13a9 9 0 1 1 18 0Z"/><circle cx="16" cy="13" r="3"/><path d="M4 28h24"/></svg><span>Saved Addresses</span></button>' +
+      '<button type="button" aria-label="Promotions" onclick="showZuguPage(' + "'Promotions'" + ')"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 13h24v15H4zM2 8h28v6H2zM16 8v20M16 8H9a3 3 0 1 1 3-3c0 2 4 3 4 3Zm0 0h7a3 3 0 1 0-3-3c0 2-4 3-4 3Z"/></svg><span>Promotions</span></button>' +
       '</div></section>' + linksBar('Home') + '</div>';
-    startHomeHeroCarousel();
   }
   function favoritesPage() {
     app.classList.remove('zr-booking-mode');
