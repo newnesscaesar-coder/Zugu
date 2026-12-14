@@ -37,6 +37,7 @@ jobs:
           cp app-update.js www/app-update.js
           cp app-extras.js www/app-extras.js
           cp app-extras.css www/app-extras.css
+          cp boda-360-viewer.js www/boda-360-viewer.js
           cp policy-data.js www/policy-data.js
           cp assets/launch-screen.png www/assets/launch-screen.png
           cp assets/ride-card.png www/assets/ride-card.png
@@ -80,6 +81,8 @@ jobs:
           cp assets/offline-suv.webp www/assets/offline-suv.webp
           cp assets/boda-standard.webp www/assets/boda-standard.webp
           cp assets/boda-electric.webp www/assets/boda-electric.webp
+          cp assets/boda-standard-sprite.webp www/assets/boda-standard-sprite.webp
+          cp assets/boda-electric-sprite.webp www/assets/boda-electric-sprite.webp
           cp configure.py scripts/configure.py
           cp icon.png scripts/icon.png
       - run: npm install --no-audit --no-fund
