@@ -286,6 +286,27 @@
     app.classList.add('zr-home-mode');
     var name = esc(user && (user.displayName || (user.email && user.email.split('@')[0])) || 'rider');
     var greeting = getHomeGreeting(name);
+    if (getZuguTheme() !== 'light') {
+      app.innerHTML = '<div class="zr-dashboard">' +
+        '<header class="zr-home-topbar"><button class="zr-menu-button" aria-label="Open menu" onclick="showZuguPage(' + "'More'" + ')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>' +
+        '<div class="zr-home-brand"><img src="assets/home-logo-reference.webp" alt="ZuguRide"></div><button class="zr-city-button" onclick="openDashboardMaps()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span id="zrCurrentCity">Kampala</span><b>⌄</b></button>' + notificationBellMarkup() + '</header>' +
+        '<section class="zr-home-intro"><h1>' + esc(greeting.title) + '</h1><p>' + esc(greeting.subtitle) + '</p></section>' +
+        homeHeroMarkup() +
+        '<section class="zr-home-services" aria-label="Services">' +
+        '<button class="zr-home-service ride-card" aria-label="Ride — Get a safe ride anytime" onclick="openZuguService(' + "'Ride'" + ')"></button>' +
+        '<button class="zr-home-service deliver-card" aria-label="Deliver — Send parcels, food and goods" onclick="openZuguService(' + "'Deliver'" + ')"></button>' +
+        '<button class="zr-home-service transport-card" aria-label="Transport — Move bulky items and cargo" onclick="openZuguService(' + "'Transport'" + ')"></button>' +
+        '<button class="zr-home-service rent-card" aria-label="Rent — Hire a vehicle" onclick="openZuguService(' + "'Rent'" + ')"></button></section>' +
+        '<button class="zr-home-rent-banner" aria-label="Hire a vehicle for 1 to 30 days" onclick="openZuguService(' + "'Rent'" + ')"><img src="assets/home-rent-reference.webp" alt=""></button>' +
+        '<section class="zr-quick-actions"><h2>Quick Actions</h2><div class="zr-quick-grid">' +
+        '<button aria-label="Favourites" onclick="showZuguPage(' + "'Favourites'" + ')"><img src="assets/home-quick-favourites.webp" alt=""></button>' +
+        '<button aria-label="Help and support" onclick="showZuguPage(' + "'Support'" + ')"><img src="assets/home-quick-support.webp" alt=""></button>' +
+        '<button aria-label="Saved addresses" onclick="showZuguPage(' + "'Saved Addresses'" + ')"><img src="assets/home-quick-addresses.webp" alt=""></button>' +
+        '<button aria-label="Promotions" onclick="showZuguPage(' + "'Promotions'" + ')"><img src="assets/home-quick-promotions.webp" alt=""></button>' +
+        '</div></section>' + linksBar('Home') + '</div>';
+      startHomeHeroCarousel();
+      return;
+    }
     app.innerHTML = '<div class="zr-dashboard">' +
       '<header class="zr-home-topbar"><button class="zr-menu-button" aria-label="Open menu" onclick="showZuguPage(' + "'More'" + ')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>' +
       '<div class="zr-home-brand" aria-label="ZuguRide"><span class="zr-home-logo-mark" aria-hidden="true">ZR</span><span class="zr-home-logo-name">Zugu<span>Ride</span></span></div><button class="zr-city-button" onclick="openDashboardMaps()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span id="zrCurrentCity">Kampala</span><b>⌄</b></button>' + notificationBellMarkup() + '</header>' +
