@@ -674,22 +674,17 @@ html.zr-light-theme #app.zr-booking-mode .fare{border:1px solid #d2e3c8;backgrou
 html.zr-light-theme #app.zr-booking-mode .fare strong{color:#427d11}
 @media(max-width:390px){html.zr-light-theme .zr-home-nav{height:72px;padding:4px 6px}html.zr-light-theme .zr-home-nav>button.zr-nav-item:not(.zr-tab-book){height:60px}html.zr-light-theme .zr-home-nav>button.zr-nav-item.active{width:min(100%,58px);height:58px}}
 
-/* Exact rider-supplied boda images, shown without cropping or recoloring */
+/* 3D-rendered boda turntables generated from model meshes */
 .zr-boda-concepts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 10px}
 .zr-boda-concept{position:relative;display:flex;flex-direction:column;overflow:hidden;min-width:0;padding:9px;text-align:left;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);box-shadow:0 5px 16px rgba(19,53,28,.08)}
 .zr-boda-concept.active{border:2px solid var(--green);padding:8px;box-shadow:0 0 0 3px rgba(91,159,29,.12)}
-.zr-boda-model{position:relative;display:block;height:150px;width:100%;overflow:hidden;perspective:720px;perspective-origin:50% 45%;isolation:isolate;background:radial-gradient(ellipse at 50% 68%,#e5eee1 0,#fff 72%);border-radius:12px}
-.zr-boda-model img{position:absolute;inset:0;display:block;width:100%;height:100%;padding:8px;object-fit:contain;background:transparent;backface-visibility:hidden;transform-style:preserve-3d;animation:zr-boda-turn 7s linear infinite}
-.zr-boda-model img+img{transform:rotateY(180deg) translateZ(1px);animation-name:zr-boda-turn-back}
-.zr-boda-concept:nth-child(2) .zr-boda-model img{animation-delay:-3.5s}
-@keyframes zr-boda-turn{from{transform:rotateY(0deg)}to{transform:rotateY(360deg)}}
-@keyframes zr-boda-turn-back{from{transform:rotateY(180deg)}to{transform:rotateY(540deg)}}
-.zr-boda-concept:nth-child(2) .zr-boda-model img+img{animation-delay:-3.5s}
+.zr-boda-model{display:block;height:150px;width:100%;overflow:hidden;border-radius:12px;background-color:#fff;background-repeat:no-repeat;background-size:600% 600%;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+.zr-boda-model:active{cursor:grabbing}
 .zr-boda-concept>span{display:grid;gap:3px;padding:10px 2px 2px}
 .zr-boda-concept strong{font-size:15px}
 .zr-boda-concept small{font-size:12px;color:var(--muted)}
 .zr-boda-concept i{position:absolute;right:14px;top:14px;display:grid;place-items:center;width:23px;height:23px;border:1px solid #708070;border-radius:50%;font-style:normal;color:transparent;background:#fff}
 .zr-boda-concept.active i{border-color:var(--green);background:var(--green);color:#10200b}
+.zr-model-help{text-align:center;margin:4px 0 8px}
 .zr-switch-ride-type{display:block;margin:8px auto 14px;padding:8px 12px;border:0;background:transparent;color:var(--green);font-size:14px;font-weight:700}
 @media(max-width:370px){.zr-boda-concepts{gap:8px}.zr-boda-concept{padding:7px}.zr-boda-concept.active{padding:6px}.zr-boda-model{height:128px}.zr-boda-concept strong{font-size:14px}}
-@media(prefers-reduced-motion:reduce){.zr-boda-model img,.zr-boda-model img+img{animation:none;transform:none}.zr-boda-model img+img{display:none}}
