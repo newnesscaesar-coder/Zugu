@@ -155,6 +155,14 @@
     stopHomeHeroCarousel();
     app.classList.remove('zr-home-mode','zr-more-page');
     if (service === 'Ride') {
+      var carChoices = [
+        { id: 'standard', title: 'Standard', image: 'car-standard.webp' },
+        { id: 'xl', title: 'XL / family', image: 'car-xl.webp' },
+        { id: 'premium', title: 'Premium / executive', image: 'car-premium.webp' }
+      ];
+      var carIndex = Math.max(0, carChoices.findIndex(function (choice) { return choice.id === carClass; }));
+      var selectedCar = carChoices[carIndex];
+      var nextCar = carChoices[(carIndex + 1) % carChoices.length];
       app.innerHTML = pageHeader('Ride') + '<div class="eyebrow">' + (selected === 'boda' ? 'Boda rides' : 'Car rides') + '</div><h1 class="title">' + (selected === 'boda' ? 'Choose your Boda' : 'Choose your Car') + '</h1><p class="sub">' + (selected === 'boda' ? 'Select the boda that suits your trip.' : 'Choose a car category for your trip.') + '</p>' +
         (selected === 'boda' ? '<section class="zr-boda-concepts" aria-label="Choose a boda type">' +
           '<div class="zr-boda-preview">' +
@@ -162,7 +170,7 @@
           '</div>' +
           '<div class="zr-boda-caption"><div><strong>' + (bodaConcept === 'standard' ? 'Standard Boda' : 'Electric Boda') + '</strong><small>' + (bodaConcept === 'standard' ? 'Standard ride fare' : 'Standard ride fare + UGX 500') + '</small></div><span>' + (bodaConcept === 'standard' ? '1 of 2' : '2 of 2') + '</span></div>' +
           '<button type="button" class="zr-boda-switch" onclick="selectZuguBodaConcept(\'' + (bodaConcept === 'standard' ? 'electric' : 'standard') + '\')">View ' + (bodaConcept === 'standard' ? 'Electric Boda' : 'Standard Boda') + ' →</button>' +
-          '</section>' : '<div class="zr-class-panel"><div class="row"><strong>Choose a car type</strong><span class="eyebrow">3 options</span></div><div class="zr-class-picker">' +
+          '</section>' : '<div class="zr-car-showcase"><div class="zr-car-preview"><img class="zr-car-photo" src="assets/' + selectedCar.image + '" alt="' + selectedCar.title + ' car" loading="eager"></div><div class="zr-boda-caption"><strong>' + selectedCar.title + '</strong><span>' + (carIndex + 1) + ' of 3</span></div><button type="button" class="zr-boda-switch" onclick="setCarClass(\'' + nextCar.id + '\')">View ' + nextCar.title + ' →</button></div><div class="zr-class-panel"><div class="row"><strong>Choose a car type</strong><span class="eyebrow">3 options</span></div><div class="zr-class-picker">' +
           '<button type="button" class="zr-class-option ' + (carClass === 'standard' ? 'active' : '') + '" onclick="setCarClass(' + "'standard'" + ')"><span class="zr-class-icon">🚗</span><span><b>Standard</b><small>UGX 1,000/km · min UGX 6,000</small></span><i>✓</i></button>' +
           '<button type="button" class="zr-class-option ' + (carClass === 'xl' ? 'active' : '') + '" onclick="setCarClass(' + "'xl'" + ')"><span class="zr-class-icon">🚙</span><span><b>XL / family</b><small>UGX 1,300/km · min UGX 8,000</small></span><i>✓</i></button>' +
           '<button type="button" class="zr-class-option ' + (carClass === 'premium' ? 'active' : '') + '" onclick="setCarClass(' + "'premium'" + ')"><span class="zr-class-icon">✨</span><span><b>Premium / executive</b><small>UGX 1,800/km · min UGX 12,000</small></span><i>✓</i></button></div></div>') +

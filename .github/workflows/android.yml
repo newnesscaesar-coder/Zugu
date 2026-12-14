@@ -80,6 +80,9 @@ jobs:
           cp assets/offline-suv.webp www/assets/offline-suv.webp
           cp assets/boda-standard-enhanced.webp www/assets/boda-standard-enhanced.webp
           cp assets/boda-electric-enhanced.webp www/assets/boda-electric-enhanced.webp
+          cp assets/car-standard.webp www/assets/car-standard.webp
+          cp assets/car-xl.webp www/assets/car-xl.webp
+          cp assets/car-premium.webp www/assets/car-premium.webp
           cp configure.py scripts/configure.py
           cp icon.png scripts/icon.png
       - run: npm install --no-audit --no-fund
