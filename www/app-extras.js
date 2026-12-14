@@ -54,7 +54,7 @@
       }).join('') + '</nav>';
   }
   function pageHeader(title, back) {
-    return '<div class="zr-page-header"><button class="back" onclick="' + (back || "showZuguPage('Home')") + '">‹</button><strong>' + title + '</strong><button class="zr-menu-button" aria-label="Open menu" onclick="showZuguPage(' + "'More'" + ')">☰</button></div>';
+    return '<div class="zr-page-header"><button class="back" type="button" aria-label="Back" onclick="' + (back || "showZuguPage('Home')") + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18 9 12l6-6M10 12h10"/></svg></button><strong>' + title + '</strong><button class="zr-menu-button" aria-label="Open menu" onclick="showZuguPage(' + "'More'" + ')">☰</button></div>';
   }
   function renderConsent() {
     app.innerHTML = '<div class="zr-consent-backdrop"><img class="zr-consent-photo" src="assets/onboarding-delivery.webp" alt="" aria-hidden="true"><section class="zr-consent-card" role="dialog" aria-modal="true" aria-labelledby="zrConsentTitle">' +
@@ -698,8 +698,15 @@
     function finishLaunch() {
       if (splash) splash.remove();
       if (!onboardingComplete()) renderOnboarding();
-      else if (user && hasAcceptedTerms()) homePage();
-      else if (!hasAcceptedTerms()) renderConsent();
+      else if (user && hasAcceptedTerms()) {
+        var nativeApp = !!(window.ZRAuth && window.ZRAuth.Capacitor && window.ZRAuth.Capacitor.isNativePlatform());
+        if (nativeApp) {
+          appLocked = true;
+          screenToRestore = 'home';
+          screenLock();
+          startAuthentication();
+        } else homePage();
+      } else if (!hasAcceptedTerms()) renderConsent();
       else window.authPage();
     }
     function waitForAuthRestore() {
