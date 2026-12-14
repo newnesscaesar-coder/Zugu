@@ -2,7 +2,7 @@
   'use strict';
   var cachedModels = {};
   var vertexShader = 'attribute vec3 aPosition; attribute vec3 aNormal; uniform mat4 uMvp; uniform mat4 uModel; varying vec3 vNormal; void main(){ vNormal=normalize(mat3(uModel)*aNormal); gl_Position=uMvp*vec4(aPosition,1.0); }';
-  var fragmentShader = 'precision mediump float; uniform vec4 uBaseColor; uniform float uMetallic; varying vec3 vNormal; void main(){ vec3 n=normalize(vNormal); vec3 l=normalize(vec3(-0.48,0.82,0.78)); float diffuse=max(dot(n,l),0.0); float light=0.34+0.74*diffuse; float shine=pow(max(dot(reflect(-l,n),normalize(vec3(0.2,0.55,1.0))),0.0),28.0)*uMetallic*0.24; gl_FragColor=vec4(uBaseColor.rgb*light+shine,uBaseColor.a); }';
+  var fragmentShader = 'precision mediump float; uniform vec4 uBaseColor; uniform float uMetallic; uniform float uRoughness; varying vec3 vNormal; void main(){ vec3 n=normalize(vNormal); vec3 l=normalize(vec3(-0.48,0.82,0.78)); vec3 v=normalize(vec3(0.0,0.3,1.0)); vec3 h=normalize(l+v); float diffuse=max(dot(n,l),0.0); float rough=clamp(uRoughness,0.05,1.0); float power=mix(96.0,10.0,rough); float spec=pow(max(dot(n,h),0.0),power)*(0.045+0.55*uMetallic)*(1.0-0.62*rough); vec3 color=uBaseColor.rgb*(0.28+0.78*diffuse)+vec3(spec); gl_FragColor=vec4(color,uBaseColor.a); }';
   function compile(gl, type, source) {
     var shader=gl.createShader(type);gl.shaderSource(shader,source);gl.compileShader(shader);
     if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(shader)||'3D shader failed');
@@ -54,9 +54,9 @@
     if(!gl)throw new Error('WebGL unavailable');
     var program=gl.createProgram();gl.attachShader(program,compile(gl,gl.VERTEX_SHADER,vertexShader));gl.attachShader(program,compile(gl,gl.FRAGMENT_SHADER,fragmentShader));gl.linkProgram(program);
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(program)||'3D program failed');
-    var loc={position:gl.getAttribLocation(program,'aPosition'),normal:gl.getAttribLocation(program,'aNormal'),mvp:gl.getUniformLocation(program,'uMvp'),model:gl.getUniformLocation(program,'uModel'),color:gl.getUniformLocation(program,'uBaseColor'),metallic:gl.getUniformLocation(program,'uMetallic')};
+    var loc={position:gl.getAttribLocation(program,'aPosition'),normal:gl.getAttribLocation(program,'aNormal'),mvp:gl.getUniformLocation(program,'uMvp'),model:gl.getUniformLocation(program,'uModel'),color:gl.getUniformLocation(program,'uBaseColor'),metallic:gl.getUniformLocation(program,'uMetallic'),roughness:gl.getUniformLocation(program,'uRoughness')};
     gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.clearColor(1,1,1,0);
-    var state={angle:0,dragX:null,pauseUntil:0,last:performance.now(),draws:[],rootMatrices:[],gl:gl,program:program,loc:loc};
+    var state={angle:0,dragX:null,draws:[],rootMatrices:[],gl:gl,program:program,loc:loc};
     canvas.__zrModel=state;
     canvas.setAttribute('aria-label','Interactive 3D '+(type==='electric'?'electric':'standard')+' boda motorcycle. Drag to rotate through every angle.');
     getModel(type).then(function(model){
@@ -66,46 +66,45 @@
         if(node.mesh!==undefined){var mesh=meshes[node.mesh];mesh.primitives.forEach(function(p){
           var pos=model.accessor(p.attributes.POSITION),nor=model.accessor(p.attributes.NORMAL),idx=model.accessor(p.indices);var pb=gl.createBuffer(),nb=gl.createBuffer(),ib=gl.createBuffer();
           gl.bindBuffer(gl.ARRAY_BUFFER,pb);gl.bufferData(gl.ARRAY_BUFFER,pos,gl.STATIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,nb);gl.bufferData(gl.ARRAY_BUFFER,nor,gl.STATIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx,gl.STATIC_DRAW);
-          var mat=materials[p.material]||{},pbr=mat.pbrMetallicRoughness||{};state.draws.push({position:pb,normal:nb,index:ib,count:idx.length,indexType:idx instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,color:pbr.baseColorFactor||[.5,.5,.5,1],metallic:pbr.metallicFactor||0,world:world});
+          var mat=materials[p.material]||{},pbr=mat.pbrMetallicRoughness||{};state.draws.push({position:pb,normal:nb,index:ib,count:idx.length,indexType:idx instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,color:pbr.baseColorFactor||[.5,.5,.5,1],metallic:pbr.metallicFactor||0,roughness:pbr.roughnessFactor===undefined ? .55 : pbr.roughnessFactor,world:world});
         });}
         (node.children||[]).forEach(function(child){visit(child,world)});
       }
       (model.json.scenes[model.json.scene||0].nodes||[]).forEach(function(i){visit(i,new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]));});
-      state.ready=true;draw();
+      state.ready=true;state.render=draw;draw();
     }).catch(function(error){console.warn('Could not load 3D boda mesh:',error);fallback(canvas,type)});
-    var previousFrame=0;
-    function draw(now) {
+    function draw() {
       if(!canvas.isConnected)return;
       if(!state.ready)return;
       var w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
       var dpr=Math.min(window.devicePixelRatio||1,2);var pw=Math.round(w*dpr),ph=Math.round(h*dpr);if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph;gl.viewport(0,0,pw,ph);}
-      var delta=Math.min(50,(now||performance.now())-state.last);state.last=now||performance.now();
-      if(state.dragX===null&&Date.now()>state.pauseUntil&&!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches))state.angle+=delta*.00105;
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);
       var proj=perspective(0.57,pw/ph,.1,40),view=lookAt([0,2.45,5.15],[0,1.06,0],[0,1,0]),rot=rotationY(state.angle);
       state.draws.forEach(function(item){
         var modelMat=mat4Mul(rot,item.world),mvp=mat4Mul(proj,mat4Mul(view,modelMat));
-        gl.uniformMatrix4fv(loc.mvp,false,mvp);gl.uniformMatrix4fv(loc.model,false,modelMat);gl.uniform4fv(loc.color,item.color);gl.uniform1f(loc.metallic,item.metallic);
+        gl.uniformMatrix4fv(loc.mvp,false,mvp);gl.uniformMatrix4fv(loc.model,false,modelMat);gl.uniform4fv(loc.color,item.color);gl.uniform1f(loc.metallic,item.metallic);gl.uniform1f(loc.roughness,item.roughness);
         gl.bindBuffer(gl.ARRAY_BUFFER,item.position);gl.enableVertexAttribArray(loc.position);gl.vertexAttribPointer(loc.position,3,gl.FLOAT,false,0,0);
         gl.bindBuffer(gl.ARRAY_BUFFER,item.normal);gl.enableVertexAttribArray(loc.normal);gl.vertexAttribPointer(loc.normal,3,gl.FLOAT,false,0,0);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,item.index);gl.drawElements(gl.TRIANGLES,item.count,item.indexType,0);
       });
-      previousFrame=now;requestAnimationFrame(draw);
     }
-    function pointerDown(e){state.dragX=e.clientX;state.didDrag=false;state.pauseUntil=Date.now()+2300;canvas.setPointerCapture&&canvas.setPointerCapture(e.pointerId);}
-    function pointerMove(e){if(state.dragX===null)return;var dx=e.clientX-state.dragX;if(Math.abs(dx)<1)return;if(Math.abs(dx)>2)state.didDrag=true;state.angle+=dx*.012;state.dragX=e.clientX;state.pauseUntil=Date.now()+2300;}
+    function pointerDown(e){state.dragX=e.clientX;canvas.setPointerCapture&&canvas.setPointerCapture(e.pointerId);}
+    function pointerMove(e){if(state.dragX===null)return;var dx=e.clientX-state.dragX;if(Math.abs(dx)<1)return;state.angle+=dx*.012;state.dragX=e.clientX;draw();}
     function pointerUp(){state.dragX=null;}
     canvas.addEventListener('pointerdown',pointerDown);canvas.addEventListener('pointermove',pointerMove);canvas.addEventListener('pointerup',pointerUp);canvas.addEventListener('pointercancel',pointerUp);
-    canvas.addEventListener('click',function(e){if(state.didDrag){e.preventDefault();e.stopPropagation();state.didDrag=false;}});
+    if(window.ResizeObserver){new ResizeObserver(function(){draw()}).observe(canvas);}
+    else window.addEventListener('resize',draw);
   }
   function fallback(canvas,type) {
-    canvas.classList.add('zr-boda-model-fallback');canvas.style.backgroundImage='url("assets/boda-'+type+'-turntable.webp")';canvas.style.backgroundPosition='0% 0%';
-    var frame=0,drag=null;var timer=setInterval(function(){if(!canvas.isConnected){clearInterval(timer);return;}if(drag===null){frame=(frame+1)%36;canvas.style.backgroundPosition=((frame%6)*20)+'% '+(Math.floor(frame/6)*20)+'%';}},120);canvas.__zrFallbackTimer=timer;
-    canvas.addEventListener('pointerdown',function(e){drag=e.clientX;canvas.setPointerCapture&&canvas.setPointerCapture(e.pointerId)});
-    canvas.addEventListener('pointermove',function(e){if(drag===null)return;var steps=Math.trunc((e.clientX-drag)/6);if(steps){frame=(frame-steps+36)%36;drag=e.clientX;canvas.style.backgroundPosition=((frame%6)*20)+'% '+(Math.floor(frame/6)*20)+'%';}});
-    ['pointerup','pointercancel'].forEach(function(n){canvas.addEventListener(n,function(){drag=null})});
+    canvas.classList.add('zr-boda-model-fallback');canvas.style.backgroundImage='url("assets/boda-'+type+'.webp")';canvas.style.backgroundPosition='center';canvas.style.backgroundSize='contain';canvas.style.backgroundRepeat='no-repeat';
   }
   window.initZuguBodaModelViewers=function(container){
     (container||document).querySelectorAll('canvas[data-boda-model]').forEach(function(canvas){if(canvas.__zrModel)return;try{initViewer(canvas,canvas.getAttribute('data-boda-model'))}catch(error){console.warn('3D boda viewer setup failed:',error);fallback(canvas,canvas.getAttribute('data-boda-model'))}});
+  };
+  window.rotateZuguBodaView=function(step){
+    var canvas=document.querySelector('canvas[data-boda-model]'),state=canvas&&canvas.__zrModel;
+    if(!state||!state.ready)return;
+    state.angle+=(step<0?-1:1)*(Math.PI*2/16);
+    state.render();
   };
 })();

@@ -677,8 +677,8 @@ html.zr-light-theme #app.zr-booking-mode .fare strong{color:#427d11}
 /* Single-image boda selector, using the exact supplied bike photographs. */
 .zr-boda-concepts{margin:14px 0 10px}
 .zr-boda-preview{position:relative;display:grid;place-items:center;min-height:320px;overflow:hidden;border:1px solid rgba(174,222,28,.42);border-radius:24px;background:radial-gradient(ellipse at 50% 90%,rgba(111,169,16,.13),transparent 54%),#f9faf8;box-shadow:0 12px 30px rgba(0,0,0,.16)}
-.zr-boda-viewer{display:block;width:100%;height:320px;border-radius:22px;background-color:#fff;background-repeat:no-repeat;background-size:400% 400%;background-position:0 0;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
-.zr-boda-viewer:active{cursor:grabbing}
+.zr-boda-model{display:block;width:100%;height:320px;border-radius:22px;background-color:#fff;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.zr-boda-model:active{cursor:grabbing}
 .zr-boda-nav{position:absolute;z-index:1;top:50%;display:grid;place-items:center;width:44px;height:54px;transform:translateY(-50%);border:1px solid rgba(196,233,79,.65);border-radius:17px;background:rgba(8,28,15,.88);color:#d8ff55;font-size:42px;line-height:1;box-shadow:0 4px 14px rgba(0,0,0,.18)}
 .zr-boda-prev{left:12px}.zr-boda-next{right:12px}
 .zr-boda-caption{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 2px 4px;color:var(--ink)}
@@ -686,4 +686,4 @@ html.zr-light-theme #app.zr-booking-mode .fare strong{color:#427d11}
 .zr-boda-caption>span{font-size:13px;color:var(--muted)}
 .zr-boda-switch{display:block;width:100%;margin:10px 0 4px;padding:13px 16px;border:1px solid #8db525;border-radius:14px;background:#d7f436;color:#15220b;font-size:15px;font-weight:750}
 .zr-switch-ride-type{display:block;margin:8px auto 14px;padding:8px 12px;border:0;background:transparent;color:var(--green);font-size:14px;font-weight:700}
-@media(max-width:370px){.zr-boda-preview{min-height:270px}.zr-boda-viewer{height:270px}.zr-boda-nav{width:38px;height:48px}}
+@media(max-width:370px){.zr-boda-preview{min-height:270px}.zr-boda-model{height:270px}.zr-boda-nav{width:38px;height:48px}}

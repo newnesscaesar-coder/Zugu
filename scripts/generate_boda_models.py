@@ -16,15 +16,15 @@ def mat(name,color,metal=0,rough=.42):
     bs=m.node_tree.nodes.get('Principled BSDF'); bs.inputs['Base Color'].default_value=(*color,1); bs.inputs['Metallic'].default_value=metal; bs.inputs['Roughness'].default_value=rough
     return m
 
-BLACK=mat('Rubber | satin black',(0.012,0.017,0.02),0,.58)
-TIRE=mat('Tire tread',(0.008,0.011,0.013),0,.8)
-STEEL=mat('Painted steel frame',(0.065,0.085,0.09),.72,.3)
-CHROME=mat('Polished steel',(0.47,0.55,0.58),.83,.2)
-DARK=mat('Engine graphite',(0.10,0.12,0.13),.58,.32)
-ENGINE=mat('Engine aluminium',(0.36,0.39,0.39),.76,.27)
-RED=mat('Standard red enamel',(0.72,0.022,0.028),.35,.22)
-BLUE=mat('Electric cobalt enamel',(0.025,0.045,0.72),.3,.21)
-BLUE2=mat('Electric deep blue',(0.012,0.025,0.28),.22,.3)
+BLACK=mat('Rubber | satin black',(0.009,0.012,0.014),0,.64)
+TIRE=mat('Tire rubber',(0.006,0.008,0.009),0,.86)
+STEEL=mat('Painted steel frame',(0.045,0.055,0.057),.68,.34)
+CHROME=mat('Polished steel',(0.48,0.52,0.53),.82,.19)
+DARK=mat('Engine graphite',(0.075,0.085,0.09),.54,.35)
+ENGINE=mat('Engine aluminium',(0.39,0.41,0.41),.72,.29)
+RED=mat('Standard red enamel',(0.68,0.016,0.022),.24,.2)
+BLUE=mat('Electric cobalt enamel',(0.018,0.045,0.64),.27,.2)
+BLUE2=mat('Electric deep blue',(0.012,0.024,0.21),.2,.29)
 SEAT=mat('Seat vinyl',(0.025,0.032,0.031),0,.48)
 LAMP=mat('Headlamp glass',(0.83,0.9,0.9),.2,.15)
 AMBER=mat('Amber indicators',(1.0,.24,.025),.05,.24)
@@ -45,11 +45,11 @@ def finish(obj,name,material,bevel=0):
     obj.name=name
     if material: obj.data.materials.append(material)
     if bevel and obj.type=='MESH':
-        mod=obj.modifiers.new('Soft manufactured edges','BEVEL'); mod.width=bevel; mod.segments=2
+        mod=obj.modifiers.new('Soft manufactured edges','BEVEL'); mod.width=bevel; mod.segments=5
         obj.modifiers.new('Weighted corner normals','WEIGHTED_NORMAL')
     return bind(obj)
 
-def uv(name,loc,scale,material,segments=32,rings=16):
+def uv(name,loc,scale,material,segments=64,rings=32):
     bpy.ops.mesh.primitive_uv_sphere_add(segments=segments,ring_count=rings,location=loc); o=bpy.context.object; o.scale=scale
     bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
     for p in o.data.polygons:p.use_smooth=True
@@ -60,7 +60,7 @@ def box(name,loc,scale,material,bevel=.03,rot=(0,0,0)):
     bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
     return finish(o,name,material,bevel)
 
-def rod(name,a,b,r,material,verts=16):
+def rod(name,a,b,r,material,verts=32):
     a,b=Vector(a),Vector(b); v=b-a
     if v.length<1e-5:return
     mid=(a+b)*.5
@@ -69,7 +69,7 @@ def rod(name,a,b,r,material,verts=16):
     for p in o.data.polygons:p.use_smooth=True
     return finish(o,name,material)
 
-def cylinder(name,loc,r,depth,material,axis='Y',verts=32):
+def cylinder(name,loc,r,depth,material,axis='Y',verts=48):
     bpy.ops.mesh.primitive_cylinder_add(vertices=verts,radius=r,depth=depth,location=loc); o=bpy.context.object
     if axis=='Y':o.rotation_euler[0]=pi/2
     elif axis=='X':o.rotation_euler[1]=pi/2
@@ -77,7 +77,7 @@ def cylinder(name,loc,r,depth,material,axis='Y',verts=32):
     return finish(o,name,material)
 
 def torus(name,loc,major,minor,material):
-    bpy.ops.mesh.primitive_torus_add(major_radius=major,minor_radius=minor,major_segments=48,minor_segments=10,location=loc,rotation=(pi/2,0,0))
+    bpy.ops.mesh.primitive_torus_add(major_radius=major,minor_radius=minor,major_segments=72,minor_segments=18,location=loc,rotation=(pi/2,0,0))
     o=bpy.context.object
     for p in o.data.polygons:p.use_smooth=True
     return finish(o,name,material)
@@ -92,7 +92,7 @@ def text_obj(body,loc,size,material,rot=(pi/2,0,0)):
     c=bpy.data.curves.new('Decal lettering','FONT');c.body=body;c.size=size;c.extrude=.0008;c.bevel_depth=.0004;c.align_x='CENTER';c.align_y='CENTER'
     o=bpy.data.objects.new(body,c);bpy.context.collection.objects.link(o);o.location=loc;o.rotation_euler=rot;c.materials.append(material);return bind(o)
 
-def wheel(x,tag):
+def wheel(x,tag,electric=False):
     z=.56;R=.52
     torus(tag+' tyre',(x,0,z),R-.055,.09,BLACK)
     torus(tag+' sidewall outer',(x,-.075,z),R-.055,.018,TIRE)
@@ -100,19 +100,25 @@ def wheel(x,tag):
     torus(tag+' inner rim',(x,0,z),R-.205,.012,STEEL)
     cylinder(tag+' hub',(x,0,z),.115,.24,CHROME)
     cylinder(tag+' hub cap',(x,-.13,z),.075,.028,STEEL)
-    # 30 individual spokes on both sides
+    # Standard bikes use wire spokes; the electric Spiro has cast alloy wheels.
     for side in (-1,1):
         yy=side*.105
-        for i in range(24):
-            a=2*pi*i/24; b=a+(.105 if i%2 else -.105)
-            p1=(x+cos(a)*.12,yy,z+sin(a)*.12)
-            p2=(x+cos(b)*(R-.145),yy,z+sin(b)*(R-.145))
-            rod(tag+' spoke',p1,p2,.006,CHROME,8)
-    # Raised rubber tread blocks, 36 around the tyre crown
-    for i in range(36):
-        a=2*pi*i/36
-        px=x+cos(a)*(R+.005); pz=z+sin(a)*(R+.005)
-        block=box(tag+' tread block',(px,0,pz),(.095,.16,.045),TIRE,.012,rot=(0,-a,0))
+        if electric:
+            for i in range(5):
+                a=2*pi*i/5
+                rod(tag+' alloy spoke',(x+cos(a)*.12,yy,z+sin(a)*.12),(x+cos(a+.16)*(R-.145),yy,z+sin(a+.16)*(R-.145)),.025,CHROME,24)
+        else:
+            for i in range(28):
+                a=2*pi*i/28; b=a+(.09 if i%2 else -.09)
+                p1=(x+cos(a)*.12,yy,z+sin(a)*.12)
+                p2=(x+cos(b)*(R-.145),yy,z+sin(b)*(R-.145))
+                rod(tag+' wire spoke',p1,p2,.0055,CHROME,12)
+    # Subtle tread blocks only on the electric bike's visibly knobbly tires.
+    if electric:
+        for i in range(32):
+            a=2*pi*i/32
+            px=x+cos(a)*(R+.003); pz=z+sin(a)*(R+.003)
+            box(tag+' tread block',(px,0,pz),(.07,.13,.028),TIRE,.012,rot=(0,-a,0))
     # Drum and brake disc
     cylinder(tag+' brake drum',(x,-.09,z),.195,.025,DARK)
     if tag.startswith('Front'):
@@ -127,7 +133,7 @@ def build_bike(electric=False):
     root=None
     color=BLUE if electric else RED
     rear=-1.05; front=1.08; axle_z=.56
-    wheel(rear,'Rear wheel'); wheel(front,'Front wheel')
+    wheel(rear,'Rear wheel',electric); wheel(front,'Front wheel',electric)
     # Swing arm and main tubular frame
     rod('Left swingarm',(rear,-.14,axle_z),( -.24,-.14,1.0),.045,STEEL)
     rod('Right swingarm',(rear,.14,axle_z),(-.24,.14,1.0),.045,STEEL)
@@ -259,11 +265,12 @@ def render_one(electric):
     bpy.ops.object.select_all(action='DESELECT');root.select_set(True);bpy.context.view_layer.objects.active=root
     # Export all model meshes and their materials as a genuine glTF model.
     bpy.ops.export_scene.gltf(filepath=glb,export_format='GLB',use_selection=False,export_yup=True,export_apply=True,export_materials='EXPORT')
-    for frame in range(36):
+    frame_count=36 if os.environ.get('BODA_RENDER_TURNTABLE')=='1' else 1
+    for frame in range(frame_count):
         root.rotation_euler[2]=2*pi*frame/36
         scene.render.filepath=os.path.join(FRAMES,f'{name}-{frame:02d}.png')
         bpy.ops.render.render(write_still=True)
-        print(f'RENDERED {name} {frame+1}/36',flush=True)
+        print(f'RENDERED {name} {frame+1}/{frame_count}',flush=True)
     # clear objects between bike builds
     bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
 
