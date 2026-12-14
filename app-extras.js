@@ -157,8 +157,8 @@
     if (service === 'Ride') {
       app.innerHTML = pageHeader('Ride') + '<div class="eyebrow">' + (selected === 'boda' ? 'Boda rides' : 'Car rides') + '</div><h1 class="title">' + (selected === 'boda' ? 'Choose your Boda' : 'Choose your Car') + '</h1><p class="sub">' + (selected === 'boda' ? 'Select the boda that suits your trip.' : 'Choose a car category for your trip.') + '</p>' +
         (selected === 'boda' ? '<div class="zr-boda-concepts">' +
-          '<button type="button" class="zr-boda-concept ' + (bodaConcept === 'standard' ? 'active' : '') + '" aria-pressed="' + (bodaConcept === 'standard') + '" onclick="selectZuguBodaConcept(\'standard\')"><img src="assets/boda-standard.webp" alt="Standard boda motorcycle"><span><strong>Standard Boda</strong><small>Current boda fare</small></span><i>✓</i></button>' +
-          '<button type="button" class="zr-boda-concept ' + (bodaConcept === 'electric' ? 'active' : '') + '" aria-pressed="' + (bodaConcept === 'electric') + '" onclick="selectZuguBodaConcept(\'electric\')"><img src="assets/boda-electric.webp" alt="Electric boda motorcycle"><span><strong>Electric Boda</strong><small>+ UGX 500 · concept only</small></span><i>✓</i></button>' +
+          '<button type="button" class="zr-boda-concept ' + (bodaConcept === 'standard' ? 'active' : '') + '" aria-pressed="' + (bodaConcept === 'standard') + '" onclick="selectZuguBodaConcept(\'standard\')"><span class="zr-boda-model"><img src="assets/boda-standard.webp" alt="Standard boda motorcycle"><img src="assets/boda-standard.webp" alt="" aria-hidden="true"></span><span><strong>Standard Boda</strong><small>Standard ride fare</small></span><i>✓</i></button>' +
+          '<button type="button" class="zr-boda-concept ' + (bodaConcept === 'electric' ? 'active' : '') + '" aria-pressed="' + (bodaConcept === 'electric') + '" onclick="selectZuguBodaConcept(\'electric\')"><span class="zr-boda-model"><img src="assets/boda-electric.webp" alt="Electric boda motorcycle"><img src="assets/boda-electric.webp" alt="" aria-hidden="true"></span><span><strong>Electric Boda</strong><small>Standard ride fare + UGX 500</small></span><i>✓</i></button>' +
           '</div>' : '<div class="zr-class-panel"><div class="row"><strong>Choose a car type</strong><span class="eyebrow">3 options</span></div><div class="zr-class-picker">' +
           '<button type="button" class="zr-class-option ' + (carClass === 'standard' ? 'active' : '') + '" onclick="setCarClass(' + "'standard'" + ')"><span class="zr-class-icon">🚗</span><span><b>Standard</b><small>UGX 1,000/km · min UGX 6,000</small></span><i>✓</i></button>' +
           '<button type="button" class="zr-class-option ' + (carClass === 'xl' ? 'active' : '') + '" onclick="setCarClass(' + "'xl'" + ')"><span class="zr-class-icon">🚙</span><span><b>XL / family</b><small>UGX 1,300/km · min UGX 8,000</small></span><i>✓</i></button>' +
@@ -739,6 +739,7 @@
   window.selectZuguBodaConcept = function (value) {
     if (value !== 'standard' && value !== 'electric') return;
     bodaConcept = value;
+    window.zuguBodaConcept = value;
     serviceScreen('Ride');
   };
   window.selectRide = function (value) {
