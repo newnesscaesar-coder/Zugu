@@ -286,10 +286,15 @@
     app.classList.add('zr-home-mode');
     var name = esc(user && (user.displayName || (user.email && user.email.split('@')[0])) || 'rider');
     var greeting = getHomeGreeting(name);
+    var accountName = user && (user.displayName || (user.email && user.email.split('@')[0])) || 'Rider';
+    var avatar = user && user.photoURL
+      ? '<img class="zr-account-avatar" src="' + esc(user.photoURL) + '" alt="' + esc(accountName) + ' profile photo" referrerpolicy="no-referrer" onerror="this.hidden=true;this.nextElementSibling.hidden=false">'
+      : '';
+    avatar += '<span class="zr-account-avatar-fallback"' + (user && user.photoURL ? ' hidden' : '') + ' aria-hidden="true">' + esc(accountName.charAt(0).toUpperCase()) + '</span>';
     app.innerHTML = '<div class="zr-dashboard">' +
       '<header class="zr-home-topbar"><button class="zr-menu-button" aria-label="Open menu" onclick="showZuguPage(' + "'More'" + ')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>' +
       '<div class="zr-home-brand" aria-label="ZuguRide"><span class="zr-home-logo-mark" aria-hidden="true">ZR</span><span class="zr-home-logo-name">Zugu<span>Ride</span></span></div><button class="zr-city-button" onclick="openDashboardMaps()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span id="zrCurrentCity">Kampala</span><b>⌄</b></button>' + notificationBellMarkup() + '</header>' +
-      '<section class="zr-home-intro"><h1>' + esc(greeting.title) + '</h1><p>' + esc(greeting.subtitle) + '</p></section>' +
+      '<section class="zr-home-intro"><div class="zr-home-intro-row"><h1>' + esc(greeting.title) + '</h1><span class="zr-account-avatar-wrap" aria-label="Signed in as ' + esc(accountName) + '">' + avatar + '</span></div><p>' + esc(greeting.subtitle) + '</p></section>' +
       '<section class="zr-home-vehicle-selector" role="group" aria-label="Choose a ride type"><img src="assets/home-vehicle-cards.webp" alt="" loading="eager" decoding="async">' +
       '<button class="zr-home-vehicle-hit zr-home-vehicle-hit-boda" type="button" aria-label="Choose Boda" onclick="selectRide(' + "'boda'" + ')"></button>' +
       '<button class="zr-home-vehicle-hit zr-home-vehicle-hit-car" type="button" aria-label="Choose Car" onclick="selectRide(' + "'car'" + ')"></button></section>' +
@@ -333,6 +338,7 @@
       moreItem('terms','Provider terms','Service provider policies',"showZuguPolicy('provider')") +
       moreItem('about','About','About ZuguRide',"showZuguPage('About')") +
       '<button type="button" class="zr-more-item zr-more-appearance" onclick="toggleZuguTheme()"><span class="zr-more-icon">' + moreIcon('appearance') + '</span><span class="zr-more-copy"><b>Appearance</b><small>' + (isLight ? 'Light theme' : 'Dark theme') + '</small></span><span class="zr-theme-switch ' + (isLight ? '' : 'on') + '" role="switch" aria-checked="' + (isLight ? 'false' : 'true') + '" aria-label="Dark theme"><i></i></span><span class="zr-more-chevron" aria-hidden="true">›</span></button>' +
+      moreItem('update','App updates','Check for the latest version',"showZuguPage('Update')") +
       moreItem('bug','Report bug','Tell us what went wrong',"showZuguPage('Report bug')") +
       moreItem('play','Rate ZuguRide','Rate us on Google Play','rateZuguRide()') +
       '</div>' +
@@ -344,6 +350,7 @@
   function moreIcon(name) {
     if (name === 'play') return '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 3.2 13 12l-8.5 8.8c-.3-.3-.5-.8-.5-1.4V4.6c0-.6.2-1.1.5-1.4Z" fill="#4285F4" stroke="none"/><path d="m4.5 3.2 11.2 6.1L13 12 4.5 3.2Z" fill="#34A853" stroke="none"/><path d="m15.7 9.3 4.5 2.4c.8.4.8 1.2 0 1.6l-4.5 2.4-2.7-3.7 2.7-2.7Z" fill="#FBBC04" stroke="none"/><path d="m4.5 20.8 11.2-6.1-2.7-2.7-8.5 8.8Z" fill="#EA4335" stroke="none"/></svg>';
     var paths = {
+      update:'<path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>',
       support:'<path d="M6.5 3.5h3l1.6 4.1-2.2 1.8a15 15 0 0 0 5.7 5.7l1.8-2.2 4.1 1.6v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.5 5.7a2 2 0 0 1 2-2.2Z"/><path d="M15 3a6 6 0 0 1 6 6M15 6a3 3 0 0 1 3 3"/>',
       security:'<path d="M12 3 20 6v5c0 5-3.4 8.3-8 10-4.6-1.7-8-5-8-10V6l8-3Z"/><rect x="9" y="10" width="6" height="5" rx="1"/><path d="M10 10V8a2 2 0 0 1 4 0v2"/>',
       terms:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5M9 12h6M9 16h6"/>',
@@ -356,12 +363,26 @@
   function moreItem(icon,title,subtitle,action) {
     return '<button type="button" class="zr-more-item" onclick="' + action + '"><span class="zr-more-icon">' + moreIcon(icon) + '</span><span class="zr-more-copy"><b>' + title + '</b><small>' + subtitle + '</small></span><span class="zr-more-chevron" aria-hidden="true">›</span></button>';
   }
+  function updatePage() {
+    app.classList.remove('zr-home-mode','zr-booking-mode','zr-more-page');
+    app.innerHTML = pageHeader('App updates') +
+      '<section class="zr-update-page" id="zrUpdatePage"><div class="zr-update-page-icon">↑</div><div class="eyebrow">Keep ZuguRide current</div><h1 class="title">App updates</h1><p class="sub" id="zrUpdateStatus">Checking your installed version…</p><div class="zr-update-version" id="zrUpdateVersion"></div><button type="button" class="btn primary" id="zrUpdateCheckButton" onclick="checkZuguForUpdate({manual:true})">Check for updates</button><button type="button" class="zr-update-download hidden" id="zrUpdateDownloadButton" onclick="downloadZuguUpdate()">Update now →</button><p class="small">You can return here any time to check again.</p></section>' + linksBar('More');
+    if (window.checkZuguForUpdate) window.checkZuguForUpdate({manual:true});
+    else {
+      var status = document.getElementById('zrUpdateStatus');
+      var check = document.getElementById('zrUpdateCheckButton');
+      if (status) status.textContent = 'Update checks are available in the installed Android app.';
+      if (check) check.disabled = true;
+    }
+  }
   function getZuguTheme() {
-    try { return localStorage.getItem('zrTheme') === 'light' ? 'light' : 'dark'; } catch (_) { return 'dark'; }
+    try { return localStorage.getItem('zrTheme') === 'dark' ? 'dark' : 'light'; } catch (_) { return 'light'; }
   }
   function applyZuguTheme(theme) {
     document.documentElement.classList.toggle('zr-light-theme',theme === 'light');
     document.documentElement.dataset.zrTheme = theme === 'light' ? 'light' : 'dark';
+    var themeColor = document.querySelector('meta[name="theme-color"]');
+    if (themeColor) themeColor.content = theme === 'light' ? '#f7f7fb' : '#07120a';
   }
   applyZuguTheme(getZuguTheme());
   window.toggleZuguTheme = function () {
@@ -425,6 +446,27 @@
     if (count && !badge) { badge = document.createElement('span'); badge.className = 'zr-notification-count'; button.appendChild(badge); }
     if (badge) { badge.textContent = String(Math.min(count,99)); if (!count) badge.remove(); }
   }
+  function deviceNotificationId(key) {
+    var hash = 2166136261;
+    String(key || '').split('').forEach(function (char) { hash = Math.imul(hash ^ char.charCodeAt(0),16777619); });
+    return (hash >>> 0) % 2147483646 + 1;
+  }
+  async function showDeviceNotification(item) {
+    try {
+      var cap = window.Capacitor || (window.ZRAuth && window.ZRAuth.Capacitor);
+      var plugin = (window.ZRAuth && window.ZRAuth.LocalNotifications) || (cap && cap.Plugins && cap.Plugins.LocalNotifications);
+      if (!cap || !cap.isNativePlatform || !cap.isNativePlatform() || !plugin) return;
+      var permission = await plugin.checkPermissions();
+      if (permission.display !== 'granted') permission = await plugin.requestPermissions();
+      if (permission.display !== 'granted') return;
+      await plugin.createChannel({id:'zuguride_updates',name:'ZuguRide updates',description:'Ride, booking, and app update alerts',importance:3});
+      await plugin.schedule({notifications:[{
+        id:deviceNotificationId(item.key),title:item.title || 'ZuguRide update',body:item.body || '',
+        schedule:{at:new Date(Date.now()+900)},channelId:'zuguride_updates',
+        extra:{key:item.key,type:item.type || 'general'}
+      }]});
+    } catch (error) { console.debug('ZuguRide device notification unavailable',error); }
+  }
   window.recordZuguNotification = function (item) {
     if (!item || !item.key) return false;
     var rows = getZuguNotifications();
@@ -432,11 +474,18 @@
     rows.unshift({id:'notice-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),key:item.key,title:item.title||'ZuguRide update',body:item.body||'',type:item.type||'general',action:item.action||'',actionUrl:item.actionUrl||'',version:item.version||0,createdAt:item.createdAt||new Date().toISOString(),read:false});
     try { localStorage.setItem(notificationStorageKey(),JSON.stringify(rows.slice(0,60))); } catch (_) { return false; }
     updateNotificationBadge();
+    showDeviceNotification(item);
     return true;
+  };
+  window.openZuguNotificationByKey = function (key) {
+    var row = getZuguNotifications().find(function (item) { return item.key === key; });
+    if (row) window.openZuguNotification(row.id);
   };
   window.dismissZuguNotification = function (key) {
     var rows = getZuguNotifications().filter(function (item) { return item.key !== key; });
     try { localStorage.setItem(notificationStorageKey(),JSON.stringify(rows)); } catch (_) {}
+    var cap = window.Capacitor || (window.ZRAuth && window.ZRAuth.Capacitor), plugin = (window.ZRAuth && window.ZRAuth.LocalNotifications) || (cap && cap.Plugins && cap.Plugins.LocalNotifications);
+    if (plugin) plugin.cancel({notifications:[{id:deviceNotificationId(key)}]}).catch(function () {});
     updateNotificationBadge();
   };
   window.resolveZuguUpdateNotifications = function (installedVersion) {
@@ -450,6 +499,8 @@
     renderNotifications();
   };
   window.clearZuguNotifications = function () {
+    var rows = getZuguNotifications(), cap = window.Capacitor || (window.ZRAuth && window.ZRAuth.Capacitor), plugin = (window.ZRAuth && window.ZRAuth.LocalNotifications) || (cap && cap.Plugins && cap.Plugins.LocalNotifications);
+    if (plugin && rows.length) plugin.cancel({notifications:rows.map(function (item) { return {id:deviceNotificationId(item.key)}; })}).catch(function () {});
     try { localStorage.removeItem(notificationStorageKey()); } catch (_) {}
     renderNotifications();
   };
@@ -659,6 +710,7 @@
     if (name === 'Favourites' || name === 'Favorites') return favoritesPage();
     if (name === 'Saved Addresses') return savedAddressesPage();
     if (name === 'Notifications') return renderNotifications();
+    if (name === 'Update') return updatePage();
     if (name === 'Promotions') return promotionsPage();
     if (name === 'Support') return showSupport();
     if (name === 'About') return aboutPage();

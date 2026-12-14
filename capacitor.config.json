@@ -12,6 +12,10 @@
       "providers": [
         "google.com"
       ]
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_zugu",
+      "iconColor": "#A9EE00"
     }
   }
 }

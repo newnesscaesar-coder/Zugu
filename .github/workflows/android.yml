@@ -69,6 +69,7 @@ jobs:
           cp assets/home-vehicle-cards.webp www/assets/home-vehicle-cards.webp
           cp assets/home-rent-banner.webp www/assets/home-rent-banner.webp
           cp assets/home-scenic-footer.webp www/assets/home-scenic-footer.webp
+          cp assets/update-rider.webp www/assets/update-rider.webp
           cp assets/zugurider-commission-promo.webp www/assets/zugurider-commission-promo.webp
           cp assets/offline-boda.webp www/assets/offline-boda.webp
           cp assets/offline-tuktuk.webp www/assets/offline-tuktuk.webp
