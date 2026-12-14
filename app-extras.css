@@ -674,17 +674,15 @@ html.zr-light-theme #app.zr-booking-mode .fare{border:1px solid #d2e3c8;backgrou
 html.zr-light-theme #app.zr-booking-mode .fare strong{color:#427d11}
 @media(max-width:390px){html.zr-light-theme .zr-home-nav{height:72px;padding:4px 6px}html.zr-light-theme .zr-home-nav>button.zr-nav-item:not(.zr-tab-book){height:60px}html.zr-light-theme .zr-home-nav>button.zr-nav-item.active{width:min(100%,58px);height:58px}}
 
-/* 3D-rendered boda turntables generated from model meshes */
-.zr-boda-concepts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 10px}
-.zr-boda-concept{position:relative;display:flex;flex-direction:column;overflow:hidden;min-width:0;padding:9px;text-align:left;border:1px solid var(--line);border-radius:18px;background:var(--surface);color:var(--ink);box-shadow:0 5px 16px rgba(19,53,28,.08)}
-.zr-boda-concept.active{border:2px solid var(--green);padding:8px;box-shadow:0 0 0 3px rgba(91,159,29,.12)}
-.zr-boda-model{display:block;height:150px;width:100%;overflow:hidden;border-radius:12px;background-color:#fff;background-repeat:no-repeat;background-size:600% 600%;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
-.zr-boda-model:active{cursor:grabbing}
-.zr-boda-concept>span{display:grid;gap:3px;padding:10px 2px 2px}
-.zr-boda-concept strong{font-size:15px}
-.zr-boda-concept small{font-size:12px;color:var(--muted)}
-.zr-boda-concept i{position:absolute;right:14px;top:14px;display:grid;place-items:center;width:23px;height:23px;border:1px solid #708070;border-radius:50%;font-style:normal;color:transparent;background:#fff}
-.zr-boda-concept.active i{border-color:var(--green);background:var(--green);color:#10200b}
-.zr-model-help{text-align:center;margin:4px 0 8px}
+/* Single-image boda selector, using the exact supplied bike photographs. */
+.zr-boda-concepts{margin:14px 0 10px}
+.zr-boda-preview{position:relative;display:grid;place-items:center;min-height:300px;overflow:hidden;border:1px solid rgba(174,222,28,.42);border-radius:24px;background:radial-gradient(ellipse at 50% 90%,rgba(111,169,16,.13),transparent 54%),#f9faf8;box-shadow:0 12px 30px rgba(0,0,0,.16)}
+.zr-boda-reference-image{display:block;width:100%;height:300px;object-fit:contain;user-select:none;-webkit-user-drag:none}
+.zr-boda-nav{position:absolute;z-index:1;top:50%;display:grid;place-items:center;width:44px;height:54px;transform:translateY(-50%);border:1px solid rgba(196,233,79,.65);border-radius:17px;background:rgba(8,28,15,.88);color:#d8ff55;font-size:42px;line-height:1;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.zr-boda-prev{left:12px}.zr-boda-next{right:12px}
+.zr-boda-caption{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 2px 4px;color:var(--ink)}
+.zr-boda-caption>div{display:grid;gap:4px}.zr-boda-caption strong{font-size:17px}.zr-boda-caption small{font-size:13px;color:var(--muted)}
+.zr-boda-caption>span{font-size:13px;color:var(--muted)}
+.zr-boda-switch{display:block;width:100%;margin:10px 0 4px;padding:13px 16px;border:1px solid #8db525;border-radius:14px;background:#d7f436;color:#15220b;font-size:15px;font-weight:750}
 .zr-switch-ride-type{display:block;margin:8px auto 14px;padding:8px 12px;border:0;background:transparent;color:var(--green);font-size:14px;font-weight:700}
-@media(max-width:370px){.zr-boda-concepts{gap:8px}.zr-boda-concept{padding:7px}.zr-boda-concept.active{padding:6px}.zr-boda-model{height:128px}.zr-boda-concept strong{font-size:14px}}
+@media(max-width:370px){.zr-boda-preview{min-height:250px}.zr-boda-reference-image{height:250px}.zr-boda-nav{width:38px;height:48px}}

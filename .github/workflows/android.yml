@@ -31,12 +31,12 @@ jobs:
       - name: Arrange source files for Capacitor
         run: |
           mkdir -p www scripts www/assets
+          rm -f www/boda-3d-viewer.js www/assets/boda-standard.glb www/assets/boda-electric.glb www/assets/boda-standard-turntable.webp www/assets/boda-electric-turntable.webp
           cp index.html www/index.html
           cp app-config.js www/app-config.js
           cp app-update.js www/app-update.js
           cp app-extras.js www/app-extras.js
           cp app-extras.css www/app-extras.css
-          cp boda-3d-viewer.js www/boda-3d-viewer.js
           cp policy-data.js www/policy-data.js
           cp assets/launch-screen.png www/assets/launch-screen.png
           cp assets/ride-card.png www/assets/ride-card.png
@@ -78,10 +78,8 @@ jobs:
           cp assets/offline-pickup.webp www/assets/offline-pickup.webp
           cp assets/offline-large-truck.webp www/assets/offline-large-truck.webp
           cp assets/offline-suv.webp www/assets/offline-suv.webp
-          cp assets/boda-standard-turntable.webp www/assets/boda-standard-turntable.webp
-          cp assets/boda-electric-turntable.webp www/assets/boda-electric-turntable.webp
-          cp assets/boda-standard.glb www/assets/boda-standard.glb
-          cp assets/boda-electric.glb www/assets/boda-electric.glb
+          cp assets/boda-standard.webp www/assets/boda-standard.webp
+          cp assets/boda-electric.webp www/assets/boda-electric.webp
           cp configure.py scripts/configure.py
           cp icon.png scripts/icon.png
       - run: npm install --no-audit --no-fund

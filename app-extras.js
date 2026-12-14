@@ -156,16 +156,20 @@
     app.classList.remove('zr-home-mode','zr-more-page');
     if (service === 'Ride') {
       app.innerHTML = pageHeader('Ride') + '<div class="eyebrow">' + (selected === 'boda' ? 'Boda rides' : 'Car rides') + '</div><h1 class="title">' + (selected === 'boda' ? 'Choose your Boda' : 'Choose your Car') + '</h1><p class="sub">' + (selected === 'boda' ? 'Select the boda that suits your trip.' : 'Choose a car category for your trip.') + '</p>' +
-        (selected === 'boda' ? '<div class="zr-boda-concepts">' +
-          '<button type="button" class="zr-boda-concept ' + (bodaConcept === 'standard' ? 'active' : '') + '" aria-pressed="' + (bodaConcept === 'standard') + '" onclick="selectZuguBodaConcept(\'standard\')"><canvas class="zr-boda-model" data-boda-model="standard" role="img" aria-label="Rotating 3D model of the standard red boda motorcycle"></canvas><span><strong>Standard Boda</strong><small>Standard ride fare</small></span><i>✓</i></button>' +
-          '<button type="button" class="zr-boda-concept ' + (bodaConcept === 'electric' ? 'active' : '') + '" aria-pressed="' + (bodaConcept === 'electric') + '" onclick="selectZuguBodaConcept(\'electric\')"><canvas class="zr-boda-model" data-boda-model="electric" role="img" aria-label="Rotating 3D model of the blue electric boda motorcycle"></canvas><span><strong>Electric Boda</strong><small>Standard ride fare + UGX 500</small></span><i>✓</i></button>' +
-          '</div><p class="small zr-model-help">Drag a bike to turn it and see it from every side.</p>' : '<div class="zr-class-panel"><div class="row"><strong>Choose a car type</strong><span class="eyebrow">3 options</span></div><div class="zr-class-picker">' +
+        (selected === 'boda' ? '<section class="zr-boda-concepts" aria-label="Choose a boda type">' +
+          '<div class="zr-boda-preview">' +
+            '<button type="button" class="zr-boda-nav zr-boda-prev" aria-label="Show ' + (bodaConcept === 'standard' ? 'electric' : 'standard') + ' boda" onclick="selectZuguBodaConcept(\'' + (bodaConcept === 'standard' ? 'electric' : 'standard') + '\')">‹</button>' +
+            '<img class="zr-boda-reference-image" src="assets/boda-' + bodaConcept + '.webp" alt="' + (bodaConcept === 'standard' ? 'The supplied red standard boda image' : 'The supplied blue Spiro electric boda image') + '" draggable="false">' +
+            '<button type="button" class="zr-boda-nav zr-boda-next" aria-label="Show ' + (bodaConcept === 'standard' ? 'electric' : 'standard') + ' boda" onclick="selectZuguBodaConcept(\'' + (bodaConcept === 'standard' ? 'electric' : 'standard') + '\')">›</button>' +
+          '</div>' +
+          '<div class="zr-boda-caption"><div><strong>' + (bodaConcept === 'standard' ? 'Standard Boda' : 'Electric Boda') + '</strong><small>' + (bodaConcept === 'standard' ? 'Standard ride fare' : 'Standard ride fare + UGX 500') + '</small></div><span>' + (bodaConcept === 'standard' ? '1 / 2' : '2 / 2') + '</span></div>' +
+          '<button type="button" class="zr-boda-switch" onclick="selectZuguBodaConcept(\'' + (bodaConcept === 'standard' ? 'electric' : 'standard') + '\')">View ' + (bodaConcept === 'standard' ? 'Electric Boda' : 'Standard Boda') + ' →</button>' +
+          '</section>' : '<div class="zr-class-panel"><div class="row"><strong>Choose a car type</strong><span class="eyebrow">3 options</span></div><div class="zr-class-picker">' +
           '<button type="button" class="zr-class-option ' + (carClass === 'standard' ? 'active' : '') + '" onclick="setCarClass(' + "'standard'" + ')"><span class="zr-class-icon">🚗</span><span><b>Standard</b><small>UGX 1,000/km · min UGX 6,000</small></span><i>✓</i></button>' +
           '<button type="button" class="zr-class-option ' + (carClass === 'xl' ? 'active' : '') + '" onclick="setCarClass(' + "'xl'" + ')"><span class="zr-class-icon">🚙</span><span><b>XL / family</b><small>UGX 1,300/km · min UGX 8,000</small></span><i>✓</i></button>' +
           '<button type="button" class="zr-class-option ' + (carClass === 'premium' ? 'active' : '') + '" onclick="setCarClass(' + "'premium'" + ')"><span class="zr-class-icon">✨</span><span><b>Premium / executive</b><small>UGX 1,800/km · min UGX 12,000</small></span><i>✓</i></button></div></div>') +
         '<button type="button" class="zr-switch-ride-type" onclick="selectRide(' + (selected === 'boda' ? "'car'" : "'boda'") + ')">' + (selected === 'boda' ? 'Looking for a car? Choose Car' : 'Looking for a boda? Choose Boda') + '</button>' +
           '<section class="card"><p>Fare estimate uses road distance, estimated trip time, and the minimum fare for your selected ride. Review it before you confirm.</p><button class="btn primary" onclick="startBooking()">Set pickup and destination →</button></section>' + linksBar('Home');
-      if (selected === 'boda' && window.initZuguBodaModelViewers) window.initZuguBodaModelViewers(app);
       return;
     }
     if (service === 'Deliver') return deliveryOptions();
