@@ -159,7 +159,7 @@
         (selected === 'boda' ? '<section class="zr-boda-concepts" aria-label="Choose a boda type">' +
           '<div class="zr-boda-preview">' +
             '<button type="button" class="zr-boda-nav zr-boda-prev" aria-label="Rotate bike left" onclick="rotateZuguBodaView(-1)">‹</button>' +
-            '<canvas class="zr-boda-model" data-boda-model="' + bodaConcept + '" role="img" aria-label="' + (bodaConcept === 'standard' ? 'Smooth 3D mesh of the red standard boda' : 'Smooth 3D mesh of the blue Spiro electric boda') + '. Drag or use the arrows to rotate it."></canvas>' +
+            '<div class="zr-boda-model" data-boda-model="' + bodaConcept + '" role="img" aria-label="ZuguRide bike from the uploaded rotating video. Drag or use the arrows to rotate it manually."></div>' +
             '<button type="button" class="zr-boda-nav zr-boda-next" aria-label="Rotate bike right" onclick="rotateZuguBodaView(1)">›</button>' +
           '</div>' +
           '<div class="zr-boda-caption"><div><strong>' + (bodaConcept === 'standard' ? 'Standard Boda' : 'Electric Boda') + '</strong><small>' + (bodaConcept === 'standard' ? 'Standard ride fare' : 'Standard ride fare + UGX 500') + '</small></div><span>Drag to rotate</span></div>' +
@@ -170,7 +170,7 @@
           '<button type="button" class="zr-class-option ' + (carClass === 'premium' ? 'active' : '') + '" onclick="setCarClass(' + "'premium'" + ')"><span class="zr-class-icon">✨</span><span><b>Premium / executive</b><small>UGX 1,800/km · min UGX 12,000</small></span><i>✓</i></button></div></div>') +
         '<button type="button" class="zr-switch-ride-type" onclick="selectRide(' + (selected === 'boda' ? "'car'" : "'boda'") + ')">' + (selected === 'boda' ? 'Looking for a car? Choose Car' : 'Looking for a boda? Choose Boda') + '</button>' +
           '<section class="card"><p>Fare estimate uses road distance, estimated trip time, and the minimum fare for your selected ride. Review it before you confirm.</p><button class="btn primary" onclick="startBooking()">Set pickup and destination →</button></section>' + linksBar('Home');
-      if (selected === 'boda' && window.initZuguBodaModelViewers) window.initZuguBodaModelViewers(app);
+      if (selected === 'boda' && window.initZuguBodaTurntableViewers) window.initZuguBodaTurntableViewers(app);
       return;
     }
     if (service === 'Deliver') return deliveryOptions();
