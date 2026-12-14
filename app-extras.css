@@ -512,6 +512,72 @@ html.zr-light-theme #app.zr-home-mode .zr-quick-grid button span{display:block;m
  html.zr-light-theme #app.zr-home-mode .zr-quick-grid button{aspect-ratio:1.35/1}
 }
 
+/* Dark theme shares the approved home layout and actions; only its surfaces and ink change. */
+html:not(.zr-light-theme) #app.zr-home-mode{
+  --bg:#07120a;--surface:#102016;--surface2:#15291a;--ink:#f2f8f2;--muted:#b2c0b3;--line:#304b35;--green:#b8f522;
+  color:#f2f8f2;background-color:#07120a;
+  background-image:linear-gradient(to bottom,#07120a 0%,#07120a 71%,rgba(7,18,10,.68) 80%,rgba(7,18,10,.12) 92%,rgba(7,18,10,0) 100%),url("assets/home-scenic-footer.webp");
+  background-repeat:no-repeat,no-repeat;background-position:center,center bottom;background-size:100% 100%,100% auto;
+}
+html:not(.zr-light-theme) #app.zr-home-mode .zr-dashboard{display:flex;flex-direction:column;justify-content:space-between;gap:clamp(5px,1vh,11px);height:100%;min-height:0;overflow:hidden;padding:0 0 5px}
+html:not(.zr-light-theme) #app.zr-home-mode .zr-home-topbar{grid-template-columns:36px minmax(100px,1fr) auto 34px;gap:7px;height:46px;min-height:46px;margin:0;color:#f2f8f2}
+html:not(.zr-light-theme) #app.zr-home-mode .zr-menu-button{display:grid;place-items:center;width:36px;height:40px;padding:0;border:0;background:transparent;color:#f2f8f2}
+html:not(.zr-light-theme) #app.zr-home-mode .zr-home-topbar .zr-menu-button svg{width:27px;height:27px;stroke:#f2f8f2}
+html:not(.zr-light-theme) #app.zr-home-mode .zr-home-brand{display:flex;align-items:center;justify-content:flex-start;gap:5px;min-width:0;overflow:visible;color:#fff}
+html:not(.zr-light-theme) #app.zr-home-mode .zr-home-logo-mark{font-size:25px;line-height:1;font-weight:950;font-style:italic;letter-spacing:-3px;color:#f5f8f3}
+html:not(.zr-light-theme) #app.zr-home-mode .zr-home-logo-name{font-size:clamp(19px,5.3vw,25px);line-height:1;font-weight:850;font-style:italic;letter-spacing:-1.1px;white-space:nowrap;color:#f5f8f3}
+html:not(.zr-light-theme) #app.zr-home-mode .zr-home-logo-name span{color:#b8f522}
+html:not(.zr-light-theme) #app.zr-home-mode .zr-city-button{color:#f2f8f2;font-size:clamp(11px,3.2vw,14px)}
+html:not(.zr-light-theme) #app.zr-home-mode .zr-city-button svg circle{fill:#07120a;stroke:#07120a}
+html:not(.zr-light-theme) #app.zr-home-mode .zr-home-topbar .zr-bell-button{color:#f2f8f2}
+html:not(.zr-light-theme) #app.zr-home-mode .zr-home-intro{margin:0;color:#f2f8f2}
+html:not(.zr-light-theme) #app.zr-home-mode .zr-home-intro h1{font-size:clamp(19px,4.7vw,23px);line-height:1.13;letter-spacing:-.55px;color:#f2f8f2}
+html:not(.zr-light-theme) #app.zr-home-mode .zr-home-intro p{margin:4px 0 0;color:#c3d0c4;font-size:clamp(15px,4vw,18px);line-height:1.2}
+html:not(.zr-light-theme) #app.zr-home-mode .zr-home-vehicle-selector{position:relative;width:100%;aspect-ratio:815/310;flex:0 0 auto;overflow:hidden;border-radius:27px;background:#102016}
+html:not(.zr-light-theme) #app.zr-home-mode .zr-home-vehicle-selector>img{display:block;width:100%;height:100%;object-fit:fill}
+html:not(.zr-light-theme) #app.zr-home-mode .zr-home-vehicle-hit{position:absolute;top:0;bottom:0;width:50%;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+html:not(.zr-light-theme) #app.zr-home-mode .zr-home-vehicle-hit-boda{left:0}
+html:not(.zr-light-theme) #app.zr-home-mode .zr-home-vehicle-hit-car{right:0}
+html:not(.zr-light-theme) #app.zr-home-mode .zr-home-find-boda{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:48px;flex:0 0 auto;border:0;border-radius:999px;background:linear-gradient(100deg,#d4ff00,#a7ed00);color:#10170a;box-shadow:0 3px 0 #81c600;font-size:clamp(17px,4.8vw,21px);font-weight:850}
+html:not(.zr-light-theme) #app.zr-home-mode .zr-home-find-boda svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.7;stroke-linecap:round;stroke-linejoin:round}
+html:not(.zr-light-theme) #app.zr-home-mode .zr-home-services{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;width:100%;margin:0;flex:0 0 auto}
+html:not(.zr-light-theme) #app.zr-home-mode .zr-home-service{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;width:100%;min-width:0;min-height:0;aspect-ratio:1/1.08;padding:11px 7px 8px;overflow:hidden;border:1px solid #304b35;border-radius:24px;background:#102016!important;background-image:none!important;color:#f2f8f2;box-shadow:0 7px 20px rgba(0,0,0,.24);text-align:center}
+html:not(.zr-light-theme) #app.zr-home-mode .zr-home-service.ride-card{border-color:#a8e400;background:linear-gradient(145deg,#d5ff24,#a8ef00)!important;color:#142309;box-shadow:0 7px 20px rgba(132,197,0,.22)}
+html:not(.zr-light-theme) #app.zr-home-mode .zr-home-service>svg{width:33px;height:33px;flex:0 0 33px;fill:none;stroke:#b8f522;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+html:not(.zr-light-theme) #app.zr-home-mode .zr-home-service.ride-card>svg{stroke:#173613}
+html:not(.zr-light-theme) #app.zr-home-mode .zr-home-service strong{font-size:clamp(14px,4vw,18px);line-height:1.05;font-weight:850}
+html:not(.zr-light-theme) #app.zr-home-mode .zr-home-service small{display:block;max-width:100%;margin:0;color:#c3d0c4;font-size:clamp(9px,2.8vw,12px);line-height:1.14}
+html:not(.zr-light-theme) #app.zr-home-mode .zr-home-service.ride-card small{color:#233817}
+html:not(.zr-light-theme) #app.zr-home-mode .zr-home-service-arrow{display:grid;place-items:center;width:28px;height:28px;margin-top:auto;border:2px solid #b8f522;border-radius:50%;color:#b8f522;font-size:21px;line-height:1;font-weight:800}
+html:not(.zr-light-theme) #app.zr-home-mode .zr-home-service.ride-card .zr-home-service-arrow{border-color:#173613;background:#173613;color:#d5ff22}
+html:not(.zr-light-theme) #app.zr-home-mode .zr-home-rent-banner{display:block;width:100%;height:auto;aspect-ratio:775/180;flex:0 0 auto;margin:0;padding:0;overflow:hidden;border:0;border-radius:23px;background:transparent;box-shadow:0 6px 16px rgba(0,0,0,.24)}
+html:not(.zr-light-theme) #app.zr-home-mode .zr-home-rent-banner img{display:block;width:100%;height:100%;object-fit:fill}
+html:not(.zr-light-theme) #app.zr-home-mode .zr-quick-actions{flex:0 0 auto;margin:0;color:#f2f8f2}
+html:not(.zr-light-theme) #app.zr-home-mode .zr-quick-actions h2{margin:0 0 7px;color:#f2f8f2;font-size:clamp(18px,4.4vw,21px);line-height:1.1;letter-spacing:-.35px}
+html:not(.zr-light-theme) #app.zr-home-mode .zr-quick-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding:0}
+html:not(.zr-light-theme) #app.zr-home-mode .zr-quick-grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:100%;min-width:0;height:auto;aspect-ratio:1.23/1;padding:6px 3px;overflow:hidden;border:1px solid #29472f;border-radius:19px;background:rgba(16,32,22,.94);color:#f2f8f2;box-shadow:0 5px 14px rgba(0,0,0,.22)}
+html:not(.zr-light-theme) #app.zr-home-mode .zr-quick-grid button svg{display:block;width:28px;height:28px;fill:none;stroke:#f2f8f2;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+html:not(.zr-light-theme) #app.zr-home-mode .zr-quick-grid button:nth-child(3) svg{stroke:#b8f522}
+html:not(.zr-light-theme) #app.zr-home-mode .zr-quick-grid button span{display:block;max-width:100%;overflow:hidden;color:#f2f8f2;font-size:clamp(9px,2.65vw,12px);line-height:1.08;text-align:center;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:370px){
+ html:not(.zr-light-theme) #app.zr-home-mode .zr-home-topbar{grid-template-columns:31px minmax(90px,1fr) auto 30px;gap:4px}
+ html:not(.zr-light-theme) #app.zr-home-mode .zr-home-logo-name{font-size:clamp(17px,5vw,20px)}
+ html:not(.zr-light-theme) #app.zr-home-mode .zr-home-vehicle-selector{border-radius:22px}
+ html:not(.zr-light-theme) #app.zr-home-mode .zr-home-services{gap:6px}
+ html:not(.zr-light-theme) #app.zr-home-mode .zr-home-service{padding:8px 4px 6px;border-radius:19px}
+ html:not(.zr-light-theme) #app.zr-home-mode .zr-home-service>svg{width:29px;height:29px;flex-basis:29px}
+ html:not(.zr-light-theme) #app.zr-home-mode .zr-quick-grid{gap:5px}
+}
+@media(max-height:760px){
+ html:not(.zr-light-theme) #app.zr-home-mode{padding-top:calc(32px + env(safe-area-inset-top));padding-bottom:calc(82px + env(safe-area-inset-bottom))}
+ html:not(.zr-light-theme) #app.zr-home-mode .zr-dashboard{gap:5px}
+ html:not(.zr-light-theme) #app.zr-home-mode .zr-home-services{gap:6px}
+ html:not(.zr-light-theme) #app.zr-home-mode .zr-home-service{aspect-ratio:1/0.96;padding-top:7px}
+ html:not(.zr-light-theme) #app.zr-home-mode .zr-home-service>svg{width:27px;height:27px;flex-basis:27px}
+ html:not(.zr-light-theme) #app.zr-home-mode .zr-home-rent-banner{max-height:70px}
+ html:not(.zr-light-theme) #app.zr-home-mode .zr-quick-grid button{aspect-ratio:1.35/1}
+}
+
 
 /* Light mode uses the approved green and white navigation and surfaces across app tabs. */
 html.zr-light-theme .zr-home-nav{height:78px;padding:5px 8px;gap:0;border:2px solid #8cda1d;border-radius:999px;background:rgba(255,255,255,.97);box-shadow:0 5px 20px rgba(31,82,25,.16),0 0 14px rgba(140,218,29,.32);backdrop-filter:blur(12px)}
