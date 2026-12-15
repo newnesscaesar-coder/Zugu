@@ -692,3 +692,47 @@ html.zr-light-theme .zr-map-topbar .back,html.zr-light-theme .zr-map-topbar .zr-
 .zr-page-header .back:active,.zr-map-topbar .back:active{transform:scale(.94);box-shadow:0 0 13px rgba(147,255,28,1),0 0 28px rgba(118,255,24,.58),inset 0 0 16px rgba(133,255,29,.32)}
 .zr-page-header .back svg,.zr-map-topbar .back svg{display:block;width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 html.zr-light-theme .zr-page-header .back,html.zr-light-theme .zr-map-topbar .back{background:linear-gradient(145deg,rgba(12,38,16,.96),rgba(5,20,9,.96));color:#c9ff46;border-color:#a2f328}
+
+/* Booking maps use the same controls and show only the calculated amount. */
+html:root #app.zr-booking-mode .zr-map-topbar .back,
+html:root #app.zr-booking-mode .zr-map-topbar .zr-menu-button {
+  box-sizing:border-box;display:grid;place-items:center;flex:0 0 48px;
+  width:48px;height:48px;min-width:48px;min-height:48px;margin:0;padding:0;
+  border:1px solid #a2f328;border-radius:50%;
+  background:linear-gradient(145deg,rgba(12,38,16,.96),rgba(5,20,9,.96));
+  color:#c9ff46;box-shadow:0 0 9px rgba(147,255,28,.85),0 0 22px rgba(118,255,24,.42),inset 0 0 13px rgba(133,255,29,.24);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  transition:transform .16s ease,box-shadow .16s ease;
+}
+html:root #app.zr-booking-mode .zr-map-topbar .back:active,
+html:root #app.zr-booking-mode .zr-map-topbar .zr-menu-button:active {
+  transform:scale(.94);box-shadow:0 0 13px rgba(147,255,28,1),0 0 28px rgba(118,255,24,.58),inset 0 0 16px rgba(133,255,29,.32);
+}
+html:root #app.zr-booking-mode .zr-map-topbar .back svg,
+html:root #app.zr-booking-mode .zr-map-topbar .zr-menu-button svg {
+  display:block;width:23px;height:23px;stroke-linecap:round;stroke-linejoin:round;
+}
+html:root #app.zr-booking-mode .zr-map-topbar .back svg {fill:none;stroke:currentColor;stroke-width:2}
+html:root #app.zr-booking-mode .zr-map-topbar .zr-menu-button svg {fill:currentColor;stroke:none}
+html:root #app.zr-booking-mode #fareBox > :not(.zr-fare-amount),
+html:root #app.zr-booking-mode #fareBox .zr-fare-amount > :not(#fareValue) {display:none!important}
+html:root #app.zr-booking-mode #fareBox .zr-fare-amount {
+  display:flex;justify-content:center;align-items:center;margin:0!important;
+}
+html:root #app.zr-booking-mode #fareBox #fareValue {font-size:clamp(24px,7vw,36px);line-height:1.2}
+html:root #app.zr-booking-mode #mapStatus:empty {display:none}
+.zr-booking-phone-dialog {
+  width:min(90vw,390px);box-sizing:border-box;border:1px solid #708d4b;border-radius:20px;
+  background:#f4faef;color:#17351e;padding:22px;
+}
+.zr-booking-phone-dialog::backdrop {background:rgba(0,0,0,.55)}
+.zr-booking-phone-dialog h2 {margin:0 0 16px}
+.zr-booking-phone-dialog input {box-sizing:border-box;width:100%;margin-top:8px;background:#fff;color:#17351e}
+.zr-booking-phone-dialog .zr-phone-error {color:#a02020;font-size:14px}
+.zr-phone-actions {display:flex;justify-content:flex-end;gap:10px}
+.zr-phone-actions button {padding:10px 16px;border:1px solid #769255;border-radius:12px;background:#e6f4dc;color:#17351e}
+.zr-phone-actions button[type=submit] {background:#c6f500}
+@media(prefers-reduced-motion:reduce) {
+  html:root #app.zr-booking-mode .zr-map-topbar .back,
+  html:root #app.zr-booking-mode .zr-map-topbar .zr-menu-button {transition:none}
+}
