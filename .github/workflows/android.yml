@@ -46,6 +46,8 @@ jobs:
           cp ride-picker.css www/ride-picker.css
           cp assets/ride-boda-clean.webp www/assets/ride-boda-clean.webp
           cp assets/ride-car-clean.webp www/assets/ride-car-clean.webp
+          cp assets/ride-car-xl.webp www/assets/ride-car-xl.webp
+          cp assets/ride-car-premium.webp www/assets/ride-car-premium.webp
           cp policy-data.js www/policy-data.js
           cp assets/launch-screen.png www/assets/launch-screen.png
           cp assets/ride-card.png www/assets/ride-card.png
