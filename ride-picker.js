@@ -72,6 +72,7 @@
     ];
     function render() {
       const car = mode === 'car';
+      app.classList.remove('zr-home-mode', 'zr-booking-mode', 'zr-more-page');
       app.classList.add('zr-ride-picker-mode');
       app.innerHTML = '<section class="zr-ride-picker" aria-label="Ride options">' +
         '<header class="zr-ride-header"><button type="button" class="zr-round" data-back aria-label="Back">' + icon('back') + '</button>' +
@@ -91,7 +92,8 @@
         '<div class="zr-ride-fare"><span>' + icon('wallet') + '<span><small>Fare from</small><strong>UGX ' + (car ? ({standard:'6,000',xl:'8,000',premium:'12,000'}[category]) : '2,000') + '</strong></span></span>' +
         '<span>' + icon('clock') + '<span><small>Estimated time</small><strong>After route</strong></span></span></div>' +
         '<button type="button" class="zr-ride-find" data-book>Find a ' + (car ? 'Car' : 'Boda') + ' ' + icon('arrow') + '</button>' +
-        '<figure class="zr-ride-scenery"><img src="assets/' + (car ? 'home-scenic-footer.webp' : 'home-rider-sunset.webp') + '" alt="Kampala at sunset"></figure></section>';
+        '<figure class="zr-ride-scenery"><img src="assets/' + (car ? 'home-scenic-footer.webp' : 'home-rider-sunset.webp') + '" alt="Kampala at sunset"></figure></section>' +
+        window.zuguMainNavigation('Book');
       const on = (selector, fn) => app.querySelectorAll(selector).forEach(el => el.addEventListener('click', fn));
       const book = () => callbacks.book(mode, category, {shared:!car && shared, scheduledAt:scheduledAt});
       const switchMode = () => { mode = car ? 'boda' : 'car'; render(); };
