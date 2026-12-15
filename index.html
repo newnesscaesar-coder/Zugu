@@ -70,7 +70,7 @@ function normalizeBookingPhone(value){
 }
 var recentBookingPhone='';
 async function bookingContactPhone(){
-  var known=normalizeBookingPhone(recentBookingPhone||user?.phoneNumber||'');
+  var known=normalizeBookingPhone((user && window.zuguAccountPhoneUid===user.uid ? window.zuguAccountPhone : '')||user?.phoneNumber||(!user ? recentBookingPhone : '')||'');
   if(known)return known;
   return new Promise(function(resolve){
     var dialog=document.createElement('dialog');
