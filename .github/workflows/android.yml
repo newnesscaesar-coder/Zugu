@@ -37,6 +37,11 @@ jobs:
           cp app-update.js www/app-update.js
           cp app-extras.js www/app-extras.js
           cp app-extras.css www/app-extras.css
+          cp home-dark-reference.css www/home-dark-reference.css
+          cp dark-theme.css www/dark-theme.css
+          cp navigation-refinements.css www/navigation-refinements.css
+          cp sidebar.css www/sidebar.css
+          cp sidebar.js www/sidebar.js
           cp policy-data.js www/policy-data.js
           cp assets/launch-screen.png www/assets/launch-screen.png
           cp assets/ride-card.png www/assets/ride-card.png
@@ -69,6 +74,13 @@ jobs:
           cp assets/onboarding-edge-frame.png www/assets/onboarding-edge-frame.png
           cp assets/home-vehicle-cards.webp www/assets/home-vehicle-cards.webp
           cp assets/home-rent-banner.webp www/assets/home-rent-banner.webp
+          cp assets/dark-home-logo.webp www/assets/dark-home-logo.webp
+          cp assets/dark-home-ride.webp www/assets/dark-home-ride.webp
+          cp assets/dark-home-deliver.webp www/assets/dark-home-deliver.webp
+          cp assets/dark-home-rent.webp www/assets/dark-home-rent.webp
+          cp assets/dark-home-features.webp www/assets/dark-home-features.webp
+          cp assets/dark-home-rental.webp www/assets/dark-home-rental.webp
+          cp assets/home-rider-sunset.webp www/assets/home-rider-sunset.webp
           cp assets/home-scenic-footer.webp www/assets/home-scenic-footer.webp
           cp assets/update-rider.webp www/assets/update-rider.webp
           cp assets/zugurider-commission-promo.webp www/assets/zugurider-commission-promo.webp

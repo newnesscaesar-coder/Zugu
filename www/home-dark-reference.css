@@ -1,0 +1,187 @@
+/* The home screen follows the supplied dark ZuguRide reference. */
+html:root #app.zr-home-mode {
+  --zr-lime:#c6f500;
+  position:relative;
+  width:min(100%,650px); max-width:none; height:100dvh; min-height:0;
+  margin:0 auto; overflow:hidden;
+  padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom)) !important;
+  background:radial-gradient(ellipse at 96% 12%,#214900 0%,#07190c 18%,#031007 46%,#020d06 100%) !important;
+  color:#f8fff5; container-type:inline-size;
+}
+html:root #app.zr-home-mode .zr-dashboard {
+  display:grid; height:100%; min-height:0; padding:0; gap:clamp(4px, .9dvh, 11px);
+  grid-template-rows: auto minmax(34px,.85fr) minmax(0,2.65fr) minmax(0,2.65fr) minmax(0,.85fr) minmax(0,1.85fr) minmax(0,1.7fr) minmax(0,1.3fr);
+  overflow:visible;
+}
+html:root #app.zr-home-mode .zr-home-status {display:none}
+html:root #app.zr-home-mode .zr-home-topbar {
+  display:grid; grid-template-columns:8% 41% minmax(0,1fr) 8%;
+  align-items:center; gap:2%; height:clamp(34px,5.1dvh,54px); min-height:0; margin:0; padding:0 2%;
+}
+html:root #app.zr-home-mode .zr-menu-button,
+html:root #app.zr-home-mode .zr-bell-button {
+  width:100%; height:100%; display:grid; place-items:center;
+  border:0; background:transparent; padding:0; color:#f5fff6; box-shadow:none;
+}
+html:root #app.zr-home-mode .zr-menu-button svg,
+html:root #app.zr-home-mode .zr-bell-button svg {
+  width:72%; height:auto; max-width:28px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round;
+}
+html:root #app.zr-home-mode .zr-home-brand {display:flex;align-items:center;justify-content:center;min-width:0;overflow:visible}
+html:root #app.zr-home-mode .zr-home-brand img {display:block;width:100%;height:auto;max-width:245px}
+html:root #app.zr-home-mode .zr-city-button {
+  display:flex;align-items:center;justify-content:center;gap:4%;width:100%;min-width:0;
+  height:72%;padding:0 5%;border:1px solid #688121;border-radius:999px;
+  background:linear-gradient(130deg,#09200d,#031308);color:#f7fff4;
+  font-size:clamp(11px,2.85cqw,20px);font-weight:650;white-space:nowrap;
+}
+html:root #app.zr-home-mode .zr-city-button svg {width:1.1em;height:1.1em;fill:#c6f500;stroke:#c6f500}
+html:root #app.zr-home-mode .zr-city-button svg circle {fill:#0a1b0b;stroke:#0a1b0b}
+html:root #app.zr-home-mode .zr-city-button b {font-size:1.1em;line-height:1}
+html:root.zr-reference-preview #app.zr-home-mode .zr-bell-button::after {
+  content:"";position:absolute;top:12%;right:8%;width:25%;aspect-ratio:1;border-radius:50%;background:#ff3d0b;
+}
+html:root #app.zr-home-mode .zr-dark-intro {
+  display:flex;align-items:center;gap:3%;padding:0 3%;min-height:0;position:relative;isolation:isolate;
+}
+html:root #app.zr-home-mode .zr-dark-intro::before {
+  content:"";position:absolute;z-index:-1;right:-3%;bottom:-4%;width:29%;height:50%;
+  border-radius:100% 0 0 0;border-top:clamp(4px,1.4cqw,10px) solid #c5f300;
+  transform:skewY(-13deg);filter:drop-shadow(0 0 8px #75b000);
+}
+html:root #app.zr-home-mode .zr-dark-avatar-wrap {
+  flex:0 0 10%;width:10%;aspect-ratio:1;overflow:hidden;border-radius:50%;
+  display:grid;place-items:center;background:#163319;color:#d5ff00;border:1.5px solid #c3ee00;
+}
+html:root #app.zr-home-mode .zr-dark-avatar {display:block;width:100%;height:100%;object-fit:cover;border-radius:50%}
+html:root #app.zr-home-mode .zr-dark-avatar-fallback {font-weight:800;font-size:4cqw}
+html:root #app.zr-home-mode .zr-dark-intro h1 {
+  margin:0;color:#fff;font-size:clamp(16px,3.6cqw,27px);line-height:1.17;font-weight:800;letter-spacing:-.035em;
+}
+html:root #app.zr-home-mode .zr-dark-intro p {margin:3px 0 0;color:#e3e9e0;font-size:clamp(12px,2.8cqw,21px);line-height:1.2}
+html:root #app.zr-home-mode .zr-home-hero {
+  position:relative;width:100%;height:100%;min-height:0;max-height:none;margin:0;
+  border:0;border-radius:clamp(10px,2.7cqw,22px);overflow:hidden;background:#07170a;box-shadow:none;
+}
+html:root #app.zr-home-mode .zr-hero-slide>img {width:100%;height:100%;object-fit:fill}
+html:root #app.zr-home-mode .zr-hero-copy {width:44%;left:4%;top:46%;text-align:left}
+html:root #app.zr-home-mode .zr-hero-copy strong {font-size:clamp(14px,4cqw,25px);font-style:italic}
+html:root #app.zr-home-mode .zr-hero-copy span {font-size:clamp(9px,2.3cqw,15px)}
+html:root #app.zr-home-mode .zr-home-hero:has(.zr-hero-slide:first-child.active) .zr-hero-dots {display:none}
+html:root #app.zr-home-mode .zr-hero-dots {background:transparent;bottom:5%;gap:5px;padding:0;backdrop-filter:none}
+html:root #app.zr-home-mode .zr-hero-dot {width:clamp(6px,1.7cqw,12px);height:clamp(6px,1.7cqw,12px);min-width:0;background:#d2d5d1}
+html:root #app.zr-home-mode .zr-hero-dot.active {background:#c6f500}
+html:root #app.zr-home-mode .zr-dark-services,
+html:root #app.zr-home-mode .zr-dark-quick>div {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1%;min-height:0;
+}
+html:root #app.zr-home-mode .zr-dark-services button,
+html:root #app.zr-home-mode .zr-dark-quick button {
+  display:block;min-width:0;min-height:0;width:100%;height:100%;padding:0;margin:0;
+  border:0;border-radius:clamp(8px,2cqw,18px);background:transparent;box-shadow:none;overflow:hidden;
+}
+html:root #app.zr-home-mode .zr-dark-services img,
+html:root #app.zr-home-mode .zr-dark-quick img,
+html:root #app.zr-home-mode .zr-dark-features img,
+html:root #app.zr-home-mode .zr-dark-rental img {
+  display:block;width:100%;height:100%;object-fit:fill;
+}
+html:root #app.zr-home-mode .zr-dark-features,
+html:root #app.zr-home-mode .zr-dark-rental {
+  position:relative;min-height:0;overflow:hidden;border-radius:clamp(8px,2.5cqw,20px);cursor:default;
+}
+html:root #app.zr-home-mode .zr-dark-rental button {
+  position:absolute;left:4%;top:59%;width:25%;height:31%;padding:0;border:0;
+  border-radius:999px;background:transparent;box-shadow:none;
+}
+html:root #app.zr-home-mode .zr-dark-quick {
+  display:grid;grid-template-rows:auto minmax(0,1fr);gap:4%;min-height:0;margin:0;padding:0 1%;
+}
+html:root #app.zr-home-mode .zr-dark-quick h2 {
+  display:flex;align-items:center;gap:2%;margin:0;color:#fff;
+  font-size:clamp(15px,3.7cqw,27px);line-height:1.15;font-weight:800;
+}
+html:root #app.zr-home-mode .zr-dark-quick h2 i {width:7%;height:3px;border-radius:5px;background:#c6f500}
+html:root #app.zr-home-mode .zr-dark-quick>div {grid-template-columns:repeat(5,minmax(0,1fr));gap:1.2%}
+html:root #app.zr-home-mode .zr-home-nav {
+  position:static;transform:none;width:100%;height:100%;min-height:0;display:flex;
+  align-items:stretch;justify-content:space-around;gap:0;padding:1% 1.5%;
+  border:1px solid #3c6542;border-radius:999px;background:linear-gradient(115deg,#08200e,#04150a);
+  box-shadow:0 0 7px rgba(151,242,30,.16);backdrop-filter:none;overflow:visible;
+}
+html:root #app.zr-home-mode .zr-home-nav>button.zr-nav-item {
+  display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:2%;
+  width:auto;height:100%;min-width:0;min-height:0;padding:0;margin:0;
+  border:0;border-radius:999px;background:transparent;color:#f4faf2;box-shadow:none;
+}
+html:root #app.zr-home-mode .zr-home-nav .zr-nav-icon {width:clamp(20px,4.5cqw,34px);height:clamp(20px,4.5cqw,34px);display:grid;place-items:center;flex:none}
+html:root #app.zr-home-mode .zr-home-nav .zr-nav-icon svg {width:100%;height:100%;stroke-width:2}
+html:root #app.zr-home-mode .zr-home-nav .zr-nav-label {display:block;font-size:clamp(9px,2.1cqw,16px);line-height:1.15;font-weight:650;white-space:nowrap}
+html:root #app.zr-home-mode .zr-home-nav>button.zr-nav-item.active {
+  background:radial-gradient(ellipse at 20% 50%,#5f9b00,#193d10 65%,#0b240d);
+  color:#d3ff16;box-shadow:inset 0 0 0 1px #84ae16,0 0 8px #75ae0050;
+}
+html:root #app.zr-home-mode .zr-home-nav>button.zr-nav-item.zr-tab-book {
+  color:#f4faf2;background:transparent;box-shadow:none;
+}
+html:root #app.zr-home-mode .zr-home-nav .zr-tab-book .zr-nav-icon {
+  width:clamp(32px,9cqw,62px);height:clamp(32px,9cqw,62px);padding:2%;
+  margin-top:-8%;border-radius:50%;background:linear-gradient(145deg,#e3ff36,#a9e900);
+  color:#081807;box-shadow:0 0 12px #9cda0080;
+}
+html:root #app.zr-home-mode .zr-ride-choice {display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+html:root #app.zr-home-mode button:focus-visible {outline:2px solid #dbff2b;outline-offset:2px}
+/* Device surround for the desktop preview. */
+html.zr-reference-preview body:has(#app.zr-home-mode) {background:#020403}
+@media(min-width:650px) {
+  html.zr-reference-preview #app.zr-home-mode {
+    width:min(650px,calc((100dvh - 12px) * .67));height:calc(100dvh - 12px);
+    margin:6px auto;border:5px ridge #afb2ad;border-radius:clamp(30px,5dvh,55px);
+    padding:clamp(10px,1.6dvh,18px) 2.5% clamp(12px,2dvh,24px) !important;
+    box-shadow:0 0 0 2px #303632,inset 0 0 0 2px #1b281e;
+  }
+  html.zr-reference-preview #app.zr-home-mode .zr-dashboard {
+    grid-template-rows:auto auto minmax(34px,.85fr) minmax(0,2.65fr) minmax(0,2.65fr) minmax(0,.85fr) minmax(0,1.85fr) minmax(0,1.7fr) minmax(0,1.3fr);
+  }
+  html.zr-reference-preview #app.zr-home-mode .zr-home-status {
+    display:flex;align-items:center;justify-content:space-between;padding:0 5%;color:#f7fff7;
+    font-size:clamp(12px,2.8cqw,19px);font-weight:750;line-height:1.1;
+  }
+  html.zr-reference-preview #app.zr-home-mode .zr-home-status svg {
+    width:18%;height:auto;fill:none;stroke:#f7fff7;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  html:root #app.zr-home-mode .zr-hero-slide {animation:none!important}
+}
+/* Keep the controls bright against the dark header in either app theme. */
+html:root #app.zr-home-mode .zr-home-topbar .zr-menu-button,
+html:root #app.zr-home-mode .zr-home-topbar .zr-bell-button {
+  color:#f5fff6 !important;
+}
+html:root #app.zr-home-mode .zr-home-topbar .zr-menu-button svg,
+html:root #app.zr-home-mode .zr-home-topbar .zr-bell-button svg {
+  stroke:#f5fff6 !important; fill:none !important;
+}
+html:root #app.zr-home-mode .zr-home-topbar {
+  grid-template-columns:8% 41% 26% 8%; justify-content:space-between; gap:0;
+}
+html:root #app.zr-home-mode .zr-home-nav > button.zr-nav-item.active {
+  width:auto; height:100%; border:0; border-radius:999px;
+}
+html:root #app.zr-home-mode .zr-home-nav .zr-nav-icon svg {
+  width:100%; height:100%;
+}
+html:root #app.zr-home-mode .zr-home-nav .zr-nav-icon {
+  width:clamp(21px,5.1cqw,36px); height:clamp(21px,5.1cqw,36px);
+}
+html:root #app.zr-home-mode .zr-home-nav .zr-nav-label {
+  font-size:clamp(9px,2.65cqw,18px);
+}
+/* Ride selection remains available from the home card and Book Now. */
+html:root #app .zr-ride-choice {display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}
+html:root #app .zr-ride-choice button {
+  min-height:64px;border:1px solid #6b9028;border-radius:18px;
+  background:linear-gradient(145deg,#153719,#07170b);color:#d7ff24;font-weight:750;
+}
+html:root #app .zr-ride-choice button:focus-visible {outline:2px solid #c6f500;outline-offset:2px}

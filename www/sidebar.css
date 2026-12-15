@@ -1,0 +1,87 @@
+/* Artwork keeps its proportions on the home screen. */
+html:root #app.zr-home-mode .zr-dashboard {
+  width:min(100%,58dvh);margin-inline:auto;min-width:0;
+  display:flex;flex-direction:column;justify-content:flex-start;height:100%;padding:0;
+  gap:clamp(5px,1dvh,12px);
+}
+html:root #app.zr-home-mode .zr-dashboard > :not(.zr-home-rider-banner) {flex:none}
+html:root #app.zr-home-mode {
+  padding-bottom:calc(60px + max(12px, env(safe-area-inset-bottom)) + clamp(5px,1dvh,12px)) !important;
+}
+html:root #app.zr-home-mode .zr-home-hero {
+  height:auto;aspect-ratio:891 / 267;
+}
+html:root #app.zr-home-mode .zr-hero-slide > img {object-fit:cover}
+html:root #app.zr-home-mode .zr-dark-services {
+  grid-template-columns:311fr 297fr 298fr;aspect-ratio:auto;align-items:start;
+}
+html:root #app.zr-home-mode .zr-dark-services button {
+  height:auto;min-height:0;aspect-ratio:auto;
+}
+html:root #app.zr-home-mode .zr-dark-services img {
+  display:block;width:100%;height:auto;object-fit:contain;
+}
+html:root #app.zr-home-mode .zr-dark-features {aspect-ratio:902 / 85}
+html:root #app.zr-home-mode .zr-dark-rental {aspect-ratio:908 / 186}
+html:root #app.zr-home-mode .zr-dark-features img,
+html:root #app.zr-home-mode .zr-dark-rental img {object-fit:contain}
+.zr-home-rider-banner {
+  position:relative;display:block;flex:1 1 0;min-height:0;width:100%;overflow:hidden;
+  border-radius:clamp(10px,2.7cqw,22px);
+  margin:0;background:#07170a;
+}
+.zr-home-rider-banner img {
+  position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:50% 44%;
+}
+@media(min-width:650px) {
+  html.zr-reference-preview #app.zr-home-mode {
+    padding-bottom:calc(69px + clamp(5px,1dvh,12px)) !important;
+  }
+  html.zr-reference-preview #app.zr-home-mode .zr-dashboard {
+    width:min(100%,54dvh);
+  }
+}
+@media(max-height:650px) {
+  html:root #app.zr-home-mode .zr-dashboard {width:min(100%,52dvh);gap:4px}
+}
+.zr-sidebar {
+  position:fixed;inset:0 auto 0 0;margin:0;padding:0;border:0;
+  width:min(88vw,360px);max-width:none;height:100dvh;max-height:none;
+  background:linear-gradient(150deg,#112d19,#06170c 45%,#030f07);
+  color:#f4f8f3;overflow:auto;box-shadow:none;
+}
+.zr-sidebar::backdrop {background:rgba(0,0,0,.62)}
+.zr-sidebar-inner {
+  min-height:100%;padding:calc(22px + env(safe-area-inset-top)) 18px calc(22px + env(safe-area-inset-bottom));
+}
+.zr-sidebar-header {display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:22px}
+.zr-sidebar-brand {font-weight:850;font-size:21px;font-style:italic;letter-spacing:-.8px}
+.zr-sidebar-brand span {color:#c6f500}
+.zr-sidebar h2 {font-size:24px;line-height:1.2;margin:16px 0 0;color:#f4f8f3}
+.zr-sidebar-more h2 {margin:0 0 12px}
+.zr-sidebar button {font:inherit;cursor:pointer;color:#f4f8f3;box-shadow:none}
+.zr-sidebar .zr-sidebar-close {
+  display:grid;place-items:center;width:40px;height:40px;flex:none;padding:8px;
+  border:1px solid #34523a;border-radius:50%;background:#102217;
+}
+.zr-sidebar-grid {display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.zr-sidebar .zr-sidebar-tile {
+  display:grid;grid-template-columns:32px minmax(0,1fr);align-items:center;gap:12px;
+  width:100%;min-height:54px;padding:9px 12px;text-align:left;font-weight:650;
+  border:1px solid #34523a;border-radius:14px;background:#102217;
+}
+.zr-sidebar .zr-sidebar-tile:hover {background:#183620}
+.zr-sidebar-icon {display:grid;place-items:center;width:32px;height:32px;color:#c6f500;flex:none}
+.zr-sidebar svg {
+  display:block;width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.9;
+  stroke-linecap:round;stroke-linejoin:round;
+}
+.zr-sidebar button:focus-visible {outline:2px solid #c6f500;outline-offset:2px}
+.zr-sidebar-more {border-top:1px solid #34523a;margin-top:22px;padding-top:16px}
+@media(min-width:650px) {
+  html.zr-reference-preview .zr-sidebar {
+    left:calc((100vw - min(650px, (100dvh - 12px) * .67)) / 2 + 5px);
+    top:12px;bottom:auto;height:calc(100dvh - 24px);
+    width:min(75vw,360px);border-radius:clamp(24px,4dvh,46px) 18px 18px clamp(24px,4dvh,46px);
+  }
+}

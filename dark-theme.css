@@ -1,0 +1,49 @@
+/* Shared ZuguRide colors apply to every screen. */
+:root {
+  color-scheme: dark;
+  --bg:#030f07;
+  --surface:#0c2113;
+  --surface2:#142d1b;
+  --green:#c6f500;
+  --ink:#f4f8f3;
+  --muted:#b0c1b0;
+  --line:#34523a;
+  --gold:#ffc76b;
+}
+html, body {background:var(--bg);color:var(--ink)}
+main#app:not(.zr-home-mode):not(.zr-booking-mode) {
+  background:radial-gradient(ellipse at 95% 0%,#17371b 0%,#07170c 32%,#030f07 75%);
+  color:var(--ink);
+}
+#app input:not([type="checkbox"]):not([type="radio"]),
+#app textarea, #app select {
+  background:#102217;
+  color:var(--ink);
+  border:1px solid var(--line);
+  caret-color:var(--green);
+}
+#app input::placeholder, #app textarea::placeholder {color:#9db09e;opacity:1}
+#app input:focus-visible, #app textarea:focus-visible, #app select:focus-visible {
+  outline:2px solid var(--green);outline-offset:2px;
+}
+#app input[type="checkbox"], #app input[type="radio"] {accent-color:var(--green)}
+#app .btn.google {
+  background:var(--surface2);color:var(--ink);border:1px solid var(--line);
+}
+#app .zr-service-search, #app .zr-service-search input {
+  background:#102217!important;color:var(--ink)!important;
+  border-color:var(--line)!important;
+}
+#app .zr-service-search {border:1px solid var(--line)!important}
+.zr-update-dialog {
+  background:linear-gradient(150deg,#15341e,#08180d);
+  color:var(--ink);border-color:#52783d;
+}
+.zr-update-close {background:#142d1b;color:var(--ink);border-color:var(--line)}
+.zr-update-dialog h2 {color:var(--ink)}
+.zr-update-dialog p, .zr-update-later {color:var(--muted)}
+.zr-update-kicker {color:var(--green)}
+.gm-control-active {
+  background-color:#102217!important;color:var(--ink)!important;
+}
+.gm-control-active img {filter:invert(1) brightness(1.5)}
