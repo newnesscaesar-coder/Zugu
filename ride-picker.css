@@ -144,3 +144,62 @@ html.zr-reference-preview body:has(#app.zr-ride-picker-mode) {background:#020403
 .zr-ride-locations .zr-later-button[aria-pressed=true] {border-color:var(--ride-lime);color:var(--ride-lime)}
 .zr-ride-extras {grid-template-columns:1fr}
 .zr-ride-extras button {padding:2% 3%}
+
+
+/* Keep the Ride picker and the shared navigation within the visible screen. */
+html:has(#app.zr-ride-picker-mode),
+body:has(#app.zr-ride-picker-mode) {
+  height:100%;overflow:hidden;overscroll-behavior:none;
+}
+html:root #app.zr-ride-picker-mode {
+  position:relative;width:min(100%,500px);height:100dvh;min-height:0;
+  overflow:hidden;padding:calc(10px + env(safe-area-inset-top)) 16px calc(80px + env(safe-area-inset-bottom));
+}
+html:root #app.zr-ride-picker-mode .zr-ride-picker {
+  height:100%;min-height:0;gap:clamp(4px,.8dvh,9px);overflow:hidden;
+}
+html:root #app.zr-ride-picker-mode .zr-ride-picker > :not(.zr-ride-scenery) {
+  flex-shrink:0;
+}
+html:root #app.zr-ride-picker-mode .zr-ride-vehicle-stage {
+  width:min(100%,42dvh);margin-inline:auto;
+}
+html:root #app.zr-ride-picker-mode .zr-ride-vehicle-stage.is-car {
+  width:min(100%,46dvh);
+}
+html:root #app.zr-ride-picker-mode .zr-ride-scenery {
+  flex:1 1 0;min-height:0;max-height:none;
+}
+html:root #app.zr-ride-picker-mode .zr-bottom-nav.zr-home-nav {
+  position:absolute;left:50%;bottom:max(12px,env(safe-area-inset-bottom));
+  width:calc(100% - 24px);
+}
+html:root #app.zr-ride-picker-mode .zr-ride-class-grid button {
+  padding:clamp(5px,.8dvh,9px) 2%;
+}
+/* Give the home wordmark more space within its existing header column. */
+html:root #app.zr-home-mode .zr-home-brand .zr-wordmark {
+  font-size:min(8.4cqw,54px);line-height:1;
+}
+@media (max-height:650px) {
+  html:root #app.zr-ride-picker-mode {padding-top:calc(5px + env(safe-area-inset-top))}
+  html:root #app.zr-ride-picker-mode .zr-ride-picker {gap:4px}
+  html:root #app.zr-ride-picker-mode .zr-ride-vehicle-stage {
+    width:min(100%,34dvh);
+  }
+  html:root #app.zr-ride-picker-mode .zr-ride-vehicle-stage.is-car {
+    width:min(100%,37dvh);
+  }
+  html:root #app.zr-ride-picker-mode .zr-round {width:32px}
+  html:root #app.zr-ride-picker-mode .zr-ride-find {font-size:18px!important;padding:4px}
+  html:root #app.zr-ride-picker-mode .zr-ride-fare {padding:4px 1%}
+}
+@media(min-width:650px) {
+  html.zr-reference-preview:root #app.zr-ride-picker-mode {
+    height:calc(100dvh - 12px);overflow:hidden;
+    padding:clamp(12px,2dvh,22px) 2.5% calc(80px + env(safe-area-inset-bottom));
+  }
+  html.zr-reference-preview:root #app.zr-ride-picker-mode .zr-bottom-nav.zr-home-nav {
+    bottom:20px;
+  }
+}
