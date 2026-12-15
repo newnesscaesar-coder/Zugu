@@ -42,6 +42,10 @@ jobs:
           cp navigation-refinements.css www/navigation-refinements.css
           cp sidebar.css www/sidebar.css
           cp sidebar.js www/sidebar.js
+          cp ride-picker.js www/ride-picker.js
+          cp ride-picker.css www/ride-picker.css
+          cp assets/ride-boda-clean.webp www/assets/ride-boda-clean.webp
+          cp assets/ride-car-clean.webp www/assets/ride-car-clean.webp
           cp policy-data.js www/policy-data.js
           cp assets/launch-screen.png www/assets/launch-screen.png
           cp assets/ride-card.png www/assets/ride-card.png

@@ -151,33 +151,25 @@
       '<section class="zr-rent-notice"><b>Before you pay</b><p>We’ll confirm availability, mileage, fuel, refundable deposit, and late-return and cancellation terms with the provider.</p></section>' +
       linksBar('Home');
   }
+  function rideChoicePage(mode) {
+    stopHomeHeroCarousel();
+    app.classList.remove('zr-home-mode','zr-more-page','zr-booking-mode');
+    var current = mode === 'car' ? 'car' : 'boda';
+    selected = current;
+    window.renderZuguRidePicker(current, {
+      back: function () { window.home(); },
+      book: function (type, category, options) {
+        selected = type === 'car' ? 'car' : 'boda';
+        if (selected === 'car') carClass = Object.prototype.hasOwnProperty.call(RATE, category) && category !== 'boda' ? category : 'standard';
+        window.ZuguRideTripOptions = options;
+        window.startBooking('ride');
+      }
+    });
+  }
   function serviceScreen(service) {
     stopHomeHeroCarousel();
     app.classList.remove('zr-home-mode','zr-more-page');
-    if (service === 'Ride') {
-      var carChoices = [
-        { id: 'standard', title: 'Standard', image: 'car-standard.webp' },
-        { id: 'xl', title: 'XL / family', image: 'car-xl.webp' },
-        { id: 'premium', title: 'Premium / executive', image: 'car-premium.webp' }
-      ];
-      var carIndex = Math.max(0, carChoices.findIndex(function (choice) { return choice.id === carClass; }));
-      var selectedCar = carChoices[carIndex];
-      var nextCar = carChoices[(carIndex + 1) % carChoices.length];
-      app.innerHTML = pageHeader('Ride') + '<div class="eyebrow">' + (selected === 'boda' ? 'Boda rides' : 'Car rides') + '</div><h1 class="title">' + (selected === 'boda' ? 'Choose your Boda' : 'Choose your Car') + '</h1><p class="sub">' + (selected === 'boda' ? 'Select the boda that suits your trip.' : 'Choose a car category for your trip.') + '</p>' +
-        (selected === 'boda' ? '<section class="zr-boda-concepts" aria-label="Choose a boda type">' +
-          '<div class="zr-boda-preview">' +
-            '<img class="zr-boda-photo" src="assets/boda-' + bodaConcept + '-enhanced.webp" alt="' + (bodaConcept === 'standard' ? 'Enhanced red standard boda motorcycle' : 'Enhanced blue Spiro electric boda motorcycle') + '">' +
-          '</div>' +
-          '<div class="zr-boda-caption"><div><strong>' + (bodaConcept === 'standard' ? 'Standard Boda' : 'Electric Boda') + '</strong><small>' + (bodaConcept === 'standard' ? 'Standard ride fare' : 'Standard ride fare + UGX 500') + '</small></div><span>' + (bodaConcept === 'standard' ? '1 of 2' : '2 of 2') + '</span></div>' +
-          '<button type="button" class="zr-boda-switch" onclick="selectZuguBodaConcept(\'' + (bodaConcept === 'standard' ? 'electric' : 'standard') + '\')">View ' + (bodaConcept === 'standard' ? 'Electric Boda' : 'Standard Boda') + ' →</button>' +
-          '</section>' : '<div class="zr-car-showcase"><div class="zr-car-preview"><img class="zr-car-photo" src="assets/' + selectedCar.image + '" alt="' + selectedCar.title + ' car" loading="eager"></div><div class="zr-boda-caption"><strong>' + selectedCar.title + '</strong><span>' + (carIndex + 1) + ' of 3</span></div><button type="button" class="zr-boda-switch" onclick="setCarClass(\'' + nextCar.id + '\')">View ' + nextCar.title + ' →</button></div><div class="zr-class-panel"><div class="row"><strong>Choose a car type</strong><span class="eyebrow">3 options</span></div><div class="zr-class-picker">' +
-          '<button type="button" class="zr-class-option ' + (carClass === 'standard' ? 'active' : '') + '" onclick="setCarClass(' + "'standard'" + ')"><span class="zr-class-icon">🚗</span><span><b>Standard</b><small>UGX 1,000/km · min UGX 6,000</small></span><i>✓</i></button>' +
-          '<button type="button" class="zr-class-option ' + (carClass === 'xl' ? 'active' : '') + '" onclick="setCarClass(' + "'xl'" + ')"><span class="zr-class-icon">🚙</span><span><b>XL / family</b><small>UGX 1,300/km · min UGX 8,000</small></span><i>✓</i></button>' +
-          '<button type="button" class="zr-class-option ' + (carClass === 'premium' ? 'active' : '') + '" onclick="setCarClass(' + "'premium'" + ')"><span class="zr-class-icon">✨</span><span><b>Premium / executive</b><small>UGX 1,800/km · min UGX 12,000</small></span><i>✓</i></button></div></div>') +
-        '<button type="button" class="zr-switch-ride-type" onclick="selectRide(' + (selected === 'boda' ? "'car'" : "'boda'") + ')">' + (selected === 'boda' ? 'Looking for a car? Choose Car' : 'Looking for a boda? Choose Boda') + '</button>' +
-          '<section class="card"><p>Fare estimate uses road distance, estimated trip time, and the minimum fare for your selected ride. Review it before you confirm.</p><button class="btn primary" onclick="startBooking()">Set pickup and destination →</button></section>' + linksBar('Home');
-      return;
-    }
+    if (service === 'Ride') return rideChoicePage(selected);
     if (service === 'Deliver') return deliveryOptions();
     if (service === 'Transport') return transportOptions();
     if (service === 'Rent') return rentOptions();
@@ -295,6 +287,8 @@
     return '<button class="zr-bell-button" aria-label="Notifications' + (count ? ', ' + count + ' unread' : '') + '" onclick="showZuguPage(\'Notifications\')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>' + (count ? '<span class="zr-notification-count">' + Math.min(count,99) + '</span>' : '') + '</button>';
   }
   function homePage() {
+    app.classList.remove('zr-ride-picker-mode');
+    window.ZuguRideTripOptions = null;
     if (!hasAcceptedTerms()) { renderConsent(); return; }
     stopHomeHeroCarousel();
     createUpcomingHireNotifications();
@@ -318,13 +312,13 @@
     var status = window.ZR_REFERENCE_PREVIEW ? '<div class="zr-home-status" aria-hidden="true"><span>' + new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false}) + '</span><svg viewBox="0 0 85 20"><path d="M2 16v-4m5 4V9m5 7V6m5 10V3M28 7q8-7 16 0m-13 4q5-5 10 0m-7 4q2-2 4 0"/><rect x="52" y="4" width="25" height="12" rx="3"/><path d="M81 8v4"/></svg></div>' : '';
     app.innerHTML = '<div class="zr-dashboard">' + status +
       '<header class="zr-home-topbar"><button class="zr-menu-button" aria-label="Open sidebar" aria-haspopup="dialog" aria-controls="zrSidebar" onclick="openZuguSidebar()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>' +
-      '<div class="zr-home-brand"><img src="assets/dark-home-logo.webp" alt="ZuguRide"></div>' +
+      '<div class="zr-home-brand"><span class="zr-wordmark" aria-label="ZuguRide">Zugu<span>Ride</span></span></div>' +
       '<button class="zr-city-button" onclick="openDashboardMaps()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span id="zrCurrentCity">Kampala</span><b>⌄</b></button>' + notificationBellMarkup() + '</header>' +
       '<section class="zr-dark-intro"><span class="zr-dark-avatar-wrap">' + profileImage + '</span><div><h1>' + esc(greeting.title) + '</h1><p>' + esc(greeting.subtitle) + '</p></div></section>' +
       homeHeroMarkup() +
       '<section class="zr-dark-services" aria-label="Services">' + services + '</section>' +
       '<aside class="zr-dark-features" aria-label="Fast and reliable, safe and secure, live tracking, 24/7 support"><img src="assets/dark-home-features.webp" alt=""></aside>' +
-      '<section class="zr-dark-rental" aria-label="Need a car for longer? Rent a car for hours, days or weeks."><img src="assets/dark-home-rental.webp" alt=""><button type="button" aria-label="Rent now" onclick="openZuguService(\'Rent\')"></button></section>' +
+      '<section class="zr-dark-rental" aria-label="Need a car for longer? Rent a car for hours, days or weeks."><img src="assets/dark-home-rental.webp" alt=""></section>' +
       '<figure class="zr-home-rider-banner"><img src="assets/home-rider-sunset.webp" alt="ZuguRide boda rider overlooking Kampala at sunset"></figure>' +
       linksBar('Home') + '</div>';
     startHomeHeroCarousel();
@@ -717,6 +711,7 @@
   };
     window.showZuguPolicy = function (kind) { app.classList.remove('zr-more-page'); showFullPolicy(kind); };
   window.showZuguPage = function (name) {
+    app.classList.remove('zr-ride-picker-mode');
     if (name === 'Home') return homePage();
     stopHomeHeroCarousel();
     app.classList.remove('zr-more-page');
@@ -742,7 +737,7 @@
     app.innerHTML = pageHeader(name) + '<section class="card"><h1 class="title">' + name + '</h1><p class="sub">Your ' + name.toLowerCase() + ' activity will appear here when this feature is connected.</p><button class="btn primary" onclick="showZuguPage(' + "'Support'" + ')">Contact support →</button></section>' + linksBar(name);
   };
   window.openZuguService = function (service) {
-    if (service === 'Ride') serviceScreen('Ride'); else serviceScreen(service);
+    if (service === 'Ride') { selected = 'boda'; serviceScreen('Ride'); } else serviceScreen(service);
   };
   window.filterZuguServices = function (query) {
     document.querySelectorAll('.zr-service-card').forEach(function (card) {
@@ -756,13 +751,10 @@
     serviceScreen('Ride');
   };
   window.selectRide = function (value) {
-    selected = value;
-    if (document.getElementById('zrServiceGrid')) homePage();
-    else serviceScreen('Ride');
+    return rideChoicePage(value);
   };
   window.shareZuguRide = function () {
-    if (navigator.share) navigator.share({ title: 'ZuguRide', text: 'Ride, deliver, transport and rent with ZuguRide.' }).catch(function () {});
-    else alert('Share ZuguRide with a friend.');
+    return window.shareZuguRideNative();
   };
   window.lockZuguRide = function () {
     screenToRestore = user ? 'home' : 'auth';
@@ -788,6 +780,8 @@
     return homePage();
   };
   window.startBooking = function (mode) {
+    app.classList.remove('zr-ride-picker-mode');
+    if (mode !== 'ride') window.ZuguRideTripOptions = null;
     if (!onboardingComplete()) return renderOnboarding();
     if (!hasAcceptedTerms()) return renderConsent();
     if (appLocked) return screenLock();

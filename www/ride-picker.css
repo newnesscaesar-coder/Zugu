@@ -1,0 +1,146 @@
+html:root #app .zr-home-brand .zr-wordmark,
+.zr-wordmark {
+  display:inline-block;color:#f8fff3;font-weight:850;font-style:italic;
+  letter-spacing:-.055em;line-height:1;white-space:nowrap;
+}
+.zr-wordmark span {color:#c9f800}
+html:root #app.zr-home-mode .zr-home-brand .zr-wordmark {font-size:clamp(20px,5.5cqw,39px)}
+html:root #app.zr-ride-picker-mode {
+  --ride-lime:#d3fa00;--ride-line:#36543c;--ride-bg:#06140a;
+  container-type:inline-size;background:var(--ride-bg);color:#f5fff4;
+  padding:16px 16px 12px;max-width:500px;min-height:100dvh;
+}
+.zr-ride-picker {display:flex;flex-direction:column;gap:clamp(6px,1.5cqw,11px);min-height:calc(100dvh - 28px)}
+.zr-ride-picker button,.zr-ride-dialog button {font:inherit;cursor:pointer;color:inherit}
+.zr-ride-header {display:grid;grid-template-columns:1fr 3fr 1fr;align-items:center;justify-items:center}
+.zr-ride-header .zr-wordmark {font-size:clamp(28px,8cqw,54px)}
+.zr-round {
+  display:grid;place-items:center;width:clamp(34px,9cqw,58px);aspect-ratio:1;
+  border:1px solid var(--ride-line);border-radius:50%;background:#0a2010
+}
+.zr-round:first-child {justify-self:start}.zr-round:last-child {justify-self:end}
+.zr-ride-picker svg,.zr-ride-dialog svg {
+  width:1.45em;height:1.45em;fill:none;stroke:currentColor;stroke-width:1.9;
+  stroke-linecap:round;stroke-linejoin:round;flex:none
+}
+.zr-ride-subtitle {text-align:center;font-style:italic;font-weight:600;font-size:clamp(13px,3.5cqw,22px);margin:0 0 2px}
+.zr-ride-locations {
+  border:1px solid var(--ride-line);border-radius:clamp(16px,4cqw,28px);
+  background:linear-gradient(135deg,#0b2613,#07190c);padding:2% 3%
+}
+.zr-ride-locations button {
+  display:flex;align-items:center;gap:3%;width:100%;padding:2% 0;
+  background:none;border:0;text-align:left;min-width:0
+}
+.zr-ride-locations button+button {border-top:1px solid var(--ride-line)}
+.zr-ride-locations button>span:nth-child(2) {display:flex;flex:1;min-width:0;flex-direction:column}
+.zr-ride-locations small,.zr-ride-fare small,.zr-ride-extras small,.zr-ride-class-grid small {
+  font-size:clamp(11px,2.9cqw,18px);font-style:italic;line-height:1.2
+}
+.zr-ride-locations strong {font-size:clamp(16px,4.4cqw,27px);line-height:1.25}
+.zr-destination {font-style:italic}
+.zr-ride-locations i {font-style:normal;color:#efffec;font-size:1.5em;display:grid;place-items:center}
+.zr-pin {display:grid;place-items:center;width:clamp(23px,6cqw,40px);height:clamp(26px,7cqw,46px);font-size:0;background:var(--ride-lime);clip-path:polygon(50% 100%,13% 53%,7% 32%,14% 13%,32% 2%,68% 2%,86% 13%,93% 32%,87% 53%)}
+.zr-pin:after {content:"";width:28%;aspect-ratio:1;border-radius:50%;background:#09200d}
+.zr-dropoff-pin {background:#f52625}
+.zr-ride-vehicle-stage {position:relative;overflow:hidden;aspect-ratio:2 / 1;flex:none;background:#041205;touch-action:pan-y;cursor:grab}
+.zr-ride-vehicle-stage:active {cursor:grabbing}
+.zr-art-crop {
+  position:absolute;inset:0;overflow:hidden;
+  clip-path:polygon(0 0,100% 0,100% 40%,87% 40%,87% 66%,100% 66%,100% 100%,0 100%,0 66%,14% 66%,14% 40%,0 40%)
+}
+.zr-art-crop img {position:absolute;max-width:none;width:113.7778%;height:auto;left:-6.8889%;top:-97.7778%;pointer-events:none;user-select:none}
+.zr-ride-vehicle-stage.is-car {aspect-ratio:900 / 410}
+.zr-ride-vehicle-stage.is-car img {top:-100%}
+.zr-switch-ride {
+  align-self:center;display:flex;align-items:center;justify-content:center;gap:.65em;
+  background:none;border:0;padding:3px 10px;font-weight:750!important;font-style:italic!important;
+  font-size:clamp(15px,4cqw,25px)!important
+}
+.zr-switch-ride svg,.zr-switch-ride b {color:var(--ride-lime)}
+.zr-ride-extras,.zr-ride-class-grid {display:grid;gap:2%;grid-template-columns:1fr 1fr}
+.zr-ride-extras button,.zr-ride-class-grid button,.zr-ride-fare {
+  border:1px solid var(--ride-line);background:linear-gradient(135deg,#102a16,#07180c);
+  border-radius:clamp(14px,3.8cqw,26px)
+}
+.zr-ride-extras button {display:flex;align-items:center;gap:5%;padding:3%;text-align:left;min-width:0}
+.zr-ride-extras button>svg {width:clamp(20px,6cqw,36px);height:auto}
+.zr-ride-extras button>span {flex:1;min-width:0;display:flex;flex-direction:column}
+.zr-ride-extras strong,.zr-ride-class-grid strong {font-size:clamp(13px,3.5cqw,22px);font-style:italic;line-height:1.15}
+.zr-option-check,.zr-class-check {border:1px solid #bad0b5;border-radius:50%;width:clamp(15px,4cqw,25px);aspect-ratio:1;display:grid;place-items:center;flex:none}
+.zr-option-check svg,.zr-class-check svg {width:80%;height:80%}
+.zr-ride-extras button[aria-pressed=true] .zr-option-check,.zr-ride-class-grid button[aria-pressed=true] .zr-class-check {color:#102008;background:var(--ride-lime);border-color:var(--ride-lime)}
+.zr-ride-classes h2 {font-size:clamp(16px,4cqw,25px);font-style:italic;margin:0 0 .35em}
+.zr-ride-class-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+.zr-ride-class-grid button {position:relative;display:flex;align-items:center;flex-direction:column;gap:2px;padding:8% 2%}
+.zr-ride-class-grid button>svg {width:clamp(22px,5.5cqw,36px);height:auto}
+.zr-ride-class-grid button[aria-pressed=true] {border:2px solid var(--ride-lime);box-shadow:inset 0 0 12px #9bce0050}
+.zr-class-check {position:absolute;top:8%;right:7%;width:clamp(13px,3.3cqw,22px)}
+.zr-ride-fare {display:grid;grid-template-columns:1fr 1fr;padding:3% 1%}
+.zr-ride-fare>span {display:flex;align-items:center;justify-content:center;gap:5%;min-width:0}
+.zr-ride-fare>span+span {border-left:1px solid var(--ride-line)}
+.zr-ride-fare>span>svg {color:var(--ride-lime);width:clamp(24px,6cqw,38px);height:auto}
+.zr-ride-fare>span>span {display:flex;flex-direction:column}
+.zr-ride-fare strong {font-size:clamp(15px,4.2cqw,27px);line-height:1.2;white-space:nowrap}
+.zr-ride-fare>span:first-child strong {color:var(--ride-lime)}
+.zr-ride-find,.zr-dialog-primary {
+  background:linear-gradient(145deg,#e0ff28,#b3ed00)!important;color:#071305!important;
+  border:1px solid #e8ff83;border-radius:999px;font-weight:850!important
+}
+.zr-ride-find {display:flex;align-items:center;justify-content:center;gap:.4em;padding:2%;font-size:clamp(20px,5.4cqw,35px)!important;font-style:italic!important}
+.zr-ride-scenery {margin:0;flex:1;min-height:75px;max-height:230px;overflow:hidden;border-radius:0 0 18px 18px}
+.zr-ride-scenery img {display:block;width:100%;height:100%;min-height:75px;object-fit:cover;object-position:center 53%}
+.zr-ride-dialog {width:min(90vw,400px);color:#f5fff4;background:#0a1e0e;border:1px solid #49684b;border-radius:22px;padding:22px}
+.zr-ride-dialog::backdrop {background:#000a}
+.zr-ride-dialog h2 {margin:0 0 8px}.zr-ride-dialog p {color:#d2e2d0}
+.zr-ride-dialog input {width:100%;padding:10px;border:1px solid #49684b;border-radius:10px;background:#06140a;color:white}
+.zr-dialog-actions {display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.zr-dialog-actions button {border:1px solid #49684b;border-radius:18px;background:#102a16;padding:8px 14px}
+.zr-ride-picker button:focus-visible,.zr-ride-vehicle-stage:focus-visible,.zr-ride-dialog button:focus-visible {outline:2px solid #e2ff32;outline-offset:2px}
+html.zr-reference-preview body:has(#app.zr-ride-picker-mode) {background:#020403}
+@media(min-width:650px) {
+  html.zr-reference-preview #app.zr-ride-picker-mode {
+    width:min(650px,calc((100dvh - 12px) * .67));max-width:none;height:calc(100dvh - 12px);
+    min-height:0;margin:6px auto;padding:clamp(12px,2dvh,22px) 2.5%;
+    border:5px ridge #afb2ad;border-radius:clamp(30px,5dvh,55px);overflow:auto;
+    box-shadow:0 0 0 2px #303632,inset 0 0 0 2px #1b281e
+  }
+  html.zr-reference-preview .zr-ride-picker {min-height:100%}
+}
+/* Keep the vehicle artwork across the full width of the ride screen. */
+.zr-ride-vehicle-stage {width:100%;flex:0 0 auto}
+.zr-art-crop {
+  clip-path:none;
+  mask-image:radial-gradient(ellipse 10% 24% at 7% 52%,transparent 68%,#000 100%),
+             radial-gradient(ellipse 10% 24% at 93% 52%,transparent 68%,#000 100%);
+  mask-composite:intersect;
+}
+.zr-ride-picker {gap:clamp(5px,1.1cqw,8px)}
+.zr-ride-locations {padding:1.5% 2.5%}
+.zr-ride-locations button {padding:1% 0;line-height:1.2}
+.zr-ride-extras button {padding:2%}
+.zr-ride-fare {padding:1.8% 1%}
+.zr-ride-scenery {position:relative;flex:1 0 75px;max-height:230px}
+.zr-ride-scenery img {position:absolute;inset:0;height:100%;min-height:0}
+@media(min-width:650px) {
+  html.zr-reference-preview #app.zr-ride-picker-mode {overflow:auto}
+  html.zr-reference-preview .zr-ride-picker {height:100%;min-height:0}
+  html.zr-reference-preview .zr-ride-picker > * {flex-shrink:0}
+  html.zr-reference-preview .zr-ride-scenery {flex:1 1 75px}
+}
+/* Drop-off and scheduling share the same row on both ride screens. */
+.zr-ride-locations .zr-drop-row {
+  display:flex;align-items:center;gap:2%;border-top:1px solid var(--ride-line)
+}
+.zr-ride-locations .zr-drop-map {flex:1;min-width:0}
+.zr-ride-locations .zr-drop-map>span:nth-child(2) {min-width:0}
+.zr-ride-locations .zr-destination {font-size:clamp(14px,3.9cqw,25px);line-height:1.15}
+.zr-ride-locations .zr-later-button {
+  width:auto;flex:none;gap:.4em;padding:.42em .75em;line-height:1;
+  border:1px solid #49694b;border-radius:999px;background:#102b17;
+  font-weight:750;font-style:italic;font-size:clamp(13px,3.5cqw,22px)
+}
+.zr-later-button svg {width:1.2em;height:1.2em}
+.zr-ride-locations .zr-later-button[aria-pressed=true] {border-color:var(--ride-lime);color:var(--ride-lime)}
+.zr-ride-extras {grid-template-columns:1fr}
+.zr-ride-extras button {padding:2% 3%}
