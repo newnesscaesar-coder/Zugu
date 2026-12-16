@@ -90,7 +90,11 @@
         '<button type="button" class="zr-later-button" data-schedule aria-label="Schedule for Later" aria-pressed="' + !!scheduledAt + '">' + icon('calendar') + '<span>Later</span></button></div></div>' +
         '<div class="zr-ride-vehicle-stage ' + (car ? 'is-car' : 'is-boda') + (car && category !== 'standard' ? ' has-category-art' : '') + '" tabindex="0" role="group" aria-label="' + (car ? 'Car' : 'Boda') + ' artwork. Swipe or use arrow keys to switch vehicle.">' +
         '<div class="zr-art-crop"><img draggable="false" src="' + artwork[0] + '" alt="' + artwork[1] + '"></div></div>' +
-        '<button type="button" class="zr-switch-ride" data-switch>' + icon('hand') + '<span>Use ' + (car ? 'boda' : 'car') + ' instead</span><b aria-hidden="true">››</b></button>' +
+        '<button type="button" class="zr-switch-ride ' + (car ? 'to-boda' : 'to-car') + '" data-switch>' +
+          '<svg class="zr-swipe-hand" viewBox="0 0 44 40" aria-hidden="true" focusable="false">' +
+          '<g class="zr-swipe-direction"' + (car ? ' transform="translate(44 0) scale(-1 1)"' : '') + '><path d="M6 10 Q22 -1 37 9 M30 3l7 6-8 3"/></g>' +
+          '<path d="M18 25 13 13a2.4 2.4 0 0 1 4.5-1.7l5 11-1-4a2.2 2.2 0 0 1 4.2-1l1 3a2.2 2.2 0 0 1 4.1-.5l1 3a2.2 2.2 0 0 1 4.1 0l1.5 5c1 4-1 7-2 9l-10 2c-3-2-5-4-7-6l-6-7a2.4 2.4 0 0 1 3.5-3l3 3"/></svg>' +
+          '<span>Slide to book a ' + (car ? 'Boda' : 'car') + '</span><b aria-hidden="true">' + (car ? '‹‹' : '››') + '</b></button>' +
         (car ? '<div class="zr-ride-classes"><h2>Car options</h2><div class="zr-ride-class-grid">' +
           classes.map(([id,label,desc,ic]) => '<button type="button" data-class="' + id + '" aria-pressed="' + (category === id) + '"><span class="zr-class-check">' + (category === id ? icon('check') : '') + '</span>' + icon(ic) + '<strong>' + label + '</strong><small>' + desc + '</small></button>').join('') +
           '</div></div>' :
@@ -106,7 +110,24 @@
       on('[data-back]', () => { app.classList.remove('zr-ride-picker-mode'); callbacks.back(); });
       on('[data-support]', () => { app.classList.remove('zr-ride-picker-mode'); window.showZuguPage('Support'); });
       on('[data-map], [data-book]', book);
-      on('[data-switch]', switchMode);
+      const switchHint = app.querySelector('[data-switch]');
+      let hintStart = null, hintMoved = false;
+      switchHint.addEventListener('pointerdown', e => {
+        hintStart = {x:e.clientX, y:e.clientY};
+        hintMoved = false;
+        switchHint.setPointerCapture(e.pointerId);
+      });
+      switchHint.addEventListener('pointerup', e => {
+        if (!hintStart) return;
+        const dx = e.clientX - hintStart.x, dy = e.clientY - hintStart.y;
+        hintStart = null;
+        if (Math.abs(dx) > 35 && Math.abs(dx) > Math.abs(dy)) {
+          hintMoved = true;
+          switchMode();
+        }
+      });
+      switchHint.addEventListener('pointercancel', () => { hintStart = null; });
+      switchHint.addEventListener('click', () => { if (!hintMoved) switchMode(); hintMoved = false; });
       on('[data-class]', e => {
         category = e.currentTarget.dataset.class;
         render();
