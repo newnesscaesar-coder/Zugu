@@ -36,6 +36,9 @@ jobs:
           cp app-config.js www/app-config.js
           cp app-update.js www/app-update.js
           cp app-extras.js www/app-extras.js
+          cp hire-catalog.js www/hire-catalog.js
+          mkdir -p www/assets/hire
+          cp -R assets/hire/. www/assets/hire/
           cp app-extras.css www/app-extras.css
           cp home-dark-reference.css www/home-dark-reference.css
           cp dark-theme.css www/dark-theme.css

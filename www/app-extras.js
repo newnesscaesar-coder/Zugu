@@ -38,6 +38,7 @@
   function hasAcceptedTerms() {
     return localStorage.getItem('zrCustomerTermsVersion') === customerTermsVersion;
   }
+  window.zuguMainNavigation = linksBar;
   function linksBar(active) {
     var tabs = [
       {label:'Home',page:'Home',action:"showZuguPage('Home')",icon:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1Z"/>'},
@@ -54,7 +55,7 @@
       }).join('') + '</nav>';
   }
   function pageHeader(title, back) {
-    return '<div class="zr-page-header"><button class="back" type="button" aria-label="Back" onclick="' + (back || "showZuguPage('Home')") + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18 9 12l6-6M10 12h10"/></svg></button><strong>' + title + '</strong><button class="zr-menu-button" aria-label="Open menu" onclick="showZuguPage(' + "'More'" + ')">☰</button></div>';
+    return '<div class="zr-page-header"><button class="back" type="button" aria-label="Back" onclick="' + (back || "showZuguPage('Home')") + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18 9 12l6-6"/></svg></button><strong>' + title + '</strong><button class="zr-menu-button" aria-label="Open menu" onclick="showZuguPage(' + "'More'" + ')">☰</button></div>';
   }
   function renderConsent() {
     app.innerHTML = '<div class="zr-consent-backdrop"><img class="zr-consent-photo" src="assets/onboarding-delivery.webp" alt="" aria-hidden="true"><section class="zr-consent-card" role="dialog" aria-modal="true" aria-labelledby="zrConsentTitle">' +
@@ -135,22 +136,26 @@
       linksBar('Home');
   }
   function rentOptions() {
-    var rates = window.ZR_RENT_RATES || {};
-    var cards = Object.keys(rates).map(function (key) {
-      var rate = rates[key];
-      return '<button type="button" class="zr-delivery-option" onclick="startRentBooking(&quot;' + key + '&quot;)">' +
-        '<img src="' + esc(rate.image) + '" alt="' + esc(rate.label) + '" loading="lazy">' +
-        '<span class="zr-delivery-option-copy"><b>' + esc(rate.label) + '</b><small>' + esc(rate.usage) + '</small></span>' +
-        '<span class="zr-delivery-arrow" aria-hidden="true">›</span></button>';
-    }).join('');
     app.classList.remove('zr-home-mode');
-    app.innerHTML = pageHeader('Hire a vehicle') +
-      '<div class="eyebrow">Vehicle hire</div><h1 class="title">What would you like to hire?</h1>' +
-      '<p class="sub">Choose a vehicle and hire type, then request it immediately or save a later hire to Bookings. Hire periods run from 1 to 30 days.</p>' +
-      '<div class="zr-delivery-options zr-rent-options">' + cards + '</div>' +
-      '<section class="zr-rent-notice"><b>Before you pay</b><p>We’ll confirm availability, mileage, fuel, refundable deposit, and late-return and cancellation terms with the provider.</p></section>' +
-      linksBar('Home');
+    if (window.renderZuguHireCatalog) window.renderZuguHireCatalog();
+    else app.innerHTML = pageHeader('Hire a vehicle') + '<p class="sub">Car hire catalog is loading.</p>' + linksBar('Home');
   }
+  window.onZuguHireSelect = function (car) {
+    var rates = window.ZR_RENT_RATES || {};
+    var chosen = rates[car.rate] || rates.economy;
+    if (!chosen) return;
+    var customKey = 'catalog-' + car.id;
+    if (!rates[customKey]) rates[customKey] = {
+      label: car.brand + ' ' + car.model,
+      usage: car.type + ' · ' + car.seats + ' seats',
+      self: Object.assign({}, chosen.self, {day: car.price}),
+      driver: Object.assign({}, chosen.driver, {day: Math.max(chosen.driver.day, car.price)}),
+      image: car.id === 'mpv' || car.id === 'pickup' || car.id === 'van' ? 'assets/rent-' + car.id + '.webp' : 'assets/hire/' + car.id + '.webp'
+    };
+    window.startRentBooking(customKey);
+  };
+  window.onZuguHireBack = function () { showZuguPage('Home'); };
+  window.onZuguHireMenu = function () { showZuguPage('More'); };
   function rideChoicePage(mode) {
     stopHomeHeroCarousel();
     app.classList.remove('zr-home-mode','zr-more-page','zr-booking-mode');
@@ -286,10 +291,110 @@
     var count = getUnreadNotificationCount();
     return '<button class="zr-bell-button" aria-label="Notifications' + (count ? ', ' + count + ' unread' : '') + '" onclick="showZuguPage(\'Notifications\')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>' + (count ? '<span class="zr-notification-count">' + Math.min(count,99) + '</span>' : '') + '</button>';
   }
+  var phoneLookupUid = null;
+  function showAccountPhonePanel(editing, message) {
+    app.classList.remove('zr-home-mode','zr-booking-mode','zr-ride-picker-mode','zr-more-page','zr-onboarding-mode');
+    app.classList.add('zr-account-phone-mode');
+    var current = editing && user && window.zuguAccountPhoneUid === user.uid ? window.zuguAccountPhone : '';
+    app.innerHTML = '<section class="zr-account-phone-panel" aria-labelledby="zrPhoneTitle">' +
+      '<div class="zr-account-phone-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm4 15h2"/></svg></div>' +
+      '<div class="eyebrow">' + (editing ? 'Account settings' : 'Account setup') + '</div>' +
+      '<h1 class="title" id="zrPhoneTitle">' + (editing ? 'Contact number' : 'Add your phone number') + '</h1>' +
+      '<p class="sub">Your driver or rider will use this number to contact you about your bookings.</p>' +
+      '<form id="zrAccountPhoneForm"><label for="zrAccountPhoneInput">Phone number</label>' +
+      '<input id="zrAccountPhoneInput" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="0772 123 456" required>' +
+      '<p id="zrAccountPhoneMessage" role="alert" class="zr-account-phone-message"></p>' +
+      '<button class="btn primary" type="submit">' + (editing ? 'Save number' : 'Save and continue') + '</button></form>' +
+      '<div class="zr-account-phone-actions">' + (editing
+        ? '<button type="button" class="link" id="zrPhoneCancel">Cancel</button>'
+        : '<button type="button" class="link" id="zrPhoneSignOut">Sign out</button><button type="button" class="link" id="zrPhoneRetry">Reload saved number</button>') +
+      '</div></section>';
+    var input = document.getElementById('zrAccountPhoneInput');
+    input.value = current || '';
+    if (message) document.getElementById('zrAccountPhoneMessage').textContent = message;
+    document.getElementById('zrAccountPhoneForm').onsubmit = function (event) {
+      event.preventDefault();
+      saveAccountPhone(input.value, editing);
+    };
+    var cancel = document.getElementById('zrPhoneCancel');
+    if (cancel) cancel.onclick = function () { app.classList.remove('zr-account-phone-mode'); window.showZuguPage('Profile'); };
+    var signOutButton = document.getElementById('zrPhoneSignOut');
+    if (signOutButton) signOutButton.onclick = function () { signOut(); };
+    var retry = document.getElementById('zrPhoneRetry');
+    if (retry) retry.onclick = function () { ensureAccountPhone(); };
+  }
+  function rememberAccountPhone(uid, phone) {
+    window.zuguAccountPhoneUid = uid;
+    window.zuguAccountPhone = phone;
+  }
+  async function ensureAccountPhone() {
+    if (!user) return;
+    var uid = user.uid;
+    if (phoneLookupUid === uid) return;
+    phoneLookupUid = uid;
+    app.classList.remove('zr-home-mode','zr-booking-mode','zr-ride-picker-mode','zr-more-page');
+    app.classList.add('zr-account-phone-mode');
+    app.innerHTML = '<section class="zr-account-phone-panel" role="status">Loading account details…</section>';
+    try {
+      if (!db) throw new Error('Account service unavailable');
+      var snapshot = await db.collection('customerProfiles').doc(uid).get();
+      if (!user || user.uid !== uid) return;
+      var phone = normalizeBookingPhone(snapshot.exists ? (snapshot.data().phone || '') : '');
+      if (phone) {
+        rememberAccountPhone(uid, phone);
+        app.classList.remove('zr-account-phone-mode');
+        homePage();
+      } else {
+        showAccountPhonePanel(false);
+      }
+    } catch (_) {
+      if (user && user.uid === uid) showAccountPhonePanel(false, 'Could not load your saved number. Check your connection and try again.');
+    } finally {
+      if (phoneLookupUid === uid) phoneLookupUid = null;
+    }
+  }
+  async function saveAccountPhone(value, editing) {
+    var uid = user && user.uid;
+    var message = document.getElementById('zrAccountPhoneMessage');
+    var form = document.getElementById('zrAccountPhoneForm');
+    var button = form && form.querySelector('button[type=submit]');
+    var phone = normalizeBookingPhone(String(value || '').trim());
+    if (!phone || !(/^[+][1-9][0-9]{7,14}$/).test(phone)) {
+      if (message) message.textContent = 'Enter a valid phone number, including the country code if outside Uganda.';
+      return;
+    }
+    if (!uid || !db || !button) return;
+    button.disabled = true;
+    if (message) message.textContent = 'Saving…';
+    try {
+      await db.collection('customerProfiles').doc(uid).set({
+        phone: phone,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      if (!user || user.uid !== uid) return;
+      rememberAccountPhone(uid, phone);
+      app.classList.remove('zr-account-phone-mode');
+      if (editing) window.showZuguPage('Profile'); else homePage();
+    } catch (error) {
+      if (message) message.textContent = error && error.code === 'permission-denied'
+        ? 'Contact storage is not configured yet. Please contact support.'
+        : 'Could not save your number. Check your connection and try again.';
+      button.disabled = false;
+    }
+  }
+  window.editZuguContactPhone = function () {
+    if (!user) return;
+    showAccountPhonePanel(true);
+  };
   function homePage() {
     app.classList.remove('zr-ride-picker-mode');
     window.ZuguRideTripOptions = null;
     if (!hasAcceptedTerms()) { renderConsent(); return; }
+    if (user && (window.zuguAccountPhoneUid !== user.uid || !window.zuguAccountPhone)) {
+      ensureAccountPhone();
+      return;
+    }
+    app.classList.remove('zr-account-phone-mode');
     stopHomeHeroCarousel();
     createUpcomingHireNotifications();
     app.classList.remove('zr-booking-mode','zr-onboarding-mode','zr-more-page');
@@ -731,12 +836,13 @@
       return;
     }
     if (name === 'Profile') {
-      app.innerHTML = pageHeader('Profile') + '<section class="card"><h1 class="title">' + esc(user && (user.displayName || user.email) || 'Guest') + '</h1><button class="zr-policy-button" onclick="showZuguPage(' + "'Support'" + ')">Support</button><button class="zr-policy-button" onclick="signOut()">Sign out</button></section>' + linksBar('Profile');
+      app.innerHTML = pageHeader('Profile') + '<section class="card"><h1 class="title">' + esc(user && (user.displayName || user.email) || 'Guest') + '</h1><p class="sub">Contact number: ' + esc(user && window.zuguAccountPhoneUid === user.uid ? window.zuguAccountPhone : 'Not added') + '</p><button class="zr-policy-button" onclick="editZuguContactPhone()">Edit contact number</button><button class="zr-policy-button" onclick="showZuguPage(' + "'Support'" + ')">Support</button><button class="zr-policy-button" onclick="signOut()">Sign out</button></section>' + linksBar('Profile');
       return;
     }
     app.innerHTML = pageHeader(name) + '<section class="card"><h1 class="title">' + name + '</h1><p class="sub">Your ' + name.toLowerCase() + ' activity will appear here when this feature is connected.</p><button class="btn primary" onclick="showZuguPage(' + "'Support'" + ')">Contact support →</button></section>' + linksBar(name);
   };
   window.openZuguService = function (service) {
+    if (user && (window.zuguAccountPhoneUid !== user.uid || !window.zuguAccountPhone)) { ensureAccountPhone(); return; }
     if (service === 'Ride') { selected = 'boda'; serviceScreen('Ride'); } else serviceScreen(service);
   };
   window.filterZuguServices = function (query) {
@@ -785,6 +891,7 @@
     if (!onboardingComplete()) return renderOnboarding();
     if (!hasAcceptedTerms()) return renderConsent();
     if (appLocked) return screenLock();
+    if (user && (window.zuguAccountPhoneUid !== user.uid || !window.zuguAccountPhone)) { ensureAccountPhone(); return; }
     stopHomeHeroCarousel();
     app.classList.remove('zr-home-mode','zr-onboarding-mode');
     return originalStartBooking(mode);
