@@ -211,3 +211,20 @@ html:root #app.zr-home-mode .zr-home-brand .zr-wordmark {
 .zr-ride-vehicle-stage.has-category-art .zr-art-crop img {
   inset:0;width:100%;height:100%;object-fit:cover;
 }
+
+/* Animated swipe hint for switching between Boda and car. */
+.zr-switch-ride {min-height:44px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.zr-switch-ride .zr-swipe-hand {
+  width:clamp(36px,10cqw,54px);height:auto;stroke-width:1.8;
+  pointer-events:none;animation:zr-swipe-gesture 1.7s ease-in-out infinite;
+}
+.zr-switch-ride.to-car {--swipe-x:7px}
+.zr-switch-ride.to-boda {--swipe-x:-7px}
+.zr-switch-ride b {font-size:1.5em;line-height:1}
+@keyframes zr-swipe-gesture {
+  0%,100% {transform:translateX(0)}
+  40%,55% {transform:translateX(var(--swipe-x))}
+}
+@media (prefers-reduced-motion:reduce) {
+  .zr-switch-ride .zr-swipe-hand {animation:none}
+}
