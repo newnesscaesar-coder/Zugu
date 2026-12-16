@@ -55,7 +55,7 @@
       }).join('') + '</nav>';
   }
   function pageHeader(title, back) {
-    return '<div class="zr-page-header"><button class="back" type="button" aria-label="Back" onclick="' + (back || "showZuguPage('Home')") + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18 9 12l6-6"/></svg></button><strong>' + title + '</strong><button class="zr-menu-button" aria-label="Open menu" onclick="showZuguPage(' + "'More'" + ')">☰</button></div>';
+    return '<div class="zr-page-header"><button class="back" type="button" aria-label="Back" onclick="' + (back || "showZuguPage('Home')") + '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18 9 12l6-6M10 12h10"/></svg></button><strong>' + title + '</strong><button class="zr-menu-button" aria-label="Open menu" onclick="showZuguPage(' + "'More'" + ')">☰</button></div>';
   }
   function renderConsent() {
     app.innerHTML = '<div class="zr-consent-backdrop"><img class="zr-consent-photo" src="assets/onboarding-delivery.webp" alt="" aria-hidden="true"><section class="zr-consent-card" role="dialog" aria-modal="true" aria-labelledby="zrConsentTitle">' +
@@ -136,26 +136,22 @@
       linksBar('Home');
   }
   function rentOptions() {
-    app.classList.remove('zr-home-mode');
-    if (window.renderZuguHireCatalog) window.renderZuguHireCatalog();
-    else app.innerHTML = pageHeader('Hire a vehicle') + '<p class="sub">Car hire catalog is loading.</p>' + linksBar('Home');
-  }
-  window.onZuguHireSelect = function (car) {
     var rates = window.ZR_RENT_RATES || {};
-    var chosen = rates[car.rate] || rates.economy;
-    if (!chosen) return;
-    var customKey = 'catalog-' + car.id;
-    if (!rates[customKey]) rates[customKey] = {
-      label: car.brand + ' ' + car.model,
-      usage: car.type + ' · ' + car.seats + ' seats',
-      self: Object.assign({}, chosen.self, {day: car.price}),
-      driver: Object.assign({}, chosen.driver, {day: Math.max(chosen.driver.day, car.price)}),
-      image: car.id === 'mpv' || car.id === 'pickup' || car.id === 'van' ? 'assets/rent-' + car.id + '.webp' : 'assets/hire/' + car.id + '.webp'
-    };
-    window.startRentBooking(customKey);
-  };
-  window.onZuguHireBack = function () { showZuguPage('Home'); };
-  window.onZuguHireMenu = function () { showZuguPage('More'); };
+    var cards = Object.keys(rates).map(function (key) {
+      var rate = rates[key];
+      return '<button type="button" class="zr-delivery-option" onclick="startRentBooking(&quot;' + key + '&quot;)">' +
+        '<img src="' + esc(rate.image) + '" alt="' + esc(rate.label) + '" loading="lazy">' +
+        '<span class="zr-delivery-option-copy"><b>' + esc(rate.label) + '</b><small>' + esc(rate.usage) + '</small></span>' +
+        '<span class="zr-delivery-arrow" aria-hidden="true">›</span></button>';
+    }).join('');
+    app.classList.remove('zr-home-mode');
+    app.innerHTML = pageHeader('Hire a vehicle') +
+      '<div class="eyebrow">Vehicle hire</div><h1 class="title">What would you like to hire?</h1>' +
+      '<p class="sub">Choose a vehicle and hire type, then request it immediately or save a later hire to Bookings. Hire periods run from 1 to 30 days.</p>' +
+      '<div class="zr-delivery-options zr-rent-options">' + cards + '</div>' +
+      '<section class="zr-rent-notice"><b>Before you pay</b><p>We’ll confirm availability, mileage, fuel, refundable deposit, and late-return and cancellation terms with the provider.</p></section>' +
+      linksBar('Home');
+  }
   function rideChoicePage(mode) {
     stopHomeHeroCarousel();
     app.classList.remove('zr-home-mode','zr-more-page','zr-booking-mode');
