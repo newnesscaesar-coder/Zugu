@@ -1,0 +1,82 @@
+/* Car hire catalogue */
+html:root #app:has(.zr-hire-catalogue) {
+  width:100%;max-width:560px;min-height:100dvh;margin:0 auto;
+  padding:calc(12px + env(safe-area-inset-top)) 0 calc(88px + env(safe-area-inset-bottom)) !important;
+  background:#041409;color:#f5f9f2;--ink:#f5f9f2;--muted:#d8e3d6;--green:#d1f500;
+}
+.zr-hire-catalogue {
+  --lime:#d1f500;--border:#426d39;--panel:#0b2612;
+  padding:0 clamp(14px,4.8vw,26px);color:#f5f9f2;
+}
+.zr-hire-catalogue button {font:inherit;color:inherit;cursor:pointer}
+.zr-hire-catalogue button:focus-visible,.zr-hire-search:focus-within {outline:2px solid var(--lime);outline-offset:2px}
+.zr-hire-catalogue svg,.zr-hire-dialog svg {display:block;width:22px;height:22px;flex:none}
+.zr-hire-header {display:grid;grid-template-columns:44px 1fr 44px;align-items:center;height:48px;margin-bottom:8px}
+.zr-hire-header button {display:grid;place-items:center;width:44px;height:44px;border:0;background:none}
+.zr-hire-header button:last-child {justify-self:end}
+.zr-hire-header svg {width:27px;height:27px}
+.zr-hire-wordmark {text-align:center;font-size:clamp(26px,7vw,38px);font-weight:850;font-style:italic;letter-spacing:-1.5px;line-height:1}
+.zr-hire-wordmark span,.zr-hire-hero em {color:var(--lime)}
+.zr-hire-hero {position:relative;isolation:isolate;padding:4px 0 12px;overflow:hidden}
+.zr-hire-hero::before {
+  content:"";position:absolute;z-index:-1;right:0;top:0;width:47%;height:100%;
+  background:linear-gradient(90deg,#041409 0%,transparent 45%),url('assets/hire-reference/hero.webp') center right / cover no-repeat;
+  opacity:.85;
+}
+.zr-hire-kicker {display:flex;align-items:center;gap:10px;color:var(--lime);font-weight:750;letter-spacing:.2em;font-size:clamp(12px,3.2vw,17px)}
+.zr-hire-kicker span {display:grid;place-items:center;border:1px solid var(--lime);border-radius:11px;width:39px;height:29px}
+.zr-hire-kicker svg {width:23px;height:23px}
+.zr-hire-hero h1 {margin:5px 0 7px;font-size:clamp(24px,5.9vw,36px);line-height:1.13;font-weight:850;font-style:italic;letter-spacing:-.035em;color:#fff}
+.zr-hire-hero em {font-style:inherit}
+.zr-hire-hero p {max-width:76%;margin:0;font-size:clamp(13px,3.1vw,17px);line-height:1.4;color:#f0f5ec}
+.zr-hire-search {display:flex;align-items:center;gap:10px;background:#0b2512;border:1px solid var(--border);border-radius:28px;padding:10px 14px;margin:2px 0 13px;min-height:44px}
+.zr-hire-search input {width:100%;min-width:0;background:transparent!important;color:#fff!important;border:0!important;outline:0!important;font:inherit;font-size:clamp(12px,3vw,16px);padding:0!important;margin:0!important}
+.zr-hire-search input::placeholder {color:#e2ebdf;opacity:1}
+.zr-hire-filters {display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0 8px}
+.zr-hire-filters::-webkit-scrollbar {display:none}
+.zr-hire-filters button {display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;flex:1 0 auto;border:1px solid var(--border);border-radius:24px;background:transparent;padding:8px 10px;font-size:clamp(11px,2.7vw,15px)}
+.zr-hire-filters svg {width:16px;height:16px}
+.zr-hire-filters button[aria-pressed=true] {background:var(--lime);border-color:var(--lime);color:#10200b;font-weight:750;box-shadow:0 0 13px #c8f40045}
+.zr-hire-catalogue h2 {font-size:clamp(20px,4.6vw,26px);line-height:1.2;margin:15px 0 9px;color:#fff;font-weight:800;letter-spacing:-.025em}
+.zr-hire-section-title {display:flex;align-items:center;justify-content:space-between;scroll-margin-top:10px}
+.zr-hire-section-title button {border:0;background:none;color:var(--lime);font-weight:700;font-size:14px}
+.zr-hire-cars {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.zr-hire-car {position:relative;overflow:hidden;border:1px solid var(--border);border-radius:13px;background:linear-gradient(#102e17,#08200e)}
+.zr-hire-car-open {display:block;width:100%;padding:0;text-align:left;border:0;background:none}
+.zr-hire-car-open img {display:block;width:100%;aspect-ratio:1.7;object-fit:cover}
+.zr-hire-car-copy {display:flex;flex-direction:column;gap:3px;padding:7px 7px 9px;line-height:1.25}
+.zr-hire-car-copy b {font-size:clamp(12px,3.2vw,17px);font-weight:800}
+.zr-hire-car-copy small {font-size:clamp(10px,2.65vw,14px);color:#e5eee1}
+.zr-hire-price {font-size:clamp(10px,2.6vw,14px);font-weight:650}
+.zr-hire-price strong {color:var(--lime);font-weight:850}
+.zr-hire-heart {position:absolute;right:3px;top:3px;display:grid;place-items:center;width:30px;height:30px;background:#071a10a8;border:0;border-radius:50%}
+.zr-hire-heart svg {width:21px;height:21px}
+.zr-hire-heart[aria-pressed=true] {color:var(--lime)}
+.zr-hire-heart[aria-pressed=true] svg {fill:var(--lime)}
+.zr-hire-brands,.zr-hire-types {display:grid;gap:7px}
+.zr-hire-brands {grid-template-columns:repeat(6,minmax(0,1fr))}
+.zr-hire-types {grid-template-columns:repeat(4,minmax(0,1fr))}
+.zr-hire-brands button,.zr-hire-types button {min-width:0;border:1px solid var(--border);border-radius:12px;background:linear-gradient(145deg,#102c14,#071d0c)}
+.zr-hire-brands button {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:7px 2px;font-size:clamp(9px,2.6vw,14px)}
+.zr-hire-brands img {width:70%;height:clamp(22px,6vw,36px);object-fit:contain;mix-blend-mode:lighten}
+.zr-hire-brands svg {height:clamp(22px,6vw,36px)}
+.zr-hire-brands button[aria-pressed=true] {border-color:var(--lime);color:var(--lime)}
+.zr-hire-types button {display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:4px;padding:5px 6px 9px;border-color:#759336}
+.zr-hire-types img {width:100%;aspect-ratio:1.65;object-fit:cover;mix-blend-mode:lighten}
+.zr-hire-types b {font-size:clamp(12px,3.1vw,17px)}
+.zr-hire-types small {font-size:clamp(9px,2.4vw,13px);line-height:1.25;color:#e4eedf}
+.zr-hire-empty {grid-column:1/-1;padding:14px;border:1px solid var(--border);border-radius:12px}
+.zr-hire-empty button,.zr-hire-dialog button {display:block;margin-top:8px;padding:8px 12px;border:1px solid #537a40;border-radius:9px;background:#16351b;color:#f5f9f2}
+.zr-hire-dialog {border:1px solid #537a40;border-radius:16px;background:#081d0e;color:#fff;min-width:230px}
+.zr-hire-dialog::backdrop {background:#0009}
+@media(min-width:460px) {
+  .zr-hire-cars {gap:11px}
+  .zr-hire-brands,.zr-hire-types {gap:10px}
+  .zr-hire-hero {padding-bottom:16px}
+}
+@media(max-width:360px) {
+  .zr-hire-filters button {padding:7px 8px}
+  .zr-hire-filters svg {display:none}
+  .zr-hire-cars {gap:5px}
+  .zr-hire-car-copy {padding:5px}
+}

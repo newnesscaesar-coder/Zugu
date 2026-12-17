@@ -136,21 +136,7 @@
       linksBar('Home');
   }
   function rentOptions() {
-    var rates = window.ZR_RENT_RATES || {};
-    var cards = Object.keys(rates).map(function (key) {
-      var rate = rates[key];
-      return '<button type="button" class="zr-delivery-option" onclick="startRentBooking(&quot;' + key + '&quot;)">' +
-        '<img src="' + esc(rate.image) + '" alt="' + esc(rate.label) + '" loading="lazy">' +
-        '<span class="zr-delivery-option-copy"><b>' + esc(rate.label) + '</b><small>' + esc(rate.usage) + '</small></span>' +
-        '<span class="zr-delivery-arrow" aria-hidden="true">›</span></button>';
-    }).join('');
-    app.classList.remove('zr-home-mode');
-    app.innerHTML = pageHeader('Hire a vehicle') +
-      '<div class="eyebrow">Vehicle hire</div><h1 class="title">What would you like to hire?</h1>' +
-      '<p class="sub">Choose a vehicle and hire type, then request it immediately or save a later hire to Bookings. Hire periods run from 1 to 30 days.</p>' +
-      '<div class="zr-delivery-options zr-rent-options">' + cards + '</div>' +
-      '<section class="zr-rent-notice"><b>Before you pay</b><p>We’ll confirm availability, mileage, fuel, refundable deposit, and late-return and cancellation terms with the provider.</p></section>' +
-      linksBar('Home');
+    return window.renderZuguHireCatalogue();
   }
   function rideChoicePage(mode) {
     stopHomeHeroCarousel();
