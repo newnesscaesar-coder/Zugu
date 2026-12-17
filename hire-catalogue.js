@@ -28,7 +28,27 @@
     {key:'mazda-cx5',name:'Mazda CX-5',brand:'Mazda',type:'SUVs',seats:5,rate:'standard'},
     {key:'mitsubishi-pajero',name:'Mitsubishi Pajero',brand:'Mitsubishi',type:'SUVs',seats:7,rate:'premium'},
     {key:'isuzu-dmax',name:'Isuzu D-Max',brand:'Isuzu',type:'Pickups',seats:5,rate:'pickup'},
-    {key:'toyota-hiace',name:'Toyota Hiace',brand:'Toyota',type:'Minivans',seats:14,rate:'mpv'}
+    {key:'toyota-hiace',name:'Toyota Hiace',brand:'Toyota',type:'Minivans',seats:14,rate:'mpv'},
+    {"key":"toyota-land-cruiser-v8","name":"Toyota Land Cruiser V8","brand":"Toyota","type":"SUVs","seats":7,"rate":"standard"},
+    {"key":"toyota-hilux","name":"Toyota Hilux","brand":"Toyota","type":"Pickups","seats":5,"rate":"pickup"},
+    {"key":"toyota-premio","name":"Toyota Premio","brand":"Toyota","type":"Sedans","seats":5,"rate":"standard"},
+    {"key":"toyota-noah","name":"Toyota Noah","brand":"Toyota","type":"Minivans","seats":8,"rate":"mpv"},
+    {"key":"toyota-wish","name":"Toyota Wish","brand":"Toyota","type":"Minivans","seats":7,"rate":"mpv"},
+    {"key":"toyota-harrier","name":"Toyota Harrier","brand":"Toyota","type":"SUVs","seats":5,"rate":"standard"},
+    {"key":"toyota-fortuner","name":"Toyota Fortuner","brand":"Toyota","type":"SUVs","seats":7,"rate":"standard"},
+    {"key":"toyota-vitz","name":"Toyota Vitz","brand":"Toyota","type":"Hatchbacks","seats":5,"rate":"economy"},
+    {"key":"nissan-note","name":"Nissan Note","brand":"Nissan","type":"Hatchbacks","seats":5,"rate":"economy"},
+    {"key":"nissan-serena","name":"Nissan Serena","brand":"Nissan","type":"Minivans","seats":8,"rate":"mpv"},
+    {"key":"nissan-navara","name":"Nissan Navara","brand":"Nissan","type":"Pickups","seats":5,"rate":"pickup"},
+    {"key":"nissan-juke","name":"Nissan Juke","brand":"Nissan","type":"SUVs","seats":5,"rate":"standard"},
+    {"key":"honda-cr-v","name":"Honda CR-V","brand":"Honda","type":"SUVs","seats":5,"rate":"standard"},
+    {"key":"honda-civic","name":"Honda Civic","brand":"Honda","type":"Sedans","seats":5,"rate":"standard"},
+    {"key":"honda-stepwgn","name":"Honda Stepwgn","brand":"Honda","type":"Minivans","seats":8,"rate":"mpv"},
+    {"key":"suzuki-vitara","name":"Suzuki Vitara","brand":"Suzuki","type":"SUVs","seats":5,"rate":"standard"},
+    {"key":"mazda-demio","name":"Mazda Demio","brand":"Mazda","type":"Hatchbacks","seats":5,"rate":"economy"},
+    {"key":"mitsubishi-l200","name":"Mitsubishi L200","brand":"Mitsubishi","type":"Pickups","seats":5,"rate":"pickup"},
+    {"key":"isuzu-mu-x","name":"Isuzu MU-X","brand":"Isuzu","type":"SUVs","seats":7,"rate":"standard"},
+    {"key":"toyota-alphard","name":"Toyota Alphard","brand":"Toyota","type":"Minivans","seats":7,"rate":"mpv"}
   ];
   const image=m=>m.image||carsBase+m.key+'.webp';
   models.forEach(m=>{
