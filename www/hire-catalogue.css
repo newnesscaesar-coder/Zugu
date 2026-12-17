@@ -80,3 +80,18 @@ html:root #app:has(.zr-hire-catalogue) {
   .zr-hire-cars {gap:5px}
   .zr-hire-car-copy {padding:5px}
 }
+/* Match the circular back control used on Ride and Deliver. */
+.zr-hire-header {grid-template-columns:48px 1fr 48px}
+.zr-hire-header .zr-hire-back {
+  width:48px;height:48px;border:1px solid #a2f328;border-radius:50%;
+  background:linear-gradient(145deg,rgba(12,38,16,.96),rgba(5,20,9,.96));
+  color:#c9ff46;box-shadow:0 0 9px rgba(147,255,28,.85),0 0 22px rgba(118,255,24,.42),inset 0 0 13px rgba(133,255,29,.24)
+}
+.zr-hire-header .zr-hire-back svg {width:23px;height:23px}
+.zr-hire-back:active {transform:scale(.94)}
+.zr-hire-brands .zr-brand-logo {width:70%;height:clamp(22px,6vw,36px)}
+.zr-hire-expanded {scroll-margin-top:12px}
+.zr-hire-expanded[hidden] {display:none}
+.zr-hire-all-cars {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.zr-hire-all-cars .zr-hire-car-open img {aspect-ratio:1.7;object-fit:cover}
+.zr-hire-types {row-gap:9px}
