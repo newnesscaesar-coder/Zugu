@@ -692,3 +692,26 @@ html.zr-light-theme .zr-map-topbar .back,html.zr-light-theme .zr-map-topbar .zr-
 .zr-page-header .back:active,.zr-map-topbar .back:active{transform:scale(.94);box-shadow:0 0 13px rgba(147,255,28,1),0 0 28px rgba(118,255,24,.58),inset 0 0 16px rgba(133,255,29,.32)}
 .zr-page-header .back svg,.zr-map-topbar .back svg{display:block;width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 html.zr-light-theme .zr-page-header .back,html.zr-light-theme .zr-map-topbar .back{background:linear-gradient(145deg,rgba(12,38,16,.96),rgba(5,20,9,.96));color:#c9ff46;border-color:#a2f328}
+
+
+/* Device lock is a persistent sibling of #app, not a replaceable app page. */
+html.zr-device-locked body > :not(#zrDeviceLockScreen):not(#zrLaunchScreen):not(.zr-privacy-cover) {
+  display: none !important;
+}
+html.zr-device-locked body { overflow: hidden; }
+html.zr-device-locked #zrDeviceLockScreen {
+  position: fixed; inset: 0; z-index: 2147483646;
+  min-height: 0; padding: max(28px, env(safe-area-inset-top)) 24px max(28px, env(safe-area-inset-bottom));
+  background: #08130b; color: #f4f8f3;
+  display: grid; align-content: center; justify-items: center;
+  text-align: center; overflow: auto; overscroll-behavior: contain;
+}
+#zrDeviceLockScreen > * { width: min(100%, 380px); }
+#zrDeviceLockScreen .sub, #zrDeviceLockScreen .small { color: #b7c6b9; }
+#zrDeviceLockScreen .btn { margin-top: 12px; }
+#zrDeviceLockScreen .btn:disabled { opacity: .65; }
+html.zr-light-theme #zrDeviceLockScreen { background: #f5faf4; color: #18311f; }
+html.zr-light-theme #zrDeviceLockScreen .sub, html.zr-light-theme #zrDeviceLockScreen .small { color: #425e47; }
+html.zr-device-covered body > :not(.zr-privacy-cover) { display: none !important; }
+html.zr-device-covered .zr-privacy-cover { z-index: 2147483647; }
+html.zr-device-covered body { overflow: hidden; }

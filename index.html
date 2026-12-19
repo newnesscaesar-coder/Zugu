@@ -144,10 +144,11 @@ function updateRentQuote(){
   var start=rentStartMode==='now'||document.getElementById('rentStartAt')?.value,button=document.getElementById('requestBtn');if(button){button.disabled=!(start&&destination&&validCount);button.textContent=!validCount?'Enter 1 to 30 hire days':button.disabled?'Choose a collection point to continue':rentStartMode==='later'?'Save hire to Bookings':'Request hire now in WhatsApp'}
 }
 async function requestRent(){
+  if(window.isZuguRideLocked?.())return;
   var start=rentStartMode==='now'?new Date().toISOString():document.getElementById('rentStartAt')?.value,button=document.getElementById('requestBtn');if(!destination||!start){setStatus('Choose a collection point and, for later hire, a date and time.');return}
   if(rentStartMode==='later'&&new Date(start).getTime()<=Date.now()){setStatus('Choose a future date and time for a later hire.');document.getElementById('rentStartAt')?.focus();return}
   var enteredDays=Number(document.getElementById('rentCount')?.value);if(!Number.isInteger(enteredDays)||enteredDays<1||enteredDays>30){setStatus('Choose a hire duration from 1 to 30 days.');document.getElementById('rentCount')?.focus();return}
-  var phone=await bookingContactPhone();if(!phone)return;
+  var phone=await bookingContactPhone();if(!phone||window.isZuguRideLocked?.())return;
   var rate=RENT_RATES[rentVehicle],count=enteredDays,amount=rate[rentMode].day*count,record={id:'hire-'+Date.now(),vehicle:rate.label,vehicleKey:rentVehicle,hireType:rentMode,days:count,startAt:new Date(start).toISOString(),collectionPoint:destination.label||pickup?.label||'My current location',phone:phone,estimatedAmount:amount,status:'scheduled',createdAt:new Date().toISOString()};
   if(rentStartMode==='later'){if(typeof window.saveZuguHireBooking!=='function'){setStatus('Could not save this hire. Please try again.');return}window.saveZuguHireBooking(record);setStatus('Later hire saved. You can find it in Bookings and open the WhatsApp request when ready.');window.showZuguPage('Bookings');return}
   button.disabled=true;button.textContent='Opening WhatsApp…';
@@ -211,8 +212,9 @@ function updateTransportQuote(){
   var button=document.getElementById('requestBtn');if(button){button.disabled=false;button.textContent='Send transport request to WhatsApp'}
 }
 async function requestTransport(){
+  if(window.isZuguRideLocked?.())return;
   if(!pickup||!destination||!route||!route.quote){setStatus('Set your pickup and destination first.');return}
-  var phone=await bookingContactPhone();if(!phone)return;
+  var phone=await bookingContactPhone();if(!phone||window.isZuguRideLocked?.())return;
   var q=route.quote,button=document.getElementById('requestBtn');button.disabled=true;button.textContent='Opening WhatsApp…';
   var customer=user?(user.displayName||user.email||'ZuguRide customer'):'ZuguRide customer';
   var cargo=(document.getElementById('transportCargo')?.value||'Not specified').trim();
@@ -274,8 +276,9 @@ function updateDeliveryQuote(){
   if(button){button.disabled=helpers>0&&!confirmed;button.textContent=helpers>0&&!confirmed?'Confirm helper charge to continue':'Send delivery order to WhatsApp';}
 }
 async function requestDelivery(){
+  if(window.isZuguRideLocked?.())return;
   if(!pickup||!destination||!route||!route.quote){setStatus('Set your pickup and destination first.');return}
-  var phone=await bookingContactPhone();if(!phone)return;
+  var phone=await bookingContactPhone();if(!phone||window.isZuguRideLocked?.())return;
   var q=route.quote,b=document.getElementById('requestBtn');
   if(q.helpers>0&&!document.getElementById('deliveryHelperConfirm')?.checked){setStatus('Confirm the extra helper charge before sending the order.');return}
   b.disabled=true;b.textContent='Opening WhatsApp…';
@@ -339,8 +342,9 @@ function drawPickup(){if(!map||!pickup)return;map.setCenter(pickup.location);map
 async function calculateRoute(){if(bookingService==='deliver')return calculateDeliveryRoute();if(bookingService==='transport')return calculateTransportRoute();if(bookingService==='rent')return;if(!pickup||!destination||!RouteClass)return;setStatus('Calculating road route and fare…');try{const point=x=>typeof x.lat==='function'?{lat:x.lat(),lng:x.lng()}:x;const response=await RouteClass.computeRoutes({origin:point(pickup.location),destination:point(destination.location),travelMode:'DRIVING',fields:['distanceMeters','durationMillis','path','viewport']});const found=response.routes&&response.routes[0];if(!found)throw new Error('No route');route=found;routePolylines.forEach(line=>line.setMap(null));routePolylines=[new google.maps.Polyline({map,path:found.path,strokeColor:'#b7f522',strokeOpacity:.9,strokeWeight:6})];if(found.viewport)map.fitBounds(found.viewport);const km=found.distanceMeters/1000,minutes=Math.max(1,Math.ceil(found.durationMillis/60000)),rate=selected==='boda'?RATE.boda:RATE[carClass],baseAmount=Math.max(rate.minimum,Math.round(rate.base+km*rate.perKm+minutes*rate.perMin)),electricSurcharge=selected==='boda'&&window.zuguBodaConcept==='electric'?500:0,amount=baseAmount+electricSurcharge;route.quote={km,minutes,rate,amount};document.getElementById('kmValue').textContent=km.toFixed(1)+' km · about '+minutes+' min';document.getElementById('fareValue').textContent='UGX '+amount.toLocaleString('en-UG');document.getElementById('rateValue').textContent='Base UGX '+rate.base.toLocaleString('en-UG')+' + '+km.toFixed(1)+' km × UGX '+rate.perKm.toLocaleString('en-UG')+'/km + '+minutes+' min × UGX '+rate.perMin.toLocaleString('en-UG')+'/min · minimum UGX '+rate.minimum.toLocaleString('en-UG')+(electricSurcharge?' + electric boda UGX 500':'');document.getElementById('fareBox').classList.remove('hidden');const b=document.getElementById('requestBtn');b.disabled=false;b.textContent='Request this ride →';setStatus('')}catch(e){clearRoute();setStatus('Could not calculate this road route. Check Google Maps setup and select another destination.')}}
 function setPaymentMethod(){paymentMethod='cash';const note=document.getElementById('paymentNote');if(note)note.textContent='Cash is the available payment method for now.'}
 async function requestRide(){
+  if(window.isZuguRideLocked?.())return;
   if(!pickup||!destination||!route||!route.quote){setStatus('Set your pickup and destination first.');return}
-  const phone=await bookingContactPhone();if(!phone)return;
+  const phone=await bookingContactPhone();if(!phone||window.isZuguRideLocked?.())return;
   const q=route.quote,b=document.getElementById('requestBtn');
   b.disabled=true;b.textContent='Opening WhatsApp…';
   const passenger=user?(user.displayName||user.email||'ZuguRide customer'):'ZuguRide customer';

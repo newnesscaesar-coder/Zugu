@@ -756,3 +756,26 @@ html:root #app.zr-booking-mode #mapStatus:empty {display:none}
 .zr-account-phone-message {margin:0;color:var(--muted);font-size:14px}
 .zr-account-phone-message:empty {display:none}
 .zr-account-phone-actions {display:flex;justify-content:space-between;gap:12px;margin-top:12px}
+
+
+/* Device lock is a persistent sibling of #app, not a replaceable app page. */
+html.zr-device-locked body > :not(#zrDeviceLockScreen):not(#zrLaunchScreen):not(.zr-privacy-cover) {
+  display: none !important;
+}
+html.zr-device-locked body { overflow: hidden; }
+html.zr-device-locked #zrDeviceLockScreen {
+  position: fixed; inset: 0; z-index: 2147483646;
+  min-height: 0; padding: max(28px, env(safe-area-inset-top)) 24px max(28px, env(safe-area-inset-bottom));
+  background: #08130b; color: #f4f8f3;
+  display: grid; align-content: center; justify-items: center;
+  text-align: center; overflow: auto; overscroll-behavior: contain;
+}
+#zrDeviceLockScreen > * { width: min(100%, 380px); }
+#zrDeviceLockScreen .sub, #zrDeviceLockScreen .small { color: #b7c6b9; }
+#zrDeviceLockScreen .btn { margin-top: 12px; }
+#zrDeviceLockScreen .btn:disabled { opacity: .65; }
+html.zr-light-theme #zrDeviceLockScreen { background: #f5faf4; color: #18311f; }
+html.zr-light-theme #zrDeviceLockScreen .sub, html.zr-light-theme #zrDeviceLockScreen .small { color: #425e47; }
+html.zr-device-covered body > :not(.zr-privacy-cover) { display: none !important; }
+html.zr-device-covered .zr-privacy-cover { z-index: 2147483647; }
+html.zr-device-covered body { overflow: hidden; }

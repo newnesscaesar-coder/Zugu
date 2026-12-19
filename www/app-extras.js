@@ -20,8 +20,18 @@
   ];
   var inactiveAt = 0;
   var privacyCover = null;
-  var appLocked = false;
-  var screenToRestore = null;
+  // The native app starts locked, even before Firebase restores the session.
+  var nativeDevice = !!((window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) ||
+    (window.ZRAuth && window.ZRAuth.Capacitor && window.ZRAuth.Capacitor.isNativePlatform()));
+  var appLocked = nativeDevice;
+  var launchFinished = false;
+  var authenticationPending = false;
+  var authenticationAttempted = false;
+  var lockScreen = null;
+  var lockObserver = null;
+  var lastActivityAt = Date.now();
+  var inactivityTimer = null;
+  window.isZuguRideLocked = function () { return appLocked; };
   var originalAuthPage = window.authPage;
   var originalHome = window.home;
   var originalStartBooking = window.startBooking;
@@ -310,7 +320,7 @@
     window.zuguAccountPhone = phone;
   }
   async function ensureAccountPhone() {
-    if (!user) return;
+    if (appLocked || !user) return;
     var uid = user.uid;
     if (phoneLookupUid === uid) return;
     phoneLookupUid = uid;
@@ -369,6 +379,7 @@
     showAccountPhonePanel(true);
   };
   function homePage() {
+    if (appLocked) return;
     app.classList.remove('zr-ride-picker-mode');
     window.ZuguRideTripOptions = null;
     if (!hasAcceptedTerms()) { renderConsent(); return; }
@@ -568,6 +579,7 @@
     return true;
   };
   window.openZuguNotificationByKey = function (key) {
+    if (appLocked) return;
     var row = getZuguNotifications().find(function (item) { return item.key === key; });
     if (row) window.openZuguNotification(row.id);
   };
@@ -595,6 +607,7 @@
     renderNotifications();
   };
   window.openZuguNotification = function (id) {
+    if (appLocked) return;
     var rows = getZuguNotifications(), item = rows.find(function (row) { return row.id === id; });
     if (!item) return;
     item.read = true;
@@ -649,6 +662,7 @@
     renderHireBookings();
   };
   window.openZuguHireRequest = async function (id) {
+    if (appLocked) return;
     var item = getHireBookings().find(function (row) { return row.id === id; });
     if (!item) return;
     var start = new Date(item.startAt);
@@ -676,40 +690,137 @@
     app.classList.remove('zr-home-mode','zr-booking-mode');
     app.innerHTML = pageHeader('Bookings') + '<div class="eyebrow">Vehicle hire</div><h1 class="title">Your saved hires</h1><p class="sub">Later hires stay here on this device until you send the request or remove them.</p>' + (cards || '<section class="card"><h2>No saved hires yet</h2><p class="sub">Choose Hire, select a vehicle, then choose Later to save a booking here.</p><button class="btn primary" onclick="openZuguService(\'Rent\')">Hire a vehicle →</button></section>') + linksBar('Bookings');
   }
-  function screenLock() {
-    app.innerHTML = '<div class="zr-lock-screen"><div class="zr-lock-icon">🔒</div><div class="eyebrow">ZuguRide security</div><h1 class="title">App locked</h1><p class="sub">Unlock with your fingerprint or your phone PIN, pattern or password.</p><button class="btn primary" onclick="unlockZuguRide()">Unlock ZuguRide</button><p class="small" id="zrLockMessage"></p></div>';
+  function closeAppDialogs() {
+    document.querySelectorAll('dialog[open]').forEach(function (dialog) {
+      // A booking contact dialog must resolve its pending request as cancelled.
+      dialog.dispatchEvent(new Event('cancel', {cancelable:true}));
+      if (dialog.open) dialog.close();
+    });
   }
-  function startAuthentication() {
-    var native = !!(window.ZRAuth && window.ZRAuth.Capacitor && window.ZRAuth.Capacitor.isNativePlatform());
-    if (!native) {
-      var message = document.getElementById('zrLockMessage');
-      if (message) message.textContent = 'Preview mode: Android device authentication is available in the installed app.';
+  function screenLock() {
+    if (!appLocked) authenticationAttempted = false;
+    appLocked = true;
+    window.clearTimeout(inactivityTimer);
+    document.documentElement.classList.add('zr-device-locked');
+    app.inert = true;
+    stopHomeHeroCarousel();
+    closeAppDialogs();
+    // Never render the lock inside #app: auth, maps and notifications redraw it.
+    if (!lockScreen) {
+      lockScreen = document.createElement('section');
+      lockScreen.id = 'zrDeviceLockScreen';
+      lockScreen.className = 'zr-lock-screen';
+      lockScreen.setAttribute('role', 'dialog');
+      lockScreen.setAttribute('aria-modal', 'true');
+      lockScreen.setAttribute('aria-labelledby', 'zrLockTitle');
+      lockScreen.innerHTML = '<div class="zr-lock-icon" aria-hidden="true">🔒</div><div class="eyebrow">ZuguRide security</div><h1 class="title" id="zrLockTitle">App locked</h1><p class="sub">Unlock with your fingerprint or your phone PIN, pattern or password.</p><button type="button" class="btn primary" id="zrUnlockButton">Unlock ZuguRide</button><p class="small" id="zrLockMessage" role="status" aria-live="polite"></p>';
+      document.body.appendChild(lockScreen);
+      lockScreen.querySelector('button').addEventListener('click', window.unlockZuguRide);
+      lockScreen.querySelector('button').focus();
+      // Native HTML dialogs are in the top layer, above normal fixed overlays.
+      // Close any that an outstanding asynchronous operation opens while locked.
+      lockObserver = new MutationObserver(closeAppDialogs);
+      lockObserver.observe(document.body, {subtree:true, childList:true, attributes:true, attributeFilter:['open']});
+    }
+  }
+  function finishUnlock() {
+    // This is called only on successful native authentication (or web preview).
+    appLocked = false;
+    if (lockObserver) { lockObserver.disconnect(); lockObserver = null; }
+    if (lockScreen) { lockScreen.remove(); lockScreen = null; }
+    app.inert = false;
+    document.documentElement.classList.remove('zr-device-locked');
+    lastActivityAt = Date.now();
+    scheduleInactivityLock();
+    renderAfterLaunch();
+  }
+  async function startAuthentication() {
+    if (!appLocked || authenticationPending || !launchFinished || inactiveAt) return;
+    screenLock();
+    if (!nativeDevice) {
+      var previewMessage = document.getElementById('zrLockMessage');
+      if (previewMessage) previewMessage.textContent = 'Preview mode: Android device authentication is available in the installed app.';
       return;
     }
     var biometric = window.ZRAuth && window.ZRAuth.BiometricAuth;
-    if (!biometric || !biometric.authenticate) {
-      var missing = document.getElementById('zrLockMessage');
-      if (missing) missing.textContent = 'Device authentication is unavailable. Please update the app build.';
+    var message = document.getElementById('zrLockMessage');
+    var button = document.getElementById('zrUnlockButton');
+    // The library has a no-op JS implementation when the native bridge is missing.
+    // Require the actual native authentication method, not just the JS proxy.
+    var bridge = window.Capacitor || (window.ZRAuth && window.ZRAuth.Capacitor);
+    var nativeMethod = bridge && Array.isArray(bridge.PluginHeaders) && bridge.PluginHeaders.some(function (plugin) {
+      return plugin.name === 'BiometricAuthNative' && plugin.methods.some(function (method) {
+        return method.name === 'internalAuthenticate';
+      });
+    });
+    if (!nativeMethod || !biometric || typeof biometric.authenticate !== 'function' || typeof biometric.checkBiometry !== 'function') {
+      if (message) message.textContent = 'Device authentication is unavailable. ZuguRide remains locked.';
       return;
     }
-    biometric.authenticate({
-      reason: 'Unlock ZuguRide',
-      allowDeviceCredential: true,
-      iosFallbackTitle: 'Use passcode',
-      androidTitle: 'Unlock ZuguRide',
-      androidSubtitle: 'Use fingerprint or your phone screen lock'
-    }).then(function () {
-      appLocked = false;
-      screenToRestore = null;
-      homeOrAuth();
-    }).catch(function () {
-      var message = document.getElementById('zrLockMessage');
-      if (message) message.textContent = 'Authentication was not completed. ZuguRide remains locked. Tap to try again.';
-    });
+    authenticationAttempted = true;
+    authenticationPending = true;
+    if (button) button.disabled = true;
+    if (message) message.textContent = 'Waiting for device authentication…';
+    try {
+      var available = await biometric.checkBiometry();
+      if (!available || (!available.isAvailable && !available.deviceIsSecure)) {
+        if (message) message.textContent = 'Set up a PIN, pattern, password or fingerprint in your phone security settings, then try again.';
+        return;
+      }
+      await biometric.authenticate({
+        reason: 'Unlock ZuguRide',
+        allowDeviceCredential: true,
+        iosFallbackTitle: 'Use passcode',
+        androidTitle: 'Unlock ZuguRide',
+        androidSubtitle: 'Use fingerprint or your phone screen lock'
+      });
+    } catch (_) {
+      // A cancelled prompt, failed credential, or plugin error never unlocks the app.
+      if (message) message.textContent = 'Authentication was not completed. ZuguRide remains locked. Tap Unlock ZuguRide to try again.';
+      return;
+    } finally {
+      authenticationPending = false;
+      if (button) button.disabled = false;
+    }
+    finishUnlock();
+  }
+  function lockForInactivity() {
+    if (appLocked) return;
+    screenLock();
+    startAuthentication();
+  }
+  function scheduleInactivityLock() {
+    window.clearTimeout(inactivityTimer);
+    if (!nativeDevice || appLocked || inactiveAt || !launchFinished) return;
+    var remaining = lockAfterMs - (Date.now() - lastActivityAt);
+    if (remaining <= 0) { lockForInactivity(); return; }
+    inactivityTimer = window.setTimeout(scheduleInactivityLock, remaining);
+  }
+  function handleActivity(event) {
+    if (appLocked || inactiveAt) {
+      if (inactiveAt || !lockScreen || !lockScreen.contains(event.target)) {
+        if (event.cancelable) event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+      return;
+    }
+    if (!nativeDevice || !launchFinished || inactiveAt) return;
+    if (Date.now() - lastActivityAt >= lockAfterMs) {
+      if (event.cancelable) event.preventDefault();
+      event.stopImmediatePropagation();
+      lockForInactivity();
+      return;
+    }
+    if (event.isTrusted) {
+      lastActivityAt = Date.now();
+      scheduleInactivityLock();
+    }
   }
   function coverApp() {
     if (privacyCover) return;
     inactiveAt = Date.now();
+    document.documentElement.classList.add('zr-device-covered');
+    window.clearTimeout(inactivityTimer);
     privacyCover = document.createElement('div');
     privacyCover.className = 'zr-privacy-cover';
     privacyCover.setAttribute('aria-hidden', 'true');
@@ -717,14 +828,21 @@
   }
   function resumeApp() {
     if (!inactiveAt) return;
-    var awayFor = Date.now() - inactiveAt;
+    var now = Date.now();
+    var awayFor = now - inactiveAt;
     inactiveAt = 0;
-    if (privacyCover) { privacyCover.remove(); privacyCover = null; }
-    if (awayFor >= lockAfterMs) {
-      appLocked = true;
-      screenToRestore = user ? 'home' : 'auth';
-      screenLock();
-      startAuthentication();
+    if (awayFor >= lockAfterMs || (nativeDevice && now - lastActivityAt >= lockAfterMs)) {
+      // Re-establish the gate before uncovering the WebView.
+      var newlyLocked = !appLocked;
+      if (newlyLocked) screenLock();
+      if (privacyCover) { privacyCover.remove(); privacyCover = null; }
+      document.documentElement.classList.remove('zr-device-covered');
+      if (newlyLocked || !authenticationAttempted) startAuthentication();
+    } else {
+      if (privacyCover) { privacyCover.remove(); privacyCover = null; }
+      document.documentElement.classList.remove('zr-device-covered');
+      if (!appLocked) scheduleInactivityLock();
+      else if (!authenticationAttempted) startAuthentication();
     }
   }
   window.setZuguTermsChecked = function (checked) {
@@ -739,6 +857,7 @@
     homeOrAuth();
   };
   function homeOrAuth() {
+    if (appLocked) return;
     if (!hasAcceptedTerms()) { renderConsent(); return; }
     if (user) { homePage(); return; }
     originalAuthPage();
@@ -768,22 +887,25 @@
     wantsSignup=!!createAccount;
     if (!hasAcceptedTerms()) renderConsent(); else homeOrAuth();
   };
+  function renderAfterLaunch() {
+    if (appLocked) return;
+    if (!onboardingComplete()) renderOnboarding();
+    else if (!hasAcceptedTerms()) renderConsent();
+    else homeOrAuth();
+  }
   function startLaunchFlow() {
     var splash=document.getElementById('zrLaunchScreen');
     var startedAt=Date.now();
+    if (appLocked) {
+      app.inert = true;
+      document.documentElement.classList.add('zr-device-locked');
+    }
     function finishLaunch() {
+      launchFinished = true;
+      if (appLocked) screenLock();
       if (splash) splash.remove();
-      if (!onboardingComplete()) renderOnboarding();
-      else if (user && hasAcceptedTerms()) {
-        var nativeApp = !!(window.ZRAuth && window.ZRAuth.Capacitor && window.ZRAuth.Capacitor.isNativePlatform());
-        if (nativeApp) {
-          appLocked = true;
-          screenToRestore = 'home';
-          screenLock();
-          startAuthentication();
-        } else homePage();
-      } else if (!hasAcceptedTerms()) renderConsent();
-      else window.authPage();
+      if (appLocked) startAuthentication();
+      else renderAfterLaunch();
     }
     function waitForAuthRestore() {
       var elapsed=Date.now()-startedAt;
@@ -798,6 +920,7 @@
   };
     window.showZuguPolicy = function (kind) { app.classList.remove('zr-more-page'); showFullPolicy(kind); };
   window.showZuguPage = function (name) {
+    if (appLocked) return;
     app.classList.remove('zr-ride-picker-mode');
     if (name === 'Home') return homePage();
     stopHomeHeroCarousel();
@@ -814,7 +937,7 @@
     if (name === 'About') return aboutPage();
     if (name === 'Report bug') return reportBugPage();
     if (name === 'Security') {
-      app.innerHTML = pageHeader('App Security') + '<section class="card"><h1 class="title">Screen lock</h1><p class="sub">ZuguRide locks after it has been in the background for 2 minutes. Use fingerprint or your phone PIN, pattern or password.</p><button class="btn primary" onclick="lockZuguRide()">Lock ZuguRide now</button></section>' + linksBar('More');
+      app.innerHTML = pageHeader('App Security') + '<section class="card"><h1 class="title">Screen lock</h1><p class="sub">ZuguRide requires device authentication on launch and locks after 2 minutes of inactivity, including in the background. Use fingerprint or your phone PIN, pattern or password.</p><button class="btn primary" onclick="lockZuguRide()">Lock ZuguRide now</button></section>' + linksBar('More');
       return;
     }
     if (name === 'Profile') {
@@ -824,6 +947,7 @@
     app.innerHTML = pageHeader(name) + '<section class="card"><h1 class="title">' + name + '</h1><p class="sub">Your ' + name.toLowerCase() + ' activity will appear here when this feature is connected.</p><button class="btn primary" onclick="showZuguPage(' + "'Support'" + ')">Contact support →</button></section>' + linksBar(name);
   };
   window.openZuguService = function (service) {
+    if (appLocked) return;
     if (user && (window.zuguAccountPhoneUid !== user.uid || !window.zuguAccountPhone)) { ensureAccountPhone(); return; }
     if (service === 'Ride') { selected = 'boda'; serviceScreen('Ride'); } else serviceScreen(service);
   };
@@ -845,34 +969,32 @@
     return window.shareZuguRideNative();
   };
   window.lockZuguRide = function () {
-    screenToRestore = user ? 'home' : 'auth';
-    appLocked = true;
     screenLock();
     startAuthentication();
   };
   window.unlockZuguRide = function () {
-    if (window.ZRAuth && window.ZRAuth.Capacitor && window.ZRAuth.Capacitor.isNativePlatform()) startAuthentication();
-    else {
-      appLocked = false;
-      homeOrAuth();
-    }
+    if (!appLocked) return;
+    if (nativeDevice) startAuthentication();
+    else finishUnlock(); // Web preview only.
   };
   window.authPage = function () {
+    if (appLocked) return;
     if (!onboardingComplete()) return renderOnboarding();
     if (!hasAcceptedTerms()) return renderConsent();
     return originalAuthPage();
   };
   window.home = function () {
+    if (appLocked) return;
     if (!onboardingComplete()) return renderOnboarding();
     if (!hasAcceptedTerms()) return renderConsent();
     return homePage();
   };
   window.startBooking = function (mode) {
+    if (appLocked) return;
     app.classList.remove('zr-ride-picker-mode');
     if (mode !== 'ride') window.ZuguRideTripOptions = null;
     if (!onboardingComplete()) return renderOnboarding();
     if (!hasAcceptedTerms()) return renderConsent();
-    if (appLocked) return screenLock();
     if (user && (window.zuguAccountPhoneUid !== user.uid || !window.zuguAccountPhone)) { ensureAccountPhone(); return; }
     stopHomeHeroCarousel();
     app.classList.remove('zr-home-mode','zr-onboarding-mode');
@@ -881,8 +1003,10 @@
   window.home = window.home;
 
   function installSecurity() {
-    var native = !!(window.ZRAuth && window.ZRAuth.Capacitor && window.ZRAuth.Capacitor.isNativePlatform());
-    if (native && window.ZRAuth.App) {
+    ['pointerdown','pointermove','touchstart','touchmove','click','keydown','input','submit','wheel'].forEach(function (type) {
+      document.addEventListener(type, handleActivity, {capture:true, passive:false});
+    });
+    if (nativeDevice && window.ZRAuth && window.ZRAuth.App) {
       var lastBackAt=0;
       function exitOnSecondBack() {
         var now=Date.now();
@@ -894,8 +1018,8 @@
         window.setTimeout(function(){ if(toast&&toast.parentNode)toast.remove(); },1900);
       }
       window.ZRAuth.App.addListener('backButton', function () {
-        if (document.querySelector('#zrLaunchScreen')) return;
-        if (app.querySelector('.zr-consent-backdrop,.zr-lock-screen')) return;
+        if (appLocked || document.querySelector('#zrLaunchScreen')) return;
+        if (app.querySelector('.zr-consent-backdrop')) return;
         if (app.querySelector('.zr-onboarding')) {
           if (introIndex>0) { window.setZuguIntroSlide(introIndex-1); return; }
           exitOnSecondBack(); return;
@@ -911,11 +1035,11 @@
         if (state.isActive) resumeApp(); else coverApp();
       });
       if (window.ZRAuth.SplashScreen) window.ZRAuth.SplashScreen.hide().catch(function () {});
-    } else {
-      document.addEventListener('visibilitychange', function () {
-        if (document.hidden) coverApp(); else resumeApp();
-      });
     }
+    // WebView visibility also covers cases where native resume delivery is delayed.
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) coverApp(); else resumeApp();
+    });
     window.addEventListener('pagehide', coverApp);
     window.addEventListener('pageshow', resumeApp);
   }
