@@ -64,13 +64,21 @@
     if(b==='Isuzu')return '<svg viewBox="0 0 70 36" aria-hidden="true" class="zr-brand-logo"><text x="35" y="24" text-anchor="middle" fill="#ef3038" font-size="19" font-weight="900" font-family="Arial,sans-serif" letter-spacing="-1.6">ISUZU</text></svg>';
     return '<img src="'+base+b.toLowerCase()+'.webp" alt="">';
   }
-  window.renderZuguHireCatalogue=function(){
+  window.zuguHireTabs=function(active){
+    return '<div class="zr-hire-mode-tabs" aria-label="Rent vehicle categories">'+
+      [['cars','Cars'],['machinery','Heavy Machinery']].map(([key,label])=>
+        '<button type="button" data-hire-mode="'+key+'" aria-pressed="'+(active===key)+'">'+label+'</button>').join('')+'</div>';
+  };
+  window.renderZuguHireCatalogue=function(mode='cars'){
+    if(window.isZuguRideLocked?.())return;
+    if(mode==='machinery')return window.renderZuguMachineryCatalogue();
     const app=document.getElementById('app');
     app.classList.remove('zr-home-mode','zr-booking-mode','zr-ride-picker-mode','zr-more-page');
     let type='All Cars',brand='',query='',expanded=false;
     app.innerHTML='<section class="zr-hire-catalogue" aria-label="Car hire catalogue">'+
       '<header class="zr-hire-header"><button type="button" class="zr-hire-back" data-back aria-label="Back">'+icon('back')+'</button>'+
       '<div class="zr-hire-wordmark">Zugu<span>Ride</span></div><button type="button" data-menu aria-label="Open menu">'+icon('menu')+'</button></header>'+
+      window.zuguHireTabs('cars')+
       '<div class="zr-hire-hero"><div class="zr-hire-kicker"><span>'+icon('car')+'</span> CAR HIRE</div><h1>Hire the car <em>you want</em></h1><p>Choose a specific car, compare options, and book for your preferred period.</p></div>'+
       '<label class="zr-hire-search">'+icon('search')+'<input type="search" aria-label="Search cars" placeholder="Search by car, model or brand..."></label>'+
       '<div class="zr-hire-filters" aria-label="Filter by vehicle type">'+['All Cars',...types.map(t=>t[0])].map(t=>'<button type="button" data-type="'+t+'">'+(t==='All Cars'?'':icon('car'))+t+'</button>').join('')+'</div>'+
@@ -105,6 +113,8 @@
     root.querySelector('input').addEventListener('input',e=>{query=e.target.value.trim();type='All Cars';brand='';draw()});
     root.addEventListener('click',e=>{
       const b=e.target.closest('button');if(!b)return;
+      if(b.dataset.hireMode==='machinery')return window.renderZuguHireCatalogue('machinery');
+      if(b.dataset.hireMode==='cars')return;
       if(b.hasAttribute('data-back'))return window.home();
       if(b.hasAttribute('data-menu'))return window.showZuguPage('More');
       if(b.dataset.type){resetFilters();type=b.dataset.type;return showMatches()}

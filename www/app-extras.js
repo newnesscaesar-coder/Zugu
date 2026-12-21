@@ -1024,6 +1024,7 @@
           if (introIndex>0) { window.setZuguIntroSlide(introIndex-1); return; }
           exitOnSecondBack(); return;
         }
+        if (app.querySelector('.zr-machinery')) { lastBackAt=0; window.zuguMachineryBack(); return; }
         if (!app.querySelector('.zr-dashboard')) {
           lastBackAt=0;
           if (user) homePage(); else originalAuthPage();

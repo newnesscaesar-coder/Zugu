@@ -33,8 +33,8 @@ jobs:
           mkdir -p www scripts www/assets
           rm -f www/boda-turntable-viewer.js www/assets/boda-video-spin.webp www/assets/boda-standard.glb www/assets/boda-electric.glb www/assets/boda-standard-turntable.webp www/assets/boda-electric-turntable.webp
           cp index.html www/index.html
-          cp hire-catalogue.js hire-catalogue.css www/
-          cp -R assets/hire-reference assets/hire-cars www/assets/
+          cp hire-catalogue.js hire-catalogue.css heavy-machinery.js heavy-machinery.css www/
+          cp -R assets/hire-reference assets/hire-cars assets/heavy-machinery www/assets/
           cp app-config.js www/app-config.js
           cp app-update.js www/app-update.js
           cp app-extras.js www/app-extras.js
