@@ -48,3 +48,42 @@
 .zr-quote-remove[hidden]{display:none!important}
 .zr-quote-add{border:1px solid #77993b;border-radius:12px;padding:12px;background:#102b14;color:#d1f500!important;font-weight:750!important}
 .zr-quote-add:disabled{opacity:.5}
+/* Exact work-site selection: the same Google map and place search as ride/delivery. */
+.zr-worksite-picker{display:grid;gap:0;border:1px solid #426d39;border-radius:21px;background:#091d0d;overflow:hidden;scroll-margin-top:12px}
+.zr-worksite-map{position:relative;height:49dvh;min-height:290px;max-height:465px;background:#18281a;overflow:hidden}
+.zr-worksite-loading{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#c6d8c3;padding:16px;font-size:14px}
+.zr-worksite-controls{position:relative;z-index:1;display:grid;gap:9px;padding:13px;background:linear-gradient(155deg,#102b14,#081d0d)}
+.zr-worksite-controls .zr-worksite-label{font-size:16px;font-weight:800;color:#fff}
+.zr-worksite-search{min-width:0}
+.zr-worksite-search:empty{display:none}
+.zr-worksite-search gmp-place-autocomplete{display:block;width:100%;min-height:46px;max-width:100%;border-radius:12px;color-scheme:light}
+.zr-worksite-current{display:flex;justify-content:center;align-items:center;gap:8px;min-height:44px;border:1px solid #77993b;border-radius:12px;background:#142e17;color:#d1f500!important;font-size:14px!important;font-weight:750!important}
+.zr-worksite-current:disabled{opacity:.55}
+.zr-worksite-current[hidden],.zr-worksite-search[hidden]{display:none!important}
+.zr-worksite-current svg{width:19px;height:19px}
+.zr-worksite-address{padding:10px 11px;margin:0;border:1px solid #365d34;border-radius:10px;overflow-wrap:anywhere;background:#091d0e;color:#d8e6d4;font-size:14px;line-height:1.35}
+.zr-worksite-address.is-selected{border-color:#a0c547;color:#e4f8cc}
+.zr-worksite-status{margin:0;font-size:13px;line-height:1.35;color:#d1e3cf}
+.zr-worksite-status:empty{display:none}
+.zr-worksite-vehicle{display:flex;align-items:center;gap:13px;border:1px solid #416b38;border-radius:14px;background:#0b2612;padding:10px;min-width:0}
+.zr-worksite-vehicle img{width:100px;height:68px;object-fit:contain;border-radius:8px;flex:none}
+.zr-worksite-vehicle>div{min-width:0;display:grid;gap:5px}
+.zr-worksite-vehicle h1{font-size:clamp(17px,4.5vw,23px);line-height:1.15;font-style:normal}
+.zr-worksite-price{font-size:14px;color:#d1f500;font-weight:800}
+@media(max-width:360px){.zr-worksite-vehicle img{width:80px;height:60px}}
+@media(max-height:700px){.zr-worksite-map{height:43dvh;min-height:245px}}
+/* Visible booking schedule choices, with independent date and time inputs. */
+.zr-hire-schedule{display:grid;gap:10px;min-width:0;padding:12px;margin:0;border:1px solid #426d39;border-radius:15px;background:#0a2311}
+.zr-hire-schedule legend{padding:0 5px;color:#eaf4e9;font-weight:750;font-size:14px}
+.zr-hire-schedule-options{display:grid;grid-template-columns:1fr 1.55fr;gap:7px}
+.zr-hire-schedule-options label{position:relative;min-width:0;display:block;cursor:pointer}
+.zr-hire-schedule-options input{position:absolute;opacity:0;inset:0;width:100%;height:100%;padding:0;margin:0;cursor:pointer}
+.zr-hire-schedule-options span{min-height:48px;display:flex;justify-content:center;align-items:center;gap:6px;padding:8px;border:1px solid #426d39;border-radius:11px;background:#102c16;font-size:clamp(12px,3.1vw,14px);font-weight:750;text-align:center;color:#e4efdf}
+.zr-hire-schedule-options input:checked+span{background:#c8f300;color:#10200b;border-color:#c8f300}
+.zr-hire-schedule-options input:focus-visible+span{outline:2px solid #e1ff77;outline-offset:2px}
+.zr-hire-schedule-options svg{height:18px;width:18px;flex:none}
+.zr-hire-schedule-dates{display:grid;grid-template-columns:1fr 1fr;gap:9px;min-width:0}
+.zr-hire-schedule-dates[hidden]{display:none!important}
+.zr-hire-schedule-dates label{min-width:0}
+.zr-hire-schedule-dates input{min-width:0;box-sizing:border-box;font-size:14px;padding:9px}
+@media(max-width:340px){.zr-hire-schedule-dates{grid-template-columns:1fr}}
