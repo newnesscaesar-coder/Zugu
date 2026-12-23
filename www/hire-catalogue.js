@@ -28,12 +28,15 @@
     {key:'mazda-cx5',name:'Mazda CX-5',brand:'Mazda',type:'SUVs',seats:5,rate:'standard'},
     {key:'mitsubishi-pajero',name:'Mitsubishi Pajero',brand:'Mitsubishi',type:'SUVs',seats:7,rate:'premium'},
     {key:'isuzu-dmax',name:'Isuzu D-Max',brand:'Isuzu',type:'Pickups',seats:5,rate:'pickup'},
-    {key:'toyota-hiace',name:'Toyota Hiace',brand:'Toyota',type:'Minivans',seats:14,rate:'mpv'},
+    {key:'toyota-hiace',name:'Toyota Hiace',brand:'Toyota',type:'Minivans',seats:14,rate:'mpv',price:280000,hireQuote:true},
+    {key:'nissan-caravan',name:'Nissan Caravan',brand:'Nissan',type:'Minivans',seats:14,rate:'mpv',price:280000,hireQuote:true},
+    {key:'premium-14-seater',name:'Premium 14-seater van',brand:'Toyota',type:'Minivans',seats:14,rate:'mpv',price:400000,hireQuote:true,image:'assets/heavy-machinery/premium-14-seater.webp'},
+    {key:'toyota-voxy',name:'Toyota Voxy',brand:'Toyota',type:'Minivans',seats:7,rate:'mpv',price:200000,hireQuote:true},
     {"key":"toyota-land-cruiser-v8","name":"Toyota Land Cruiser V8","brand":"Toyota","type":"SUVs","seats":7,"rate":"standard"},
     {"key":"toyota-hilux","name":"Toyota Hilux","brand":"Toyota","type":"Pickups","seats":5,"rate":"pickup"},
     {"key":"toyota-premio","name":"Toyota Premio","brand":"Toyota","type":"Sedans","seats":5,"rate":"standard"},
-    {"key":"toyota-noah","name":"Toyota Noah","brand":"Toyota","type":"Minivans","seats":8,"rate":"mpv"},
-    {"key":"toyota-wish","name":"Toyota Wish","brand":"Toyota","type":"Minivans","seats":7,"rate":"mpv"},
+    {"key":"toyota-noah","name":"Toyota Noah","brand":"Toyota","type":"Minivans","seats":7,"rate":"mpv","price":200000,"hireQuote":true},
+    {"key":"toyota-wish","name":"Toyota Wish","brand":"Toyota","type":"Minivans","seats":7,"rate":"mpv","price":200000,"hireQuote":true},
     {"key":"toyota-harrier","name":"Toyota Harrier","brand":"Toyota","type":"SUVs","seats":5,"rate":"standard"},
     {"key":"toyota-fortuner","name":"Toyota Fortuner","brand":"Toyota","type":"SUVs","seats":7,"rate":"standard"},
     {"key":"toyota-vitz","name":"Toyota Vitz","brand":"Toyota","type":"Hatchbacks","seats":5,"rate":"economy"},
@@ -48,13 +51,14 @@
     {"key":"mazda-demio","name":"Mazda Demio","brand":"Mazda","type":"Hatchbacks","seats":5,"rate":"economy"},
     {"key":"mitsubishi-l200","name":"Mitsubishi L200","brand":"Mitsubishi","type":"Pickups","seats":5,"rate":"pickup"},
     {"key":"isuzu-mu-x","name":"Isuzu MU-X","brand":"Isuzu","type":"SUVs","seats":7,"rate":"standard"},
-    {"key":"toyota-alphard","name":"Toyota Alphard","brand":"Toyota","type":"Minivans","seats":7,"rate":"mpv"}
+    {"key":"toyota-alphard","name":"Toyota Alphard","brand":"Toyota","type":"Minivans","seats":7,"rate":"mpv","price":300000,"hireQuote":true}
   ];
   const image=m=>m.image||carsBase+m.key+'.webp';
   models.forEach(m=>{
     const original=window.ZR_RENT_RATES[m.rate];
     window.ZR_RENT_RATES['model_'+m.key]={...original,label:m.name,image:image(m),self:{...original.self,day:m.price||original.self.day}};
   });
+  window.zuguOpenPricedPassenger=function(vehicle){const model=models.find(m=>'model_'+m.key===vehicle&&m.hireQuote);if(!model)return false;window.renderZuguPassengerRequest({...model,image:image(model),unit:'day'});return true};
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const money=n=>'UGX '+n.toLocaleString('en-UG');
   const favKey=()=>'zrHireModelFavorites:'+(typeof user!=='undefined'&&user?.uid?user.uid:'guest');
@@ -78,7 +82,7 @@
     app.innerHTML='<section class="zr-hire-catalogue" aria-label="Car hire catalogue">'+
       '<header class="zr-hire-header"><button type="button" class="zr-hire-back" data-back aria-label="Back">'+icon('back')+'</button>'+
       '<div class="zr-hire-wordmark">Zugu<span>Ride</span></div><button type="button" data-menu aria-label="Open menu">'+icon('menu')+'</button></header>'+
-      window.zuguHireTabs('cars')+
+      window.zuguHireTabs('cars')+window.zuguItemisedQuoteButton()+
       '<div class="zr-hire-hero"><div class="zr-hire-kicker"><span>'+icon('car')+'</span> CAR HIRE</div><h1>Hire the car <em>you want</em></h1><p>Choose a specific car, compare options, and book for your preferred period.</p></div>'+
       '<label class="zr-hire-search">'+icon('search')+'<input type="search" aria-label="Search cars" placeholder="Search by car, model or brand..."></label>'+
       '<div class="zr-hire-filters" aria-label="Filter by vehicle type">'+['All Cars',...types.map(t=>t[0])].map(t=>'<button type="button" data-type="'+t+'">'+(t==='All Cars'?'':icon('car'))+t+'</button>').join('')+'</div>'+
@@ -92,7 +96,7 @@
     function cards(rows){
       const saved=favorites();
       return rows.map(m=>'<article class="zr-hire-car"><button type="button" class="zr-hire-car-open" data-model="'+m.key+'"><img src="'+image(m)+'" alt="'+m.name+'" loading="lazy">'+
-        '<span class="zr-hire-car-copy"><b>'+m.name+'</b><small>'+m.type.replace(/s$/,'')+' · '+m.seats+' Seats</small>'+
+        '<span class="zr-hire-car-copy"><b>'+m.name+'</b>'+(m.hireQuote?'':'<small>'+m.type.replace(/s$/,'')+' · '+m.seats+' Seats</small>')+
         '<span class="zr-hire-price">'+(m.price?'From <strong>'+money(m.price)+'</strong> /day':'<strong>Request quote</strong>')+'</span></span></button>'+
         '<button type="button" class="zr-hire-heart" data-heart="'+m.key+'" aria-label="Save '+m.name+'" aria-pressed="'+saved.includes(m.key)+'">'+icon('heart')+'</button></article>').join('');
     }
@@ -113,6 +117,7 @@
     root.querySelector('input').addEventListener('input',e=>{query=e.target.value.trim();type='All Cars';brand='';draw()});
     root.addEventListener('click',e=>{
       const b=e.target.closest('button');if(!b)return;
+      if(b.hasAttribute('data-itemised-quote'))return window.renderZuguItemisedQuote('cars');
       if(b.dataset.hireMode==='machinery')return window.renderZuguHireCatalogue('machinery');
       if(b.dataset.hireMode==='cars')return;
       if(b.hasAttribute('data-back'))return window.home();

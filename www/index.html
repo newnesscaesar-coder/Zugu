@@ -127,7 +127,7 @@ function startTransportBooking(vehicle){
   startBooking('transport');
 }
 window.startTransportBooking=startTransportBooking;
-function startRentBooking(vehicle){rentVehicle=Object.prototype.hasOwnProperty.call(RENT_RATES,vehicle)?vehicle:'economy';rentMode='self';rentStartMode='now';window.startBooking('rent')}
+function startRentBooking(vehicle){if(window.zuguOpenPricedPassenger?.(vehicle))return;rentVehicle=Object.prototype.hasOwnProperty.call(RENT_RATES,vehicle)?vehicle:'economy';rentMode='self';rentStartMode='now';window.startBooking('rent')}
 window.startRentBooking=startRentBooking;
 function setRentMarker(position){if(rentMarker)rentMarker.setMap(null);rentMarker=new google.maps.Marker({map,position,title:'Preferred rental collection point',label:'R'})}
 function setRentMode(mode){rentMode=mode==='driver'?'driver':'self';document.getElementById('rentSelf')?.classList.toggle('active',rentMode==='self');document.getElementById('rentDriver')?.classList.toggle('active',rentMode==='driver');updateRentQuote()}
