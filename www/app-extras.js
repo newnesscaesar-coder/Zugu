@@ -20,10 +20,21 @@
   ];
   var inactiveAt = 0;
   var privacyCover = null;
-  // The native app starts locked, even before Firebase restores the session.
+  // Established installations remain locked before Firebase restores the session.
   var nativeDevice = !!((window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) ||
     (window.ZRAuth && window.ZRAuth.Capacitor && window.ZRAuth.Capacitor.isNativePlatform()));
-  var appLocked = nativeDevice;
+  var deviceLockStateKey = 'zrDeviceLockSetupState';
+  var deviceLockEnabled = false;
+  if (nativeDevice) {
+    var setupState = localStorage.getItem(deviceLockStateKey);
+    // Preserve launch protection on upgrades for installations that already
+    // completed onboarding and accepted terms before this marker existed.
+    deviceLockEnabled = setupState === 'complete' || (setupState !== 'pending' &&
+      localStorage.getItem('zrOnboardingComplete') === 'yes' &&
+      !!localStorage.getItem('zrCustomerTermsVersion'));
+    localStorage.setItem(deviceLockStateKey, deviceLockEnabled ? 'complete' : 'pending');
+  }
+  var appLocked = deviceLockEnabled;
   var launchFinished = false;
   var authenticationPending = false;
   var authenticationAttempted = false;
@@ -386,6 +397,14 @@
     if (user && (window.zuguAccountPhoneUid !== user.uid || !window.zuguAccountPhone)) {
       ensureAccountPhone();
       return;
+    }
+    // First-time users must reach the signed-in dashboard with their saved
+    // contact number before we arm the lock. Do not interrupt this session.
+    if (nativeDevice && !deviceLockEnabled && user && onboardingComplete()) {
+      localStorage.setItem(deviceLockStateKey, 'complete');
+      deviceLockEnabled = true;
+      lastActivityAt = Date.now();
+      scheduleInactivityLock();
     }
     app.classList.remove('zr-account-phone-mode');
     stopHomeHeroCarousel();
@@ -785,13 +804,13 @@
     finishUnlock();
   }
   function lockForInactivity() {
-    if (appLocked) return;
+    if (!deviceLockEnabled || appLocked) return;
     screenLock();
     startAuthentication();
   }
   function scheduleInactivityLock() {
     window.clearTimeout(inactivityTimer);
-    if (!nativeDevice || appLocked || inactiveAt || !launchFinished) return;
+    if (!deviceLockEnabled || appLocked || inactiveAt || !launchFinished) return;
     var remaining = lockAfterMs - (Date.now() - lastActivityAt);
     if (remaining <= 0) { lockForInactivity(); return; }
     inactivityTimer = window.setTimeout(scheduleInactivityLock, remaining);
@@ -804,7 +823,7 @@
       }
       return;
     }
-    if (!nativeDevice || !launchFinished || inactiveAt) return;
+    if (!deviceLockEnabled || !launchFinished || inactiveAt) return;
     if (Date.now() - lastActivityAt >= lockAfterMs) {
       if (event.cancelable) event.preventDefault();
       event.stopImmediatePropagation();
@@ -831,7 +850,7 @@
     var now = Date.now();
     var awayFor = now - inactiveAt;
     inactiveAt = 0;
-    if (awayFor >= lockAfterMs || (nativeDevice && now - lastActivityAt >= lockAfterMs)) {
+    if (deviceLockEnabled && (awayFor >= lockAfterMs || now - lastActivityAt >= lockAfterMs)) {
       // Re-establish the gate before uncovering the WebView.
       var newlyLocked = !appLocked;
       if (newlyLocked) screenLock();
@@ -905,7 +924,10 @@
       if (appLocked) screenLock();
       if (splash) splash.remove();
       if (appLocked) startAuthentication();
-      else renderAfterLaunch();
+      else {
+        renderAfterLaunch();
+        scheduleInactivityLock();
+      }
     }
     function waitForAuthRestore() {
       var elapsed=Date.now()-startedAt;
@@ -937,7 +959,7 @@
     if (name === 'About') return aboutPage();
     if (name === 'Report bug') return reportBugPage();
     if (name === 'Security') {
-      app.innerHTML = pageHeader('App Security') + '<section class="card"><h1 class="title">Screen lock</h1><p class="sub">ZuguRide requires device authentication on launch and locks after 2 minutes of inactivity, including in the background. Use fingerprint or your phone PIN, pattern or password.</p><button class="btn primary" onclick="lockZuguRide()">Lock ZuguRide now</button></section>' + linksBar('More');
+      app.innerHTML = pageHeader('App Security') + '<section class="card"><h1 class="title">Screen lock</h1><p class="sub">After initial account setup, ZuguRide requires device authentication on subsequent launches and locks after 2 minutes of inactivity, including in the background. Use fingerprint or your phone PIN, pattern or password.</p><button class="btn primary" onclick="lockZuguRide()">Lock ZuguRide now</button></section>' + linksBar('More');
       return;
     }
     if (name === 'Profile') {
@@ -969,6 +991,7 @@
     return window.shareZuguRideNative();
   };
   window.lockZuguRide = function () {
+    if (nativeDevice && !deviceLockEnabled) return;
     screenLock();
     startAuthentication();
   };
