@@ -9,9 +9,9 @@ const source = fs.readFileSync(path.join(__dirname, '../app-extras.js'), 'utf8')
 const css = fs.readFileSync(path.join(__dirname, '../app-extras.css'), 'utf8');
 const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
 
-function harness({ native = true, header = true, configured = true } = {}) {
+function harness({ native = true, header = true, configured = true, savedStorage, fresh = false } = {}) {
   const nodes = new Map(), domEvents = new Map(), nativeEvents = new Map();
-  const storage = new Map([['zrOnboardingComplete','yes'], ['zrCustomerTermsVersion','1.0|08/12/2026']]);
+  const storage = savedStorage || new Map(fresh ? [] : [['zrOnboardingComplete','yes'], ['zrCustomerTermsVersion','1.0|08/12/2026']]);
   const dialogs = [], pending = [], timers = new Map();
   let time = 100000, nextTimer = 1, authCalls = 0, exits = 0, authPages = 0, bookings = 0, observed = null;
   function element(tag = 'div') {
@@ -29,6 +29,9 @@ function harness({ native = true, header = true, configured = true } = {}) {
     };
     Object.defineProperty(node,'innerHTML',{get(){return this.markup||'';},set(value){
       this.markup=value;
+      if(this.id==='app' && value.includes('id="zrAcceptTerms"')){
+        const checkbox=element('input'); checkbox.id='zrAcceptTerms'; nodes.set(checkbox.id,checkbox);
+      }
       if(this.id==='zrDeviceLockScreen'){
         const button=element('button'), msg=element('p');
         button.id='zrUnlockButton'; msg.id='zrLockMessage';
@@ -49,7 +52,7 @@ function harness({ native = true, header = true, configured = true } = {}) {
   };
   const bridge={isNativePlatform:()=>native,PluginHeaders:header?[{name:'BiometricAuthNative',methods:[{name:'internalAuthenticate'}]}]:[]};
   const ctx={
-    document:doc, Capacitor:bridge, user:null, __zrAuthReady:true, __ZR_OFFLINE_SCREEN_BOUND__:true,
+    document:doc, Capacitor:bridge, user:null, esc:s=>String(s||''), __zrAuthReady:true, __ZR_OFFLINE_SCREEN_BOUND__:true,
     localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
     Date:class extends Date{static now(){return time;}},
     authPage(){authPages++;app.innerHTML='SIGN IN';}, home(){app.innerHTML='HOME';}, startBooking(){bookings++;},
@@ -89,7 +92,7 @@ function harness({ native = true, header = true, configured = true } = {}) {
     assert.equal(root.classList.contains('zr-device-locked'),false);
     assert.equal(nodes.has('zrDeviceLockScreen'),false);
   }
-  return {ctx,app,root,nodes,locked,unlocked,advance,flush,event,bridge,dialogs,
+  return {ctx,app,root,nodes,locked,unlocked,advance,flush,event,bridge,dialogs,storage,
     notify:()=>observed?.(),newDialog(){const d=element('dialog');d.open=true;dialogs.push(d);return d;},
     nativeEvent:(type,value)=>nativeEvents.get(type)?.(value),
     cancel:async()=>{pending.shift().reject(new Error('cancelled'));await flush();},
@@ -97,6 +100,41 @@ function harness({ native = true, header = true, configured = true } = {}) {
     calls:()=>authCalls,exits:()=>exits,authPages:()=>authPages,bookings:()=>bookings};
 }
 
+test('fresh installation is unlocked through onboarding, terms, sign-in and background inactivity',async()=>{
+  const h=harness({fresh:true});
+  h.unlocked();
+  await h.advance(1600);
+  h.unlocked();assert.equal(h.calls(),0);
+  assert.match(h.app.innerHTML,/zr-onboarding/);
+  h.ctx.finishZuguOnboarding(false);
+  assert.match(h.app.innerHTML,/zrAcceptTerms/);
+  h.nodes.get('zrAcceptTerms').checked=true;
+  h.ctx.acceptZuguTerms();
+  assert.equal(h.authPages(),1);
+  await h.advance(240000);h.unlocked();assert.equal(h.calls(),0);
+  h.nativeEvent('appStateChange',{isActive:false});await h.advance(240000);
+  h.nativeEvent('appStateChange',{isActive:true});h.unlocked();assert.equal(h.calls(),0);
+  assert.equal(h.storage.get('zrDeviceLockSetupState'),'pending');
+  const reopened=harness({savedStorage:h.storage});
+  await reopened.advance(1600);reopened.unlocked();assert.equal(reopened.calls(),0);
+  assert.equal(reopened.authPages(),1);
+});
+test('first completed account arms the timer without prompting, and subsequent launches are protected',async()=>{
+  const h=harness({fresh:true});await h.advance(1600);
+  h.ctx.finishZuguOnboarding(false);
+  h.nodes.get('zrAcceptTerms').checked=true;h.ctx.acceptZuguTerms();
+  h.ctx.user={uid:'new-user',displayName:'New rider'};
+  h.ctx.zuguAccountPhoneUid='new-user';h.ctx.zuguAccountPhone='+256772123456';
+  h.ctx.home();
+  assert.match(h.app.innerHTML,/zr-dashboard/);
+  h.unlocked();assert.equal(h.calls(),0);
+  assert.equal(h.storage.get('zrDeviceLockSetupState'),'complete');
+  await h.advance(119999);h.unlocked();
+  await h.advance(1);h.locked();assert.equal(h.calls(),1);
+  await h.cancel();h.locked();
+  const reopened=harness({savedStorage:h.storage});
+  await reopened.advance(1600);reopened.locked();assert.equal(reopened.calls(),1);
+});
 test('launch, Firebase redraw, Back, outside tap, notification and modal cannot bypass cancelled authentication',async()=>{
   const h=harness();
   assert.equal(h.ctx.isZuguRideLocked(),true);
