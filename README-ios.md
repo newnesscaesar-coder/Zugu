@@ -34,3 +34,22 @@ For later edits run `npm run ios:prepare` so that Capacitor's generated Podfile,
 - Test sign-in, account switching, location permissions, map/route access, correct fare calculation, service booking including scheduled hires and WhatsApp handoff.
 - Test local notification authorization and tap handling. Remote push notifications require a separate APNs/FCM enrollment and backend that sends notifications; local reminders alone do not provide remote pushes.
 - Complete App Store privacy disclosures, privacy manifests/required-reason audits, account deletion and Apple sign-in token revocation requirements, and production device testing before submission. User account deletion and remote push handling are not implemented by this compatibility patch.
+
+## TestFlight build pipeline (Apple Developer membership required)
+
+The `ios-testflight.yml` workflow uses macOS 26 with an iOS 26 SDK, builds a Release archive for a physical iPhone (not the simulator), validates the signature/profile and exports an App Store distribution IPA, then validates and uploads it to App Store Connect. The binary and signing credentials are kept in temporary runner storage and are not published to this public repository.
+
+1. The rightful app owner enrolls in the [Apple Developer Program](https://developer.apple.com/programs/enroll/). For company enrollment, use the client's legal entity and D-U-N-S number; for an individual, use the appropriate individual enrollment. The account holder accepts the agreements/payment.
+2. In Certificates, Identifiers & Profiles, register explicit App ID `com.zuguride.app` (if available), enable Sign in with Apple, create an Apple Distribution identity and an **App Store Connect distribution** provisioning profile for that ID. Create a ZuguRide record in [App Store Connect](https://appstoreconnect.apple.com/).
+3. Retrieve the existing Firebase iOS configuration file from the registered Apple app (the iOS app registration and sign-in providers already exist). Configure the matching iOS Google OAuth callback and signing capability; repeat real-device validation. The release workflow refuses to upload without the Firebase plist.
+4. Set up a protected GitHub Actions environment called `ios-testflight`, ideally with required review and branch/tag restrictions. Enter these values as **environment secrets** (no keys or passwords in Git, chat or workflow logs):
+   - `ZR_IOS_FIREBASE_PLIST_BASE64`
+   - `ZR_IOS_TEAM_ID`
+   - `ZR_IOS_DIST_P12_BASE64` and `ZR_IOS_DIST_P12_PASSWORD`
+   - `ZR_IOS_PROFILE_BASE64`
+   - `ZR_ASC_KEY_ID`, `ZR_ASC_ISSUER_ID`, `ZR_ASC_PRIVATE_KEY_BASE64` (App Store Connect API key for authorized uploads).
+   - Optional `ZR_IOS_MAPS_KEY` and environment variable `ZR_IOS_APP_STORE_ID`.
+5. After verifying the iPhone simulator build and consciously approving a beta upload, run the workflow for the `ios-compatibility` branch if GitHub permits dispatch or push an intentional `ios-testflight-*` tag pointing to the reviewed iOS commit. Do not tag or run it until the environment is configured.
+6. Wait for Apple to process the signed upload. Complete the required TestFlight agreements, compliance questions and beta information. Add an internal tester (client's authorized App Store Connect account) or complete external TestFlight beta review and invite the tester. Install TestFlight on the iPhone and accept the invitation. Confirm that ZuguRide installs, launches and passes the real-device checks above. Only then call the iOS app installable. Public App Store publication is a separate review process.
+
+**Signing preflight:** Local tests use synthetic data only. They check the expected bundle, team, certificate, expiry, App Store profile type and Apple sign-in capability. The real Xcode archive, Apple upload and installation must still be verified using the client's actual account and device.
