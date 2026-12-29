@@ -72,7 +72,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
   publish-approved-rider:
-    if: github.ref == 'refs/heads/zugu-rider-preview' && needs.rider-android.outputs.signed == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.publish_update == true) || (github.event_name == 'push' && github.event.head_commit.message == 'Release Zugu Rider 0.3.0 real authentication and automatic updates'))
+    if: github.ref == 'refs/heads/zugu-rider-preview' && needs.rider-android.outputs.signed == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.publish_update == true) || (github.event_name == 'push' && github.event.head_commit.message == 'Release Zugu Rider 0.4.0 live dispatch and account photo'))
     needs: rider-android
     runs-on: ubuntu-latest
     permissions:
@@ -87,4 +87,4 @@ jobs:
           VERSION: ${{ needs.rider-android.outputs.version_code }}
         run: |
           mv Zugu-Rider-preview.apk Zugu-Rider.apk
-          gh release create "rider-android-$VERSION" Zugu-Rider.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Zugu Rider 0.3.0 (build $VERSION)" --latest=false --notes "Native Firebase Google sign-in, no demo session, and update checks on startup and resume. Live dispatch and wallet integration are not connected. Google account sign-in requires an Android device test."
+          gh release create "rider-android-$VERSION" Zugu-Rider.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Zugu Rider 0.4.0 (build $VERSION)" --latest=false --notes "Real Firebase account photos and approved-rider live customer booking requests, with pickup map, road ETA and estimated earnings. Includes automatic Rider-only updates. Live two-device testing is still required; wallet settlement and payment processing are not connected."
