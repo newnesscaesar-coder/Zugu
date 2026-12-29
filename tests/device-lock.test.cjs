@@ -9,7 +9,7 @@ const source = fs.readFileSync(path.join(__dirname, '../app-extras.js'), 'utf8')
 const css = fs.readFileSync(path.join(__dirname, '../app-extras.css'), 'utf8');
 const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
 
-function harness({ native = true, header = true, configured = true, savedStorage, fresh = false } = {}) {
+function harness({ native = true, header = true, configured = true, savedStorage, fresh = false, platform = "android" } = {}) {
   const nodes = new Map(), domEvents = new Map(), nativeEvents = new Map();
   const storage = savedStorage || new Map(fresh ? [] : [['zrOnboardingComplete','yes'], ['zrCustomerTermsVersion','1.0|08/12/2026']]);
   const dialogs = [], pending = [], timers = new Map();
@@ -50,9 +50,9 @@ function harness({ native = true, header = true, configured = true, savedStorage
     querySelectorAll:s=>s==='dialog[open]'?dialogs.filter(d=>d.open):[],
     addEventListener(name,fn){if(!domEvents.has(name))domEvents.set(name,[]);domEvents.get(name).push(fn);},
   };
-  const bridge={isNativePlatform:()=>native,PluginHeaders:header?[{name:'BiometricAuthNative',methods:[{name:'internalAuthenticate'}]}]:[]};
+  const bridge={isNativePlatform:()=>native,getPlatform:()=>platform,PluginHeaders:header?[{name:'BiometricAuthNative',methods:[{name:'internalAuthenticate'}]}]:[]};
   const ctx={
-    document:doc, Capacitor:bridge, user:null, esc:s=>String(s||''), __zrAuthReady:true, __ZR_OFFLINE_SCREEN_BOUND__:true,
+    document:doc, Capacitor:bridge, isZuguIOS:()=>native && platform==="ios", user:null, esc:s=>String(s||''), __zrAuthReady:true, __ZR_OFFLINE_SCREEN_BOUND__:true,
     localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
     Date:class extends Date{static now(){return time;}},
     authPage(){authPages++;app.innerHTML='SIGN IN';}, home(){app.innerHTML='HOME';}, startBooking(){bookings++;},
@@ -182,4 +182,18 @@ test('locked content is independent of app DOM and other overlays; all four orde
   assert.equal((html.match(/await bookingContactPhone\(\);if\(!phone\|\|window\.isZuguRideLocked\?\.\(\)\)return;/g)||[]).length,4);
   assert.equal(fs.readFileSync(path.join(__dirname,'../www/app-extras.js'),'utf8'),source);
   assert.equal(fs.readFileSync(path.join(__dirname,'../www/index.html'),'utf8'),html);
+});
+
+// iOS uses the same fail-closed gate and applies the two-minute background lock.
+test('iPhone: new installation skips Face ID, returning account cannot bypass a cancelled prompt',async()=>{
+  const first=harness({fresh:true,platform:'ios'});
+  await first.advance(1600);first.unlocked();assert.equal(first.calls(),0);
+  const h=harness({platform:'ios'});await h.advance(1600);h.locked();
+  assert.match(h.nodes.get('zrDeviceLockScreen').innerHTML,/Face ID, Touch ID or your iPhone passcode/);
+  await h.cancel();h.locked();
+  h.ctx.home();h.ctx.startBooking('ride');assert.equal(h.bookings(),0);
+  h.ctx.unlockZuguRide();await h.flush();await h.accept();h.unlocked();
+  h.nativeEvent('appStateChange',{isActive:false});await h.advance(120000);
+  h.nativeEvent('appStateChange',{isActive:true});await h.flush();h.locked();
+  await h.cancel();h.locked();assert.equal(h.exits(),0);
 });

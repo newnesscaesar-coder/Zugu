@@ -172,10 +172,11 @@
       current.disabled=false;
       current.onclick=()=>{
         if(!live())return;
-        if(!navigator.geolocation){status.textContent='Location is unavailable. Search or tap the map instead.';return}
+        const geo=window.zuguGeolocation?.()||navigator.geolocation;
+        if(!geo){status.textContent='Location is unavailable. Search or tap the map instead.';return}
         const token=++revision;
         current.disabled=true;status.textContent='Finding your location…';
-        navigator.geolocation.getCurrentPosition(pos=>{
+        geo.getCurrentPosition(pos=>{
           if(!live())return;
           current.disabled=false;if(revision===token)showPoint({lat:pos.coords.latitude,lng:pos.coords.longitude},'My current location',true,true);
         },()=>{

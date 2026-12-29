@@ -1,0 +1,23 @@
+/* Applied only in the native iOS WebView. The existing dark design is retained. */
+html.zr-ios { color-scheme: dark; -webkit-tap-highlight-color: transparent; }
+html.zr-ios body { overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
+html.zr-ios input, html.zr-ios textarea, html.zr-ios select { font-size: max(16px, 1em); }
+html.zr-ios .zr-apple-signin {
+  display: flex; justify-content: center; align-items: center;
+  min-height: 48px; margin-top: 10px; color: #000; background: #fff;
+  border: 1px solid #fff; font-weight: 600;
+}
+html.zr-ios .zr-apple-mark { margin-right: 8px; font-size: 22px; line-height: 1; }
+html.zr-ios .zr-apple-signin:disabled { opacity: .6; }
+html.zr-ios #app.zr-booking-mode .zr-map-topbar {
+  top: max(12px, calc(env(safe-area-inset-top) + 8px));
+}
+html.zr-ios #app.zr-booking-mode .zr-map-stage { min-height: 300px; }
+html.zr-ios .zr-home-nav { bottom: max(8px, env(safe-area-inset-bottom)); }
+html.zr-ios .zr-lock-screen { overflow-y: auto; }
+html.zr-ios .zr-update-dialog {
+  max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 32px);
+}
+@media(max-height: 700px) {
+  html.zr-ios #app.zr-booking-mode .zr-map-stage { height: 56dvh; min-height: 275px; }
+}

@@ -68,10 +68,17 @@
     const classes = [
       ['standard','Standard','Up to 4 seats','car'],
       ['xl','XL / Family','Up to 6 seats','family'],
-      ['premium','Executive','Premium comfort','crown']
+      ['premium','Premium','Executive comfort','crown']
     ];
     function render() {
       const car = mode === 'car';
+      const carArt = {
+        standard: ['assets/ride-car-clean.webp', 'Standard ZuguRide SUV'],
+        xl: ['assets/ride-car-xl.webp', 'XL family ZuguRide SUV'],
+        premium: ['assets/ride-car-premium.webp', 'Premium ZuguRide executive sedan']
+      };
+      const artwork = car ? carArt[category] : ['assets/ride-boda-clean.webp', 'ZuguRide boda'];
+      app.classList.remove('zr-home-mode', 'zr-booking-mode', 'zr-more-page');
       app.classList.add('zr-ride-picker-mode');
       app.innerHTML = '<section class="zr-ride-picker" aria-label="Ride options">' +
         '<header class="zr-ride-header"><button type="button" class="zr-round" data-back aria-label="Back">' + icon('back') + '</button>' +
@@ -81,9 +88,13 @@
         '<button type="button" data-map><span class="zr-pin zr-pickup-pin" aria-hidden="true">●</span><span><small>Pickup location</small><strong>Current location</strong></span><i>' + icon('locate') + '</i></button>' +
         '<div class="zr-drop-row"><button type="button" class="zr-drop-map" data-map><span class="zr-pin zr-dropoff-pin" aria-hidden="true">●</span><span><small>Drop-off location</small><strong class="zr-destination">Where are you going?</strong></span></button>' +
         '<button type="button" class="zr-later-button" data-schedule aria-label="Schedule for Later" aria-pressed="' + !!scheduledAt + '">' + icon('calendar') + '<span>Later</span></button></div></div>' +
-        '<div class="zr-ride-vehicle-stage ' + (car ? 'is-car' : 'is-boda') + '" tabindex="0" role="group" aria-label="' + (car ? 'Car' : 'Boda') + ' artwork. Swipe or use arrow keys to switch vehicle.">' +
-        '<div class="zr-art-crop"><img draggable="false" src="assets/ride-' + mode + '-clean.webp" alt="' + (car ? 'Lime green ZuguRide SUV' : 'Lime green ZuguRide boda') + ' from your reference"></div></div>' +
-        '<button type="button" class="zr-switch-ride" data-switch>' + icon('hand') + '<span>Use ' + (car ? 'boda' : 'car') + ' instead</span><b aria-hidden="true">››</b></button>' +
+        '<div class="zr-ride-vehicle-stage ' + (car ? 'is-car' : 'is-boda') + (car && category !== 'standard' ? ' has-category-art' : '') + '" tabindex="0" role="group" aria-label="' + (car ? 'Car' : 'Boda') + ' artwork. Swipe or use arrow keys to switch vehicle.">' +
+        '<div class="zr-art-crop"><img draggable="false" src="' + artwork[0] + '" alt="' + artwork[1] + '"></div></div>' +
+        '<button type="button" class="zr-switch-ride ' + (car ? 'to-boda' : 'to-car') + '" data-switch>' +
+          '<svg class="zr-swipe-hand" viewBox="0 0 44 40" aria-hidden="true" focusable="false">' +
+          '<g class="zr-swipe-direction"' + (car ? ' transform="translate(44 0) scale(-1 1)"' : '') + '><path d="M6 10 Q22 -1 37 9 M30 3l7 6-8 3"/></g>' +
+          '<path d="M18 25 13 13a2.4 2.4 0 0 1 4.5-1.7l5 11-1-4a2.2 2.2 0 0 1 4.2-1l1 3a2.2 2.2 0 0 1 4.1-.5l1 3a2.2 2.2 0 0 1 4.1 0l1.5 5c1 4-1 7-2 9l-10 2c-3-2-5-4-7-6l-6-7a2.4 2.4 0 0 1 3.5-3l3 3"/></svg>' +
+          '<span>Slide to book a ' + (car ? 'Boda' : 'car') + '</span><b aria-hidden="true">' + (car ? '‹‹' : '››') + '</b></button>' +
         (car ? '<div class="zr-ride-classes"><h2>Car options</h2><div class="zr-ride-class-grid">' +
           classes.map(([id,label,desc,ic]) => '<button type="button" data-class="' + id + '" aria-pressed="' + (category === id) + '"><span class="zr-class-check">' + (category === id ? icon('check') : '') + '</span>' + icon(ic) + '<strong>' + label + '</strong><small>' + desc + '</small></button>').join('') +
           '</div></div>' :
@@ -91,15 +102,37 @@
         '<div class="zr-ride-fare"><span>' + icon('wallet') + '<span><small>Fare from</small><strong>UGX ' + (car ? ({standard:'6,000',xl:'8,000',premium:'12,000'}[category]) : '2,000') + '</strong></span></span>' +
         '<span>' + icon('clock') + '<span><small>Estimated time</small><strong>After route</strong></span></span></div>' +
         '<button type="button" class="zr-ride-find" data-book>Find a ' + (car ? 'Car' : 'Boda') + ' ' + icon('arrow') + '</button>' +
-        '<figure class="zr-ride-scenery"><img src="assets/' + (car ? 'home-scenic-footer.webp' : 'home-rider-sunset.webp') + '" alt="Kampala at sunset"></figure></section>';
+        '<figure class="zr-ride-scenery"><img src="assets/' + (car ? 'home-scenic-footer.webp' : 'home-rider-sunset.webp') + '" alt="Kampala at sunset"></figure></section>' +
+        window.zuguMainNavigation('Book');
       const on = (selector, fn) => app.querySelectorAll(selector).forEach(el => el.addEventListener('click', fn));
       const book = () => callbacks.book(mode, category, {shared:!car && shared, scheduledAt:scheduledAt});
       const switchMode = () => { mode = car ? 'boda' : 'car'; render(); };
       on('[data-back]', () => { app.classList.remove('zr-ride-picker-mode'); callbacks.back(); });
       on('[data-support]', () => { app.classList.remove('zr-ride-picker-mode'); window.showZuguPage('Support'); });
       on('[data-map], [data-book]', book);
-      on('[data-switch]', switchMode);
-      on('[data-class]', e => { category = e.currentTarget.dataset.class; render(); });
+      const switchHint = app.querySelector('[data-switch]');
+      let hintStart = null, hintMoved = false;
+      switchHint.addEventListener('pointerdown', e => {
+        hintStart = {x:e.clientX, y:e.clientY};
+        hintMoved = false;
+        switchHint.setPointerCapture(e.pointerId);
+      });
+      switchHint.addEventListener('pointerup', e => {
+        if (!hintStart) return;
+        const dx = e.clientX - hintStart.x, dy = e.clientY - hintStart.y;
+        hintStart = null;
+        if (Math.abs(dx) > 35 && Math.abs(dx) > Math.abs(dy)) {
+          hintMoved = true;
+          switchMode();
+        }
+      });
+      switchHint.addEventListener('pointercancel', () => { hintStart = null; });
+      switchHint.addEventListener('click', () => { if (!hintMoved) switchMode(); hintMoved = false; });
+      on('[data-class]', e => {
+        category = e.currentTarget.dataset.class;
+        render();
+        app.querySelector('[data-class="' + category + '"]').focus({preventScroll:true});
+      });
       on('[data-shared]', () => { shared = !shared; render(); });
       on('[data-schedule]', () => {
         const d = modal('Schedule for later', '<p>Choose your preferred pickup date and time.</p><form><input type="datetime-local" required aria-label="Pickup date and time"><div class="zr-dialog-actions"><button type="button" data-clear>Clear</button><button type="submit" class="zr-dialog-primary">Save</button></div></form>');

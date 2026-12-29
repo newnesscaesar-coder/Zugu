@@ -36,6 +36,7 @@ jobs:
           cp hire-catalogue.js hire-catalogue.css heavy-machinery.js heavy-machinery.css www/
           cp -R assets/hire-reference assets/hire-cars assets/heavy-machinery www/assets/
           cp app-config.js www/app-config.js
+          cp ios-compatibility.js ios-compatibility.css ios-build-config.js www/
           cp app-update.js www/app-update.js
           cp app-extras.js www/app-extras.js
           cp app-extras.css www/app-extras.css

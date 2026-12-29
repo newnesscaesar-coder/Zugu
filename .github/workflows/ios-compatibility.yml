@@ -1,20 +1,69 @@
 name: iOS compatibility
 on:
   workflow_dispatch:
+  push:
+    branches: [ios-compatibility]
 permissions:
   contents: read
+concurrency:
+  group: zuguride-ios-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   simulator:
     runs-on: macos-15
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm ci
-      - run: npm install --no-save --package-lock=false @capacitor/ios@7.4.3
-      - run: npm run build:auth
-      - run: npx cap add ios
-      - run: npx cap sync ios
-      - run: xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install locked dependencies
+        run: |
+          npm ci --no-audit --no-fund
+          python -m pip install Pillow
+      - name: Prepare current ZuguRide source and run tests
+        run: |
+          npm run prepare:web
+          npm test
+          npm run build:auth
+      - name: Generate native iOS project
+        env:
+          ZR_IOS_FIREBASE_PLIST_BASE64: ${{ secrets.ZR_IOS_FIREBASE_PLIST_BASE64 }}
+          ZR_IOS_MAPS_KEY: ${{ secrets.ZR_IOS_MAPS_KEY }}
+          ZR_IOS_APP_STORE_ID: ${{ vars.ZR_IOS_APP_STORE_ID }}
+        run: |
+          npx cap add ios
+          python scripts/configure-ios.py
+          cd ios/App
+          pod install
+      - name: Compile unsigned iPhone simulator app
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/zuguride-ios" CODE_SIGNING_ALLOWED=NO build
+      - name: Launch smoke test (no real account or booking)
+        run: |
+          set -eu
+          device=$(xcrun simctl list devices available -j | python -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next((v["udid"] for devices in d.values() for v in devices if v.get("isAvailable") and v["name"].startswith("iPhone")), ""))')
+          test -n "$device"
+          xcrun simctl boot "$device" || true
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" "$RUNNER_TEMP/zuguride-ios/Build/Products/Debug-iphonesimulator/App.app"
+          xcrun simctl launch "$device" com.zuguride.app
+          sleep 12
+          mkdir -p output
+          xcrun simctl io "$device" screenshot output/ZuguRide-iOS-simulator.png
+          xcrun simctl terminate "$device" com.zuguride.app
+      - name: Package simulator app
+        if: success()
+        run: |
+          mkdir -p output
+          ditto -c -k --keepParent "$RUNNER_TEMP/zuguride-ios/Build/Products/Debug-iphonesimulator/App.app" output/ZuguRide-iOS-simulator.zip
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: ZuguRide-iOS-simulator
+          path: output/*
+          retention-days: 7

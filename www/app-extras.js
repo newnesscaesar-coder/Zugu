@@ -23,6 +23,7 @@
   // Established installations remain locked before Firebase restores the session.
   var nativeDevice = !!((window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) ||
     (window.ZRAuth && window.ZRAuth.Capacitor && window.ZRAuth.Capacitor.isNativePlatform()));
+  var iosDevice = !!(window.isZuguIOS && window.isZuguIOS());
   var deviceLockStateKey = 'zrDeviceLockSetupState';
   var deviceLockEnabled = false;
   if (nativeDevice) {
@@ -499,7 +500,7 @@
     else {
       var status = document.getElementById('zrUpdateStatus');
       var check = document.getElementById('zrUpdateCheckButton');
-      if (status) status.textContent = 'Update checks are available in the installed Android app.';
+      if (status) status.textContent = 'Update checks are available in the installed app.';
       if (check) check.disabled = true;
     }
   }
@@ -579,10 +580,10 @@
       var permission = await plugin.checkPermissions();
       if (permission.display !== 'granted') permission = await plugin.requestPermissions();
       if (permission.display !== 'granted') return;
-      await plugin.createChannel({id:'zuguride_updates',name:'ZuguRide updates',description:'Ride, booking, and app update alerts',importance:3});
+      if (!iosDevice) await plugin.createChannel({id:'zuguride_updates',name:'ZuguRide updates',description:'Ride, booking, and app update alerts',importance:3});
       await plugin.schedule({notifications:[{
         id:deviceNotificationId(item.key),title:item.title || 'ZuguRide update',body:item.body || '',
-        schedule:{at:new Date(Date.now()+900)},channelId:'zuguride_updates',
+        schedule:{at:new Date(Date.now()+1200)},...(iosDevice ? {} : {channelId:'zuguride_updates'}),
         extra:{key:item.key,type:item.type || 'general'}
       }]});
     } catch (error) { console.debug('ZuguRide device notification unavailable',error); }
@@ -732,7 +733,7 @@
       lockScreen.setAttribute('role', 'dialog');
       lockScreen.setAttribute('aria-modal', 'true');
       lockScreen.setAttribute('aria-labelledby', 'zrLockTitle');
-      lockScreen.innerHTML = '<div class="zr-lock-icon" aria-hidden="true">🔒</div><div class="eyebrow">ZuguRide security</div><h1 class="title" id="zrLockTitle">App locked</h1><p class="sub">Unlock with your fingerprint or your phone PIN, pattern or password.</p><button type="button" class="btn primary" id="zrUnlockButton">Unlock ZuguRide</button><p class="small" id="zrLockMessage" role="status" aria-live="polite"></p>';
+      lockScreen.innerHTML = '<div class="zr-lock-icon" aria-hidden="true">🔒</div><div class="eyebrow">ZuguRide security</div><h1 class="title" id="zrLockTitle">App locked</h1><p class="sub">Unlock with ' + (iosDevice ? 'Face ID, Touch ID or your iPhone passcode.' : 'your fingerprint or your phone PIN, pattern or password.') + '</p><button type="button" class="btn primary" id="zrUnlockButton">Unlock ZuguRide</button><p class="small" id="zrLockMessage" role="status" aria-live="polite"></p>';
       document.body.appendChild(lockScreen);
       lockScreen.querySelector('button').addEventListener('click', window.unlockZuguRide);
       lockScreen.querySelector('button').focus();
@@ -758,7 +759,7 @@
     screenLock();
     if (!nativeDevice) {
       var previewMessage = document.getElementById('zrLockMessage');
-      if (previewMessage) previewMessage.textContent = 'Preview mode: Android device authentication is available in the installed app.';
+      if (previewMessage) previewMessage.textContent = 'Preview mode: device authentication is available in the installed app.';
       return;
     }
     var biometric = window.ZRAuth && window.ZRAuth.BiometricAuth;
@@ -783,7 +784,7 @@
     try {
       var available = await biometric.checkBiometry();
       if (!available || (!available.isAvailable && !available.deviceIsSecure)) {
-        if (message) message.textContent = 'Set up a PIN, pattern, password or fingerprint in your phone security settings, then try again.';
+        if (message) message.textContent = iosDevice ? 'Set up a passcode, Face ID or Touch ID in Settings, then try again.' : 'Set up a PIN, pattern, password or fingerprint in your phone security settings, then try again.';
         return;
       }
       await biometric.authenticate({
@@ -959,7 +960,7 @@
     if (name === 'About') return aboutPage();
     if (name === 'Report bug') return reportBugPage();
     if (name === 'Security') {
-      app.innerHTML = pageHeader('App Security') + '<section class="card"><h1 class="title">Screen lock</h1><p class="sub">After initial account setup, ZuguRide requires device authentication on subsequent launches and locks after 2 minutes of inactivity, including in the background. Use fingerprint or your phone PIN, pattern or password.</p><button class="btn primary" onclick="lockZuguRide()">Lock ZuguRide now</button></section>' + linksBar('More');
+      app.innerHTML = pageHeader('App Security') + '<section class="card"><h1 class="title">Screen lock</h1><p class="sub">After initial account setup, ZuguRide requires device authentication on subsequent launches and locks after 2 minutes of inactivity, including in the background. Use ' + (iosDevice ? 'Face ID, Touch ID or your iPhone passcode.' : 'fingerprint or your phone PIN, pattern or password.') + '</p><button class="btn primary" onclick="lockZuguRide()">Lock ZuguRide now</button></section>' + linksBar('More');
       return;
     }
     if (name === 'Profile') {
@@ -1040,7 +1041,7 @@
         toast.textContent='Press back again to exit';
         window.setTimeout(function(){ if(toast&&toast.parentNode)toast.remove(); },1900);
       }
-      window.ZRAuth.App.addListener('backButton', function () {
+      if (!iosDevice) window.ZRAuth.App.addListener('backButton', function () {
         if (appLocked || document.querySelector('#zrLaunchScreen')) return;
         if (app.querySelector('.zr-consent-backdrop')) return;
         if (app.querySelector('.zr-onboarding')) {
