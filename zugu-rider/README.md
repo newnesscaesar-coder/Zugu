@@ -46,3 +46,12 @@ the notification opens the real pickup marker and GPS-to-pickup road ETA. It sho
 the customer fare and estimated service earnings net of the established commission.
 See `../dispatch/README.md` for preview customer and Firestore deployment steps.
 The rider must be approved by a trusted administrator, not by sign-in alone.
+
+## 0.5.0 live location
+Real Google Maps uses the same standard road-map styling as the customer app.
+An approved assigned rider shares fresh GPS fixes only during an accepted booking,
+while Zugu Rider is in the foreground. Customer tracking shows the road ETA and
+pickup distance, hides stale positions, and stops when the booking ends. The
+nested booking location rules were validated with the Firestore emulator. Device
+GPS and real two-phone booking verification remain required; background location
+and payment settlement are not included.
