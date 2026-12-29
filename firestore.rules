@@ -1,44 +1,132 @@
+// Additive, isolated dispatch rules; existing customer data rules are preserved.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function signed() { return request.auth != null; }
+    function owner(uid) { return signed() && request.auth.uid == uid; }
     match /customerProfiles/{uid} {
-      function isOwner() {
-        return request.auth != null && request.auth.uid == uid;
-      }
       function validContact() {
-        return request.resource.data.keys().hasOnly(['phone', 'updatedAt'])
-          && request.resource.data.keys().hasAll(['phone', 'updatedAt'])
+        return request.resource.data.keys().hasOnly(['phone','updatedAt'])
+          && request.resource.data.keys().hasAll(['phone','updatedAt'])
           && request.resource.data.phone is string
-          && request.resource.data.phone.matches('^[+][1-9][0-9]{7,14}
-      allow create: if request.auth != null
-        && request.resource.data.riderUid == request.auth.uid
-        && request.resource.data.rideType in ['boda', 'car']
-        && request.resource.data.status == 'searching'
-        && request.resource.data.distanceKm is number
-        && request.resource.data.estimatedFareUGX is int;
-      allow read: if request.auth != null
-        && resource.data.riderUid == request.auth.uid;
-      allow update, delete: if false;
-    }
-  }
-}
-)
+          && request.resource.data.phone.matches('^[+][1-9][0-9]{7,14}$')
           && request.resource.data.updatedAt == request.time;
       }
-      allow get: if isOwner();
-      allow create, update: if isOwner() && validContact();
+      allow get: if owner(uid);
+      allow create, update: if owner(uid) && validContact();
       allow list, delete: if false;
     }
     match /rideRequests/{rideId} {
-      allow create: if request.auth != null
+      allow create: if signed()
         && request.resource.data.riderUid == request.auth.uid
-        && request.resource.data.rideType in ['boda', 'car']
+        && request.resource.data.rideType in ['boda','car']
         && request.resource.data.status == 'searching'
         && request.resource.data.distanceKm is number
         && request.resource.data.estimatedFareUGX is int;
-      allow read: if request.auth != null
-        && resource.data.riderUid == request.auth.uid;
+      allow read: if signed() && resource.data.riderUid == request.auth.uid;
       allow update, delete: if false;
+    }
+
+    function riderPath(uid) {
+      return /databases/$(database)/documents/dispatchRidersV1/$(uid);
+    }
+    function orderPath(uid) {
+      return /databases/$(database)/documents/dispatchOrdersV1/$(uid);
+    }
+    function allowedService(s, v) {
+      return (s == 'ride' && v in ['boda','standard','xl','premium'])
+        || (s == 'deliver' && v in ['boda','tukutuku','pickup','van','light-truck','medium-truck','large-truck']);
+    }
+    function point(p) {
+      return p is map && p.keys().hasOnly(['lat','lng','label'])
+        && p.keys().hasAll(['lat','lng','label'])
+        && p.lat is number && p.lat >= -90 && p.lat <= 90
+        && p.lng is number && p.lng >= -180 && p.lng <= 180
+        && p.label is string && p.label.size() > 0 && p.label.size() <= 240;
+    }
+    function terminal(s) { return s in ['declined','cancelled','completed']; }
+    function active(s) { return s in ['offered','accepted']; }
+    function approved(uid) { return exists(riderPath(uid)) && get(riderPath(uid)).data.approved == true; }
+    function eligible(r, o) {
+      return r.approved == true && r.online == true && r.offerId == ''
+        && r.heartbeatAt is timestamp && r.heartbeatAt >= request.time - duration.value(3,'m')
+        && (o['service'] + ':' + o.vehicle) in r.services;
+    }
+    function validNewOrder(uid, o) {
+      return owner(uid) && o.keys().hasOnly(['requestId','customerUid','assignedRiderUid','service','vehicle','pickup','destination','fareUGX','serviceChargeUGX','tripMinutes','tripKm','status','createdAt','updatedAt'])
+        && o.keys().hasAll(['requestId','customerUid','assignedRiderUid','service','vehicle','pickup','destination','fareUGX','serviceChargeUGX','tripMinutes','tripKm','status','createdAt','updatedAt'])
+        && o.requestId is string && o.requestId.size() == 36
+        && o.customerUid == uid && o.assignedRiderUid is string && o.assignedRiderUid != uid
+        && allowedService(o['service'],o.vehicle)
+        && point(o.pickup) && point(o.destination)
+        && o.fareUGX is int && o.fareUGX > 0 && o.fareUGX <= 100000000
+        && o.serviceChargeUGX is int && o.serviceChargeUGX > 0 && o.serviceChargeUGX <= o.fareUGX
+        && (o['service'] != 'ride' || o.serviceChargeUGX == o.fareUGX)
+        && o.tripMinutes is int && o.tripMinutes >= 1 && o.tripMinutes <= 10080
+        && o.tripKm is number && o.tripKm >= 0 && o.tripKm <= 3000
+        && o.status == 'offered' && o.createdAt == request.time && o.updatedAt == request.time
+        && eligible(get(riderPath(o.assignedRiderUid)).data,o)
+        && getAfter(riderPath(o.assignedRiderUid)).data.offerId == uid;
+    }
+    match /dispatchRidersV1/{uid} {
+      // Admin creates/approves these anonymous availability records. No rider can approve themself.
+      allow get: if signed() && (owner(uid) || resource.data.approved == true);
+      allow list: if signed() && resource.data.approved == true && resource.data.online == true && request.query.limit <= 30;
+      allow create, delete: if false;
+      function presence() {
+        return owner(uid) && resource.data.approved == true
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['online','heartbeatAt'])
+          && request.resource.data.online is bool && request.resource.data.heartbeatAt == request.time;
+      }
+      function reserveOrder(o) {
+        return o.customerUid == request.auth.uid && o.assignedRiderUid == uid
+          && o.status == 'offered' && o.createdAt == request.time && eligible(resource.data,o);
+      }
+      function reserve() {
+        return !owner(uid) && resource.data.offerId == ''
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['offerId'])
+          && request.resource.data.offerId == request.auth.uid
+          && reserveOrder(getAfter(orderPath(request.auth.uid)).data);
+      }
+      function releasedOrder(customer,o) {
+        return o.customerUid == customer && o.assignedRiderUid == uid
+          && terminal(o.status) && o.updatedAt == request.time;
+      }
+      function release() {
+        let customer = resource.data.offerId;
+        return customer is string && customer != ''
+          && (owner(uid) || owner(customer))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['offerId'])
+          && request.resource.data.offerId == ''
+          && releasedOrder(customer,getAfter(orderPath(customer)).data);
+      }
+      allow update: if signed() && (presence() || reserve() || release());
+    }
+    match /dispatchOrdersV1/{uid} {
+      // Only the customer and their approved assigned rider can read exact pickup/destination.
+      function assigned() {
+        return signed() && resource.data.assignedRiderUid == request.auth.uid
+          && approved(request.auth.uid) && active(resource.data.status);
+      }
+      allow get: if owner(uid) || assigned();
+      allow list, delete: if false;
+      allow create: if validNewOrder(uid,request.resource.data);
+      function transition() {
+        let old = resource.data;
+        let next = request.resource.data;
+        let rid = old.assignedRiderUid;
+        return next.diff(old).affectedKeys().hasOnly(['status','updatedAt']) && next.updatedAt == request.time
+          && (
+            (assigned() && old.status == 'offered' && next.status == 'accepted')
+            || (assigned() && old.status == 'offered' && next.status == 'declined')
+            || (assigned() && old.status == 'accepted' && next.status == 'completed')
+            || (owner(uid) && active(old.status) && next.status == 'cancelled')
+          )
+          && (terminal(next.status)
+            ? getAfter(riderPath(rid)).data.offerId == ''
+            : getAfter(riderPath(rid)).data.offerId == uid);
+      }
+      allow update: if (terminal(resource.data.status) && request.resource.data.requestId != resource.data.requestId && validNewOrder(uid,request.resource.data)) || transition();
     }
   }
 }

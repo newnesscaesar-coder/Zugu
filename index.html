@@ -9,6 +9,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="customer-dispatch.js"></script>
 <link rel="stylesheet" href="home-dark-reference.css">
 <link rel="stylesheet" href="dark-theme.css">
 <link rel="stylesheet" href="navigation-refinements.css">
@@ -274,7 +275,7 @@ function updateDeliveryQuote(){
   }
   route.quote={km:km,rate:rate,baseFare:baseFare,stopFee:stopFee,waitingMinutes:waitingMinutes,waitingFee:waitingFee,helpers:helpers,helperHours:hours,helperFee:helperFee,tolls:tolls,amount:total};
   var button=document.getElementById('requestBtn'),confirmed=document.getElementById('deliveryHelperConfirm')?.checked;
-  if(button){button.disabled=helpers>0&&!confirmed;button.textContent=helpers>0&&!confirmed?'Confirm helper charge to continue':'Send delivery order to WhatsApp';}
+  if(button){button.disabled=helpers>0&&!confirmed;button.textContent=helpers>0&&!confirmed?'Confirm helper charge to continue':'Request delivery';}
 }
 async function requestDelivery(){
   if(window.isZuguRideLocked?.())return;
@@ -282,6 +283,7 @@ async function requestDelivery(){
   var phone=await bookingContactPhone();if(!phone||window.isZuguRideLocked?.())return;
   var q=route.quote,b=document.getElementById('requestBtn');
   if(q.helpers>0&&!document.getElementById('deliveryHelperConfirm')?.checked){setStatus('Confirm the extra helper charge before sending the order.');return}
+  if(!deliveryStop&&!q.helpers&&!q.waitingMinutes&&!q.tolls&&!window.ZuguRideTripOptions?.scheduledAt){const v=({tuktuk:'tukutuku',light:'light-truck',medium:'medium-truck',large:'large-truck'})[deliveryVehicle]||deliveryVehicle;if(await sendLiveDispatch('deliver',v,q,b))return}
   b.disabled=true;b.textContent='Opening WhatsApp…';
   var passenger=user?(user.displayName||user.email||'ZuguRide customer'):'ZuguRide customer';
   var message=[
@@ -369,6 +371,7 @@ async function requestRide(){
   if(!pickup||!destination||!route||!route.quote){setStatus('Set your pickup and destination first.');return}
   const phone=await bookingContactPhone();if(!phone||window.isZuguRideLocked?.())return;
   const q=route.quote,b=document.getElementById('requestBtn');
+  if(!window.ZuguRideTripOptions?.scheduledAt&&!window.ZuguRideTripOptions?.shared){if(await sendLiveDispatch('ride',selected==='boda'?'boda':carClass,q,b))return}
   b.disabled=true;b.textContent='Opening WhatsApp…';
   const passenger=user?(user.displayName||user.email||'ZuguRide customer'):'ZuguRide customer';
   const vehicle=selected==='boda'?'Boda boda':RATE[carClass].label;
@@ -408,6 +411,41 @@ async function requestRide(){
     setStatus('Could not open WhatsApp. Check that WhatsApp or a browser is available, then try again.');
   }
 }
+
+function dispatchPoint(value){const pos=mapPoint(value.location);return {lat:pos.lat,lng:pos.lng,label:String(value.label||'Pickup location').slice(0,240)}}
+async function sendLiveDispatch(service,vehicle,q,button){
+ if(!window.ZuguDispatch||!db||!user?.uid){setStatus('Sign in to request a rider.');return true}
+ // Ask at the booking decision, not when looking at a destination.
+ if(!window.confirm('Request an available Zugu rider? Your selected pickup and destination will be shared only with the assigned rider.'))return true;
+ if(window.isZuguRideLocked?.())return true;
+ const bookingUid=user.uid;
+ button.disabled=true;button.textContent='Finding a rider…';
+ try{
+  const result=await window.ZuguDispatch.submit(db,user,{service,vehicle,pickup:dispatchPoint(pickup),destination:dispatchPoint(destination),fareUGX:Math.round(q.amount),serviceChargeUGX:Math.round(q.amount-(q.tolls||0)),tripKm:q.km,tripMinutes:Math.max(1,Math.ceil(q.minutes||route.durationMillis/60000))});
+  if(window.isZuguRideLocked?.()||user?.uid!==bookingUid)return true;
+  if(result.kind==='no-rider'){button.disabled=false;button.textContent='Request again';setStatus('No approved online rider is available right now.');return !window.confirm('No rider is online. Send your request to Zugu support through WhatsApp instead?')}
+  showDispatchStatus();return true;
+ }catch(e){button.disabled=false;button.textContent='Check / retry booking';setStatus('Could not confirm live dispatch. Check your connection and retry; do not submit a duplicate booking.');return true}
+}
+function showDispatchStatus(){
+ if(!db||!user?.uid||window.isZuguRideLocked?.())return;
+ stopRideStatus();
+ app.classList.remove('zr-home-mode','zr-booking-mode','zr-ride-picker-mode');
+ app.innerHTML=brand()+'<div class="card" style="margin-top:25px"><div class="eyebrow">ZuguRide booking</div><h1 class="title" id="dispatchTitle">Checking booking…</h1><p class="sub" id="dispatchInfo"></p><strong id="dispatchFare"></strong><button class="btn secondary" id="cancelDispatch" style="display:none;margin-top:18px">Cancel booking</button><button class="btn secondary" onclick="stopRideStatus();home()">Back to home</button></div>';
+ const uid=user.uid,ref=db.collection('dispatchOrdersV1').doc(uid);
+ rideStatusUnsub=ref.onSnapshot({includeMetadataChanges:true},snapshot=>{
+   const heading=document.getElementById('dispatchTitle'),info=document.getElementById('dispatchInfo'),fare=document.getElementById('dispatchFare'),cancel=document.getElementById('cancelDispatch');
+   if(!heading||!info||!fare||!cancel||user?.uid!==uid)return;
+   if(snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites){heading.textContent='Checking booking…';cancel.style.display='none';return}
+   const job=snapshot.data();if(!job){heading.textContent='No current booking';info.textContent='Request a ride or delivery to begin.';return}
+   const states={offered:['Rider notified','Waiting for the assigned rider to accept.'],accepted:['Rider accepted','Your rider has received your pickup location.'],declined:['Rider unavailable','You may request another rider.'],cancelled:['Booking cancelled','Your request was cancelled.'],completed:['Booking completed','No electronic payment was processed by this booking.']};
+   const state=states[job.status]||['Checking booking',''];
+   heading.textContent=state[0];info.textContent=state[1];fare.textContent='Estimated fare: UGX '+job.fareUGX.toLocaleString('en-UG');
+   cancel.style.display=['offered','accepted'].includes(job.status)?'block':'none';
+   cancel.onclick=async()=>{if(!window.confirm('Cancel this booking?')||window.isZuguRideLocked?.()||user?.uid!==uid)return;cancel.disabled=true;try{await window.ZuguDispatch.cancel(db,user,job.requestId)}catch(e){info.textContent='Cancellation could not be confirmed. Retry when connected.'}finally{cancel.disabled=false}};
+ },()=>{const info=document.getElementById('dispatchInfo');if(info)info.textContent='Could not connect to live dispatch.'});
+}
+
 function stopRideStatus(){if(rideStatusUnsub){rideStatusUnsub();rideStatusUnsub=null}}
 function showRideStatus(id,q){
   stopRideStatus();
