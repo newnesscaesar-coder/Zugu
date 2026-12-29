@@ -50,18 +50,18 @@ service cloud.firestore {
     function eligible(r, o) {
       return r.approved == true && r.online == true && r.offerId == ''
         && r.heartbeatAt is timestamp && r.heartbeatAt >= request.time - duration.value(3,'m')
-        && (o.service + ':' + o.vehicle) in r.services;
+        && (o['service'] + ':' + o.vehicle) in r.services;
     }
     function validNewOrder(uid, o) {
       return owner(uid) && o.keys().hasOnly(['requestId','customerUid','assignedRiderUid','service','vehicle','pickup','destination','fareUGX','serviceChargeUGX','tripMinutes','tripKm','status','createdAt','updatedAt'])
         && o.keys().hasAll(['requestId','customerUid','assignedRiderUid','service','vehicle','pickup','destination','fareUGX','serviceChargeUGX','tripMinutes','tripKm','status','createdAt','updatedAt'])
         && o.requestId is string && o.requestId.size() == 36
         && o.customerUid == uid && o.assignedRiderUid is string && o.assignedRiderUid != uid
-        && allowedService(o.service,o.vehicle)
+        && allowedService(o['service'],o.vehicle)
         && point(o.pickup) && point(o.destination)
         && o.fareUGX is int && o.fareUGX > 0 && o.fareUGX <= 100000000
         && o.serviceChargeUGX is int && o.serviceChargeUGX > 0 && o.serviceChargeUGX <= o.fareUGX
-        && (o.service != 'ride' || o.serviceChargeUGX == o.fareUGX)
+        && (o['service'] != 'ride' || o.serviceChargeUGX == o.fareUGX)
         && o.tripMinutes is int && o.tripMinutes >= 1 && o.tripMinutes <= 10080
         && o.tripKm is number && o.tripKm >= 0 && o.tripKm <= 3000
         && o.status == 'offered' && o.createdAt == request.time && o.updatedAt == request.time
