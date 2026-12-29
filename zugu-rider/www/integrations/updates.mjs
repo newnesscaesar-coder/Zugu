@@ -26,3 +26,8 @@ export async function fetchRiderRelease(installedBuild,fetcher=fetch){
   }
   return selectRiderRelease(releases,installedBuild);
 }
+
+// Independent of sign-in. Remember a visible prompt only for the current app session.
+export function shouldPromptUpdate(release,{manual=false,modalOpen=false,shownTag=null}={}){
+  return !!release&&!modalOpen&&(manual||shownTag!==release.tag);
+}

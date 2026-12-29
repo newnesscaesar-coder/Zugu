@@ -2,13 +2,14 @@ import { initializeApp } from 'firebase/app';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
   sendPasswordResetEmail, signInWithPopup, GoogleAuthProvider, signInWithCredential, signOut, updateProfile } from 'firebase/auth';
 import { Capacitor } from '@capacitor/core';
+import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { Geolocation } from '@capacitor/geolocation';
 const config=window.RIDER_CONFIG||{};
 let auth=null;
 try{if(config.firebase?.apiKey)auth=getAuth(initializeApp(config.firebase,'zugu-rider'))}catch(e){console.warn('Rider account setup unavailable.')}
-function requireAuth(){if(!auth)throw Error('Account service is not configured. Use the demo preview for now.');return auth}
+function requireAuth(){if(!auth)throw Error('Account service is unavailable. Please contact Zugu support.');return auth}
 export const authService={
   ready:!!auth,
   subscribe(fn){if(auth)return onAuthStateChanged(auth,fn);fn(null);return ()=>{}},
@@ -18,14 +19,12 @@ export const authService={
   async google(){
     const a=requireAuth();
     if(Capacitor.isNativePlatform()){
-      const plugin=window.Capacitor?.Plugins?.FirebaseAuthentication;
-      if(!plugin?.signInWithGoogle)throw Error('Google sign-in on Android requires the Rider app registration and signing certificate. Email sign-in is available.');
-      const result=await plugin.signInWithGoogle();
+      const result=await FirebaseAuthentication.signInWithGoogle({skipNativeAuth:true});
       if(!result.credential?.idToken)throw Error('Google did not return a sign-in token.');
       return (await signInWithCredential(a,GoogleAuthProvider.credential(result.credential.idToken,result.credential.accessToken||null))).user;
     }
     return (await signInWithPopup(a,new GoogleAuthProvider())).user;
   },
-  async signOut(){if(auth)await signOut(auth);if(window.Capacitor?.Plugins?.FirebaseAuthentication?.signOut)await window.Capacitor.Plugins.FirebaseAuthentication.signOut();}
+  async signOut(){if(auth)await signOut(auth);if(Capacitor.isNativePlatform())await FirebaseAuthentication.signOut().catch(()=>{});}
 };
 export const native={Capacitor,App,Browser,Geolocation};

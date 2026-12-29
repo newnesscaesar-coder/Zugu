@@ -1,1 +1,13 @@
-{"appId":"com.zuguride.rider","appName":"Zugu Rider","webDir":"www"}
+{
+  "appId": "com.zuguride.rider",
+  "appName": "Zugu Rider",
+  "webDir": "www",
+  "plugins": {
+    "FirebaseAuthentication": {
+      "skipNativeAuth": true,
+      "providers": [
+        "google.com"
+      ]
+    }
+  }
+}
