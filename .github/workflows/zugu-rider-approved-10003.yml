@@ -1,0 +1,38 @@
+name: Publish approved Zugu Rider 0.2.0
+on:
+  push:
+    branches: [zugu-rider-preview]
+    paths: ['.github/workflows/zugu-rider-approved-10003.yml']
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: zugu-rider-release-10003
+  cancel-in-progress: false
+jobs:
+  release-approved-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Zugu-Rider-preview
+          repository: newnesscaesar-coder/Zugu
+          run-id: '52499301401'
+          github-token: ${{ github.token }}
+      - name: Verify exact approved signed APK
+        run: |
+          echo 'a2704cb152cda331d49a36340abd43a081ab29616c4a5da4e7f5daaec3b10473  Zugu-Rider-preview.apk' | sha256sum -c -
+          mv Zugu-Rider-preview.apk Zugu-Rider.apk
+      - name: Publish only the approved Rider release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          if gh release view rider-android-10003 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'Release already exists; refusing to overwrite the approved APK.'
+            exit 1
+          fi
+          gh release create rider-android-10003 Zugu-Rider.apk \
+            --repo "$GITHUB_REPOSITORY" --target '181fb21e161bae21c741ad7718e17561ad1099e4' \
+            --title 'Zugu Rider 0.2.0 (build 10003)' --latest=false \
+            --notes 'Client-approved signed Rider preview. Includes the updated sign-in design, Google Maps screen, navigation and Rider-only update checks. Sample bookings and wallet transactions remain demo-only; native Google sign-in registration and physical-device verification remain pending.'
