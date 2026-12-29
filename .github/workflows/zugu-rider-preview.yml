@@ -1,0 +1,46 @@
+name: Build Zugu Rider preview
+on:
+  push:
+    branches: [zugu-rider-preview]
+    paths: ['zugu-rider/**', '.github/workflows/zugu-rider-preview.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rider-android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: zugu-rider
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: zugu-rider/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci
+      - run: npm test
+      - run: npm run prepare:preview
+      - name: Generate native Android app
+        run: |
+          npx cap add android
+          bash scripts/android-brand.sh
+          npx cap sync android
+      - name: Build installable debug preview
+        working-directory: zugu-rider/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+      - name: Name APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Zugu-Rider-preview.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Zugu-Rider-preview
+          path: zugu-rider/Zugu-Rider-preview.apk
+          if-no-files-found: error
+          retention-days: 14

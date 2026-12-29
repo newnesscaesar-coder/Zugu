@@ -1,0 +1,10 @@
+{
+  "version":"launch-draft-2026-12-08",
+  "currency":"UGX",
+  "city":"Kampala",
+  "commissions":{"ride":{"boda":8,"standard":12,"xl":12,"premium":12},"deliver":{"boda":8,"tukutuku":8,"pickup":10,"van":10,"light-truck":10,"medium-truck":10,"large-truck":10},"transport":{"negotiated":10},"rent":{"rental":10}},
+  "rides":{"boda":{"base":500,"km":500,"minute":70,"minimum":2000},"standard":{"base":1500,"km":1000,"minute":100,"minimum":6000},"xl":{"base":2000,"km":1300,"minute":120,"minimum":8000},"premium":{"base":3000,"km":1800,"minute":150,"minimum":12000}},
+  "deliveries":{"boda":{"base":2000,"km":700,"minimum":3000,"freeLoading":10,"waiting":300,"stop":2000},"tukutuku":{"base":5000,"km":1200,"minimum":7000,"freeLoading":10,"waiting":500,"stop":2000},"pickup":{"base":15000,"km":2500,"minimum":25000,"freeLoading":15,"waiting":1000,"stop":5000},"van":{"base":20000,"km":3000,"minimum":35000,"freeLoading":15,"waiting":1000,"stop":5000},"light-truck":{"base":30000,"km":4000,"minimum":50000,"freeLoading":30,"waiting":1500,"stop":10000},"medium-truck":{"base":50000,"km":5500,"minimum":80000,"freeLoading":30,"waiting":1500,"stop":10000},"large-truck":{"base":80000,"km":7000,"minimum":120000,"freeLoading":30,"waiting":1500,"stop":10000}},
+  "helperHourly":15000,
+  "wallet":{"warning":10000,"block":15000}
+}
