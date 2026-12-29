@@ -54,3 +54,26 @@ approved quotes, not a newly invented rental pricing policy.
   finalize undefined pricing or payment policy in code.
 - Confirm Android signing, device verification, release updates and Apple Developer
   membership/signing if native iOS distribution is intended.
+
+## 0.2.0 preview
+- Existing ZuguRide visual language: dark forest theme, lime gradient buttons,
+  white Google button, five thin bottom-navigation icons, circular map controls.
+- Firebase email/password sign-in, sign-up, password reset and session restoration
+  use the existing project's public client configuration. Signing in establishes
+  identity only; no rider is approved for live bookings. Preview mode is explicitly
+  separate and uses fake bookings. Google popup is wired for web; Android Google
+  sign-in requires registering the distinct Rider package with its signing SHA
+  and providing its native Firebase config/plugin before activation. No production
+  provider records or financial records are created by this preview.
+- In-app Google Maps uses the existing project's key, approximate demo landmarks
+  and optional foreground GPS permission. The road route is obtained from Google
+  when available; it is never a live dispatch route, and sample fares are not
+  recalculated from GPS. Physical-device permissions, key restrictions and live API
+  responses require testing; no location is sent to a dispatch backend.
+- Profile > Settings > App updates checks the Rider-specific release tags only.
+  The build workflow signs Rider with the project's existing signing secrets if
+  available; otherwise it produces a test APK and disallows publishing. A separate,
+  explicitly requested workflow action publishes rider-android-<build> with
+  --latest=false and never changes the customer app's latest release. Do not
+  publish until the user approves. The first 0.1 preview was debug-signed;
+  replacing it may require uninstall/reinstall due to a different signature.

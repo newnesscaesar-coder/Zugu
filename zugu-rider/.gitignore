@@ -2,3 +2,5 @@ node_modules/
 android/
 ios/
 www/demo/
+www/integrations/config.js
+www/integrations/auth.mjs
