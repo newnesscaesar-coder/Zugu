@@ -9,7 +9,7 @@ for spec in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
   dir="$res/mipmap-$density"
   mkdir -p "$dir"
   rm -f "$dir/ic_launcher.webp" "$dir/ic_launcher_round.webp"
-  convert www/assets/icon.png -resize "${size}x${size}" "$dir/ic_launcher.png"
+  cp "branding/ic_launcher-$density.png" "$dir/ic_launcher.png"
   cp "$dir/ic_launcher.png" "$dir/ic_launcher_round.png"
 done
 # Capacitor's template version is independent of the existing customer app.
