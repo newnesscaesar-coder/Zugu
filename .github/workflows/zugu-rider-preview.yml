@@ -72,7 +72,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
   publish-approved-rider:
-    if: github.ref == 'refs/heads/zugu-rider-preview' && needs.rider-android.outputs.signed == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.publish_update == true) || (github.event_name == 'push' && github.event.head_commit.message == 'Release Zugu Rider 0.4.0 live dispatch and account photo'))
+    if: github.ref == 'refs/heads/zugu-rider-preview' && needs.rider-android.outputs.signed == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.publish_update == true) || (github.event_name == 'push' && github.event.head_commit.message == 'Release Zugu Rider 0.5.0 live GPS tracking'))
     needs: rider-android
     runs-on: ubuntu-latest
     permissions:
@@ -87,4 +87,4 @@ jobs:
           VERSION: ${{ needs.rider-android.outputs.version_code }}
         run: |
           mv Zugu-Rider-preview.apk Zugu-Rider.apk
-          gh release create "rider-android-$VERSION" Zugu-Rider.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Zugu Rider 0.4.0 (build $VERSION)" --latest=false --notes "Real Firebase account photos and approved-rider live customer booking requests, with pickup map, road ETA and estimated earnings. Includes automatic Rider-only updates. Live two-device testing is still required; wallet settlement and payment processing are not connected."
+          gh release create "rider-android-$VERSION" Zugu-Rider.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Zugu Rider 0.5.0 (build $VERSION)" --latest=false --notes "Customer-style Google Maps and private foreground GPS sharing for accepted bookings, with live pickup position, road ETA and distance. Includes automatic Rider-only updates. Live two-device testing is still required; wallet settlement and payment processing are not connected."

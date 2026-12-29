@@ -1,12 +1,13 @@
 // No local/demo bookings or wallet amounts. All orders come from the signed-in
 // account's admin-approved rider record and the server-confirmed assigned order.
-import {getFirestore,doc,onSnapshot,updateDoc,runTransaction,serverTimestamp} from 'firebase/firestore';
+import {getFirestore,doc,onSnapshot,updateDoc,runTransaction,serverTimestamp,setDoc,deleteDoc,Timestamp} from 'firebase/firestore';
 const ACTIVE=['offered','accepted'];
 export function createDispatchService(app,auth){
   if(!app||!auth)return {watch:(_uid,fn)=>{fn({error:'Dispatch service unavailable.'});return ()=>{}},setOnline:async()=>{throw Error('Dispatch unavailable')},transition:async()=>{throw Error('Dispatch unavailable')}};
   const db=getFirestore(app);
   const rider=uid=>doc(db,'dispatchRidersV1',uid);
   const order=uid=>doc(db,'dispatchOrdersV1',uid);
+  const tracking=job=>doc(db,'dispatchOrdersV1',job.customerUid,'tracking',job.requestId);
   const verify=uid=>{if(auth.currentUser?.uid!==uid)throw Error('Please sign in again.')};
   return {
     watch(uid,change){
@@ -32,6 +33,11 @@ export function createDispatchService(app,auth){
       return ()=>{closed=true;epoch++;unsubscribe();stopOrder?.()};
     },
     async setOnline(uid,online){verify(uid);await updateDoc(rider(uid),{online:!!online,heartbeatAt:serverTimestamp()})},
+    async publishLocation(uid,job,point){
+      verify(uid);
+      if(job?.assignedRiderUid!==uid||job.status!=='accepted'||!job.customerUid||!job.requestId||!Number.isFinite(point.lat)||Math.abs(point.lat)>90||!Number.isFinite(point.lng)||Math.abs(point.lng)>180)throw Error('Invalid location fix.');
+      await setDoc(tracking(job),{lat:point.lat,lng:point.lng,fixAt:Timestamp.fromMillis(point.time),updatedAt:serverTimestamp()});
+    },
     async transition(uid,job,status){
       verify(uid);if(!job?.customerUid||!job.requestId)throw Error('Booking unavailable.');
       await runTransaction(db,async tx=>{
@@ -42,6 +48,7 @@ export function createDispatchService(app,auth){
         tx.update(order(job.customerUid),{status,updatedAt:serverTimestamp()});
         if(status!=='accepted')tx.update(rider(uid),{offerId:''});
       });
+      if(status==='completed')void deleteDoc(tracking(job)).catch(()=>{});
     }
   };
 }

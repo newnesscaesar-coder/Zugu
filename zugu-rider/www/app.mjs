@@ -38,7 +38,8 @@ let timer;
 let authMode='signin',account=null,authReady=false;
 let mapInstance=null,mapEpoch=0,selectedOrder=null;
 let presence=null,activeOrder=null,dispatchError="",stopDispatch=null,heartbeat=null,lastAlert="",watchUid="";
-let updateInfo={build:null,version:'0.4.0',status:'Check for a newer version.',latest:null,checking:false},lastUpdateCheck=0;
+let trackingEpoch=0,trackingId=null,trackingJob='',lastFixAt=0,lastFix=null,trackingStatus='',publishingFix=false;
+let updateInfo={build:null,version:'0.5.0',status:'Check for a newer version.',latest:null,checking:false},lastUpdateCheck=0;
 const signedIn=()=>!!account?.uid;
 const nameOf=()=>account?.displayName||account?.email?.split('@')[0]||'Rider';
 const googleIcon='<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.77 7.18l7.73 6C44.4 37.96 46.98 30.85 46.98 24.55z"/><path fill="#FBBC05" d="M10.53 28.59a14.4 14.4 0 0 1 0-9.18l-7.98-6.19a24 24 0 0 0 0 21.56l7.98-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.73-6c-2.14 1.44-4.78 2.3-8.17 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.11 48 24 48z"/></svg>';
@@ -56,10 +57,10 @@ function fareCard(j){
  return '<div class="pickup-metrics"><div><span class="small muted">Customer fare</span><strong>'+ugx(j.fareUGX)+'</strong></div><div><span class="small muted">Estimated earnings</span><strong class="green">'+(q?ugx(q.net):'Unavailable')+'</strong></div></div>'+(q?'<p class="small muted block">After '+q.rate+'% commission'+(q.passThrough?' · excluding '+ugx(q.passThrough)+' pass-through costs':'')+'. Booking estimate, not a settled payment.</p>':'');
 }
 function orderCard(j){return '<button class="card incoming-order full" data-action="open-order"><div class="row"><span class="order-bell">'+icon('bell')+'</span><div class="order-summary"><span class="tag">'+(j.status==='offered'?'New booking':'Accepted booking')+'</span><h2>'+esc(jobTitle(j))+'</h2><p class="small muted">'+esc(j.pickup.label)+'</p></div>'+icon('arrow')+'</div><div class="row block"><span class="small muted">Estimated earnings</span><strong class="green">'+(earningsEstimate(config,j)?ugx(earningsEstimate(config,j).net):'Unavailable')+'</strong></div><span class="order-open">'+icon('map')+' Open pickup map</span></button>'}
-function orderActions(j){return j.status==='offered'?'<div class="offer-actions"><button class="btn secondary" data-action="decline-order">Decline</button><button class="btn" data-action="accept-order">Accept booking</button></div>':'<button class="btn full block" data-action="complete-order">Mark completed</button>'}
+function orderActions(j){return j.status==='offered'?'<p class="small muted block">Accepting shares your live GPS location with this customer until the booking ends. Keep Zugu Rider open.</p><div class="offer-actions"><button class="btn secondary" data-action="decline-order">Decline</button><button class="btn" data-action="accept-order">Accept booking</button></div>':'<button class="btn full block" data-action="complete-order">Mark completed</button>'}
 function mapScreen(){
  const j=getMapJob();
- return '<section class="rider-map-screen"><div id="rider-map" aria-label="Google Maps"></div><div class="map-topbar"><button class="round map-control" data-action="map-back" aria-label="Back">'+icon('back')+'</button><h2>'+(j?'Customer pickup':'Map')+'</h2><button class="round map-control" data-action="map-menu" aria-label="Map options">'+icon('menu')+'</button></div><div class="map-gps"><button class="round map-control" data-action="locate" aria-label="Show my location">'+icon('crosshair')+'</button></div><section class="map-sheet"><div class="sheet-handle"></div>'+(j?'<div class="row"><h2>'+esc(jobTitle(j))+'</h2><span class="tag">'+(j.status==='offered'?'New booking':'Accepted')+'</span></div><div class="pickup-address block">'+icon('location')+'<div><p class="small muted">Customer pickup</p><strong>'+esc(j.pickup.label)+'</strong></div></div><div class="pickup-metrics"><div>'+icon('clock')+'<span class="small muted">Time to pickup</span><strong id="pickup-eta">Calculating…</strong></div><div>'+icon('map')+'<span class="small muted">Distance to pickup</span><strong id="pickup-distance">Calculating…</strong></div></div>'+fareCard(j)+'<p class="small muted block">Destination: '+esc(j.destination.label)+'</p>'+orderActions(j):'<h2>Explore your area</h2><button class="btn full block" data-action="map-back">Back to dashboard</button>')+'<p id="map-status" class="muted small block" role="status">Loading Google Maps…</p></section></section>';
+ return '<section class="rider-map-screen"><div id="rider-map" aria-label="Google Maps"></div><div class="map-topbar"><button class="round map-control" data-action="map-back" aria-label="Back">'+icon('back')+'</button><h2>'+(j?'Customer pickup':'Map')+'</h2><button class="round map-control" data-action="map-menu" aria-label="Map options">'+icon('menu')+'</button></div><div class="map-gps"><button class="round map-control" data-action="locate" aria-label="Show my location">'+icon('crosshair')+'</button></div><section class="map-sheet"><div class="sheet-handle"></div>'+(j?'<div class="row"><h2>'+esc(jobTitle(j))+'</h2><span class="tag">'+(j.status==='offered'?'New booking':'Accepted')+'</span></div><div class="pickup-address block">'+icon('location')+'<div><p class="small muted">Customer pickup</p><strong>'+esc(j.pickup.label)+'</strong></div></div><div class="pickup-metrics"><div>'+icon('clock')+'<span class="small muted">Time to pickup</span><strong id="pickup-eta">Calculating…</strong></div><div>'+icon('map')+'<span class="small muted">Distance to pickup</span><strong id="pickup-distance">Calculating…</strong></div></div>'+fareCard(j)+'<p class="small muted block">Destination: '+esc(j.destination.label)+'</p>'+orderActions(j):'<h2>Explore your area</h2><button class="btn full block" data-action="map-back">Back to dashboard</button>')+'<p id="tracking-status" class="small muted block" role="status">'+esc(trackingStatus)+'</p><p id="map-status" class="muted small block" role="status">Loading Google Maps…</p></section></section>';
 }
 function showEta(eta){const t=$('#pickup-eta'),d=$('#pickup-distance');if(t)t.textContent=eta?eta.minutes+' min':'Unavailable';if(d)d.textContent=eta?eta.km.toFixed(1)+' km':'Unavailable'}
 async function locateRider(epoch=mapEpoch){
@@ -71,14 +72,47 @@ async function locateRider(epoch=mapEpoch){
 }
 async function mountMap(){
  const epoch=++mapEpoch,node=$('#rider-map'),status=$('#map-status'),job=getMapJob();
- try{const instance=await openRiderMap(node,msg=>{if(epoch===mapEpoch&&status.isConnected)status.textContent=msg},job,window.RIDER_CONFIG?.googleMapsApiKey);if(epoch!==mapEpoch){instance?.close();return}mapInstance=instance;if(job&&instance)void locateRider(epoch);}
+ try{const instance=await openRiderMap(node,msg=>{if(epoch===mapEpoch&&status.isConnected)status.textContent=msg},job,window.RIDER_CONFIG?.googleMapsApiKey);if(epoch!==mapEpoch){instance?.close();return}mapInstance=instance;if(job&&instance){if(job.status==='accepted'&&lastFix){const eta=await instance.showLocation(lastFix);if(epoch===mapEpoch)showEta(eta)}else void locateRider(epoch);}}
  catch(e){if(epoch===mapEpoch&&status.isConnected){status.textContent=e.message||'Google Maps unavailable';if(job)showEta(null)}}
 }
-function stopRiderWatch(){stopDispatch?.();stopDispatch=null;clearInterval(heartbeat);heartbeat=null;presence=null;activeOrder=null;selectedOrder=null;dispatchError='';lastAlert='';watchUid=''}
+function setTrackingStatus(message){
+ trackingStatus=message;const node=$('#tracking-status');if(node)node.textContent=message;
+}
+function stopLiveTracking(){
+ trackingEpoch++;const id=trackingId;trackingId=null;trackingJob='';lastFix=null;lastFixAt=0;publishingFix=false;setTrackingStatus('');
+ if(id!==null)void native.Geolocation.clearWatch({id}).catch(()=>{});
+}
+function syncLiveTracking(){
+ const j=activeOrder,uid=account?.uid;
+ if(!uid||!presence?.approved||!j||j.status!=='accepted'||!isAssigned(j,uid)||document.hidden){if(trackingJob)stopLiveTracking();return}
+ if(trackingJob===j.requestId)return;
+ stopLiveTracking();trackingJob=j.requestId;const epoch=trackingEpoch;
+ setTrackingStatus('Waiting for GPS permission / location…');
+ const receive=async(p,err)=>{
+   if(epoch!==trackingEpoch||document.hidden||!account||activeOrder?.requestId!==j.requestId||activeOrder?.status!=='accepted')return;
+   if(err||!p?.coords){setTrackingStatus('Location sharing paused. Allow GPS access and reopen the booking.');return}
+   const age=Date.now()-p.timestamp,c=p.coords;
+   if(!Number.isFinite(age)||age>15000||age< -10000||!Number.isFinite(c.latitude)||Math.abs(c.latitude)>90||!Number.isFinite(c.longitude)||Math.abs(c.longitude)>180)return;
+   lastFix=c;
+   if(mapInstance&&getMapJob()?.requestId===j.requestId){const m=mapInstance;void m.showLocation(c).then(eta=>{if(mapInstance===m&&epoch===trackingEpoch)showEta(eta)}).catch(()=>{})}
+   if(publishingFix||Date.now()-lastFixAt<12000)return;
+   publishingFix=true;lastFixAt=Date.now();
+   const timer=setTimeout(()=>{if(epoch===trackingEpoch)setTrackingStatus('Waiting for network. Customer may see location as unavailable.')},10000);
+   try{await dispatchService.publishLocation(uid,j,{lat:c.latitude,lng:c.longitude,time:p.timestamp});if(epoch===trackingEpoch)setTrackingStatus('Live location shared with your customer.')}
+   catch{if(epoch===trackingEpoch)setTrackingStatus('Location sharing unavailable. Check connection and app update.')}
+   finally{clearTimeout(timer);if(epoch===trackingEpoch)publishingFix=false}
+ };
+ Promise.resolve(native.Geolocation.watchPosition({enableHighAccuracy:true,timeout:15000,maximumAge:0,minimumUpdateInterval:5000},receive)).then(id=>{
+   if(epoch!==trackingEpoch)void native.Geolocation.clearWatch({id}).catch(()=>{});else trackingId=id;
+ }).catch(()=>{if(epoch===trackingEpoch)setTrackingStatus('Location sharing unavailable. Allow GPS access, then reopen the app.')});
+}
+document.addEventListener('visibilitychange',()=>syncLiveTracking());
+function stopRiderWatch(){stopLiveTracking();stopDispatch?.();stopDispatch=null;clearInterval(heartbeat);heartbeat=null;presence=null;activeOrder=null;selectedOrder=null;dispatchError='';lastAlert='';watchUid=''}
 function updateDispatch(next){
  const before=activeOrder?.requestId+':'+activeOrder?.status;
  presence=next.profile;dispatchError=next.error||'';
  activeOrder=isAssigned(next.order,account?.uid)?next.order:null;
+ syncLiveTracking();
  if(activeOrder?.status==='offered'&&lastAlert!==activeOrder.requestId){lastAlert=activeOrder.requestId;notify('New '+(activeOrder.service==='ride'?'ride':'delivery')+' request');}
  const after=activeOrder?.requestId+':'+activeOrder?.status;
  if(tab==='map'&&selectedOrder&&(!activeOrder||activeOrder.requestId!==selectedOrder)){selectedOrder=null;go('home');return}
@@ -165,7 +199,7 @@ document.addEventListener('click',async e=>{
  if(action==='signout'){if(presence?.approved)await dispatchService.setOnline(account.uid,false).catch(()=>{});stopRiderWatch();await authService.signOut();account=null;go('home');return}
  if(action==='map-back'){selectedOrder=null;go('home');return}
  if(action==='map-menu'){showModal('Map options','<p class="muted">Show your current location.</p>','<button class="btn full" data-action="locate">Show my location</button>');return}
- if(action==='locate'){if($('#modal').open)$('#modal').close();if(!mapInstance){notify('Wait for Google Maps to load.');return}b.disabled=true;try{await locateRider()}finally{b.disabled=false}return}
+ if(action==='locate'){if(activeOrder?.status==='accepted'&&trackingId===null){stopLiveTracking();syncLiveTracking();}if($('#modal').open)$('#modal').close();if(!mapInstance){notify('Wait for Google Maps to load.');return}b.disabled=true;try{await locateRider()}finally{b.disabled=false}return}
  if(action==='check-update'){await checkUpdates(true);return}
  if(action==='download-update'){if(!updateInfo.latest){notify('No published update available.');return}if($('#modal').open)$('#modal').close();await native.Browser.open({url:updateInfo.latest.url});return}
  if(!signedIn()&&action!=='close')return;
@@ -183,7 +217,7 @@ authService.subscribe(user=>{
  if(!signedIn()){stopRiderWatch();tab='home'}else startRiderWatch(user.uid);
  render();
 });
-if(native.Capacitor.isNativePlatform())native.App.addListener('resume',()=>{void checkUpdates();if(signedIn()&&presence?.approved&&presence.online)void dispatchService.setOnline(account.uid,true).catch(()=>{})});
+if(native.Capacitor.isNativePlatform())native.App.addListener('resume',()=>{void checkUpdates();syncLiveTracking();if(signedIn()&&presence?.approved&&presence.online)void dispatchService.setOnline(account.uid,true).catch(()=>{})});
 render();
 // Automatic update checks must not require an account or network authentication.
 void checkUpdates();

@@ -106,7 +106,7 @@ jobs:
       - run: npm run build:auth
       - run: npx cap add android && npx cap sync android
       - name: Set reversible customer preview version
-        run: pip install pillow && env GITHUB_RUN_NUMBER=144 python scripts/configure.py
+        run: pip install pillow && env GITHUB_RUN_NUMBER=145 python scripts/configure.py
       - name: Build release APK
         run: cd android && bash gradlew assembleRelease
       - name: Sign APK

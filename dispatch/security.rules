@@ -127,6 +127,33 @@ service cloud.firestore {
             : getAfter(riderPath(rid)).data.offerId == uid);
       }
       allow update: if (terminal(resource.data.status) && request.resource.data.requestId != resource.data.requestId && validNewOrder(uid,request.resource.data)) || transition();
+      // A private location channel for this exact accepted booking, never a public rider location.
+      match /tracking/{requestId} {
+        function booking() { return get(orderPath(uid)).data; }
+        function current() {
+          return booking().requestId == requestId && booking().status == 'accepted'
+            && approved(booking().assignedRiderUid);
+        }
+        function trackingRider() {
+          return signed() && request.auth.uid == booking().assignedRiderUid;
+        }
+        function validFix() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['lat','lng','fixAt','updatedAt'])
+            && d.keys().hasAll(['lat','lng','fixAt','updatedAt'])
+            && d.lat is number && d.lat >= -90 && d.lat <= 90
+            && d.lng is number && d.lng >= -180 && d.lng <= 180
+            && d.fixAt is timestamp && d.fixAt >= request.time - duration.value(30,'s')
+            && d.fixAt <= request.time + duration.value(10,'s')
+            && d.updatedAt == request.time;
+        }
+        allow get: if signed() && current() && (owner(uid) || trackingRider());
+        allow list: if false;
+        allow create, update: if trackingRider() && current() && validFix();
+        // Clients remove the last fix after a booking becomes terminal.
+        allow delete: if signed() && booking().requestId == requestId
+          && terminal(booking().status) && (owner(uid) || trackingRider());
+      }
     }
   }
 }
