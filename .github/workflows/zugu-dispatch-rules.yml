@@ -1,0 +1,46 @@
+name: Verify Zugu dispatch security rules
+on:
+  push:
+    branches: [zugu-rider-preview]
+    paths: ['dispatch/**', '.github/workflows/zugu-dispatch-rules.yml']
+permissions:
+  contents: read
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install isolated test dependencies
+        run: |
+          mkdir -p "$RUNNER_TEMP/zugu-rules"
+          npm install --prefix "$RUNNER_TEMP/zugu-rules" --no-audit --no-fund firebase@11.10.0 @firebase/rules-unit-testing@4 firebase-tools@14
+          cp dispatch/dispatch-rules.test.mjs "$RUNNER_TEMP/zugu-rules/test.mjs"
+      - name: Run Firestore emulator security tests
+        env:
+          ZUGU_RULES: ${{ github.workspace }}/dispatch/security.rules
+        run: |
+          "$RUNNER_TEMP/zugu-rules/node_modules/.bin/firebase" emulators:exec --config dispatch/firebase.json --only firestore --project demo-zugu-dispatch "node $RUNNER_TEMP/zugu-rules/test.mjs"
+  rider-ui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Install test browser dependency
+        run: |
+          npm install --prefix "$RUNNER_TEMP/zugu-ui" --no-audit --no-fund playwright@1
+          cp dispatch/tests/rider-ui-smoke.cjs "$RUNNER_TEMP/zugu-ui/test.cjs"
+          if command -v google-chrome >/dev/null; then echo "ZUGU_CHROME=$(command -v google-chrome)" >> "$GITHUB_ENV"; else "$RUNNER_TEMP/zugu-ui/node_modules/.bin/playwright" install chromium --with-deps; fi
+      - name: Prepare Rider web bundle
+        working-directory: zugu-rider
+        run: npm ci && npm run prepare:preview && npm run build:auth
+      - name: Verify account picture and tap-to-pickup flow (isolated fixtures)
+        run: node "$RUNNER_TEMP/zugu-ui/test.cjs"

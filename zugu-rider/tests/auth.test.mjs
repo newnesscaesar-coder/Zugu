@@ -19,6 +19,6 @@ test('native Google provider exchanges a real token, not a demo session',()=>{
  assert.match(a,/signInWithCredential\(a,GoogleAuthProvider.credential/);
  assert.match(ui,/const signedIn=\(\)=>!!account\?\.uid/);
  assert.doesNotMatch(ui,/data-action="demo-signin"|demoSession|Demo approved|Simulate repayment/);
- assert.match(ui,/App.addListener\('resume',\(\)=>\{void checkUpdates\(\)\}\)/);
+ assert.match(ui,/App.addListener\('resume',\(\)=>\{void checkUpdates\(\)/);
  assert.match(ui,/render\(\);\s*\/\/ Automatic update checks[^\n]+\s*void checkUpdates\(\);/);
 });

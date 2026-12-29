@@ -1,0 +1,47 @@
+// No local/demo bookings or wallet amounts. All orders come from the signed-in
+// account's admin-approved rider record and the server-confirmed assigned order.
+import {getFirestore,doc,onSnapshot,updateDoc,runTransaction,serverTimestamp} from 'firebase/firestore';
+const ACTIVE=['offered','accepted'];
+export function createDispatchService(app,auth){
+  if(!app||!auth)return {watch:(_uid,fn)=>{fn({error:'Dispatch service unavailable.'});return ()=>{}},setOnline:async()=>{throw Error('Dispatch unavailable')},transition:async()=>{throw Error('Dispatch unavailable')}};
+  const db=getFirestore(app);
+  const rider=uid=>doc(db,'dispatchRidersV1',uid);
+  const order=uid=>doc(db,'dispatchOrdersV1',uid);
+  const verify=uid=>{if(auth.currentUser?.uid!==uid)throw Error('Please sign in again.')};
+  return {
+    watch(uid,change){
+      verify(uid);let closed=false,profile=null,current=null,stopOrder=null,offerId='',epoch=0;
+      const emit=(error='')=>{if(!closed)change({profile,order:current,error})};
+      const unsubscribe=onSnapshot(rider(uid),{includeMetadataChanges:true},snap=>{
+        if(closed)return;
+        if(snap.metadata.hasPendingWrites)return;
+        if(snap.metadata.fromCache){profile=null;current=null;offerId='';epoch++;stopOrder?.();stopOrder=null;emit('Connecting to dispatch…');return}
+        profile=snap.exists()?snap.data():null;
+        const next=profile?.approved===true?profile.offerId||'':'';
+        if(next!==offerId){offerId=next;current=null;epoch++;stopOrder?.();stopOrder=null;
+          if(next){const generation=epoch;stopOrder=onSnapshot(order(next),{includeMetadataChanges:true},s=>{
+            if(closed||epoch!==generation)return;
+            if(s.metadata.hasPendingWrites)return;
+            const v=s.data();
+            current=!s.metadata.fromCache&&!s.metadata.hasPendingWrites&&v?.assignedRiderUid===uid&&v.customerUid===next&&ACTIVE.includes(v.status)?v:null;
+            emit(s.metadata.fromCache?'Reconnect to view the booking.':'');
+          },()=>{if(epoch===generation){current=null;emit('Booking is no longer available.')}})}
+        }
+        emit();
+      },()=>{profile=null;current=null;offerId='';epoch++;stopOrder?.();emit('Dispatch is unavailable or has not been activated.')});
+      return ()=>{closed=true;epoch++;unsubscribe();stopOrder?.()};
+    },
+    async setOnline(uid,online){verify(uid);await updateDoc(rider(uid),{online:!!online,heartbeatAt:serverTimestamp()})},
+    async transition(uid,job,status){
+      verify(uid);if(!job?.customerUid||!job.requestId)throw Error('Booking unavailable.');
+      await runTransaction(db,async tx=>{
+        const [r,o]=await Promise.all([tx.get(rider(uid)),tx.get(order(job.customerUid))]);
+        const p=r.data(),j=o.data();
+        if(!p?.approved||p.offerId!==job.customerUid||j?.requestId!==job.requestId||j.assignedRiderUid!==uid)throw Error('This booking is no longer assigned to you.');
+        if(!((j.status==='offered'&&['accepted','declined'].includes(status))||(j.status==='accepted'&&status==='completed')))throw Error('Booking status has changed.');
+        tx.update(order(job.customerUid),{status,updatedAt:serverTimestamp()});
+        if(status!=='accepted')tx.update(rider(uid),{offerId:''});
+      });
+    }
+  };
+}

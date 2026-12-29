@@ -38,3 +38,11 @@ The supplied Zugu ride price rules 2.docx inform `server/pricing.json` and
 must ultimately run on a secure server with authorised rider identities, verified
 jobs and transactional settlement. Commission rules remain visible in the app.
 Commission warning UGX 10,000, lock UGX 15,000, subject to the provided rules.
+
+## 0.4.0 dispatch preview
+Signed-in avatar is loaded from Firebase account profile data. The live dashboard
+subscribes to the approved rider's reservation and its authorised order; tapping
+the notification opens the real pickup marker and GPS-to-pickup road ETA. It shows
+the customer fare and estimated service earnings net of the established commission.
+See `../dispatch/README.md` for preview customer and Firestore deployment steps.
+The rider must be approved by a trusted administrator, not by sign-in alone.

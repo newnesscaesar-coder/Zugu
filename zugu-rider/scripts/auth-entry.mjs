@@ -6,9 +6,10 @@ import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { Geolocation } from '@capacitor/geolocation';
+import { createDispatchService } from './dispatch-entry.mjs';
 const config=window.RIDER_CONFIG||{};
-let auth=null;
-try{if(config.firebase?.apiKey)auth=getAuth(initializeApp(config.firebase,'zugu-rider'))}catch(e){console.warn('Rider account setup unavailable.')}
+let auth=null, firebaseApp=null;
+try{if(config.firebase?.apiKey){firebaseApp=initializeApp(config.firebase,'zugu-rider');auth=getAuth(firebaseApp)}}catch(e){console.warn('Rider account setup unavailable.')}
 function requireAuth(){if(!auth)throw Error('Account service is unavailable. Please contact Zugu support.');return auth}
 export const authService={
   ready:!!auth,
@@ -27,4 +28,5 @@ export const authService={
   },
   async signOut(){if(auth)await signOut(auth);if(Capacitor.isNativePlatform())await FirebaseAuthentication.signOut().catch(()=>{});}
 };
+export const dispatchService=createDispatchService(firebaseApp,auth);
 export const native={Capacitor,App,Browser,Geolocation};
