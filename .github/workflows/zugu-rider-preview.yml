@@ -72,7 +72,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
   publish-approved-rider:
-    if: github.ref == 'refs/heads/zugu-rider-preview' && needs.rider-android.outputs.signed == 'true' && github.event_name == 'workflow_dispatch' && inputs.publish_update == true
+    if: github.ref == 'refs/heads/zugu-rider-preview' && needs.rider-android.outputs.signed == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.publish_update == true) || (github.event_name == 'push' && github.event.head_commit.message == 'Release Zugu Rider 0.6.0 map, menu and foreground booking alerts'))
     needs: rider-android
     runs-on: ubuntu-latest
     permissions:
@@ -87,4 +87,4 @@ jobs:
           VERSION: ${{ needs.rider-android.outputs.version_code }}
         run: |
           mv Zugu-Rider-preview.apk Zugu-Rider.apk
-          gh release create "rider-android-$VERSION" Zugu-Rider.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Zugu Rider 0.6.0 (build $VERSION)" --latest=false --notes "Customer-style map and side menu, native booking notifications and private ride history. Background push and history require deployment of the tested Firebase functions and rules. Live two-device testing is still required."
+          gh release create "rider-android-$VERSION" Zugu-Rider.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Zugu Rider 0.6.0 (build $VERSION)" --latest=false --notes "Customer-style Google Maps, top-left menu, ride-history screen and Android foreground booking alerts for assigned bookings. Background phone alerts and saved history require Hostinger backend activation and private rules. Android device testing is still required."

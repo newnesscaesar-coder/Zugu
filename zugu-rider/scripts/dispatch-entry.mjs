@@ -13,7 +13,7 @@ export function createDispatchService(app,auth){
     watchHistory(uid,change){
       verify(uid);
       const q=query(collection(db,'dispatchRiderHistoryV1',uid,'bookings'),orderBy('finishedAt','desc'),limit(50));
-      return onSnapshot(q,s=>change({items:s.docs.map(d=>({requestId:d.id,...d.data()})),error:''}),()=>change({items:[],error:'Ride history is unavailable. Check your connection.'}));
+      return onSnapshot(q,s=>change({items:s.docs.map(d=>({requestId:d.id,...d.data()})),error:''}),e=>change({items:[],error:e?.code==='permission-denied'?'Ride history is awaiting server activation.':'Ride history is unavailable. Check your connection.'}));
     },
     async registerDevice(uid,installationId,token){
       verify(uid);

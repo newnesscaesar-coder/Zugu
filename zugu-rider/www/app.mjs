@@ -77,8 +77,8 @@ function initializePush(){
  push.createChannel(notificationChannel),local.createChannel(notificationChannel),
  push.addListener('registration',async ({value})=>{
   const uid=pushUid,epoch=pushEpoch;if(!uid||uid!==account?.uid||!presence?.approved)return;
-  try{await dispatchService.registerDevice(uid,installationId(),value);if(epoch===pushEpoch&&uid===account?.uid){registeredToken=value;updateNotificationStatus('Phone notifications enabled.');}}
-  catch{if(epoch===pushEpoch)updateNotificationStatus('Phone notifications allowed; cloud registration is unavailable.')}
+  try{await dispatchService.registerDevice(uid,installationId(),value);if(epoch===pushEpoch&&uid===account?.uid){registeredToken=value;updateNotificationStatus('Phone notification permission enabled; background delivery requires the dispatch server.');}}
+  catch{if(epoch===pushEpoch)updateNotificationStatus('Phone notifications allowed. Keep the app open for booking alerts until background delivery is activated.')}
  }),
  push.addListener('registrationError',()=>{registeredToken='';updateNotificationStatus('Push registration failed. Retry in the menu or Android settings.')}),
  push.addListener('pushNotificationActionPerformed',action=>handleNotificationTap(action.notification?.data)),
@@ -96,7 +96,7 @@ async function enablePhoneNotifications(ask=false){
    if(ask&&(permission.receive==='prompt'||permission.receive==='prompt-with-rationale'))permission=await native.PushNotifications.requestPermissions();
    if(permission.receive!=='granted'){updateNotificationStatus(permission.receive==='denied'?'Notifications are disabled in Android settings.':'Enable phone notifications for new bookings.');return}
    if(uid!==account?.uid)return;
-   if(pushUid===uid&&registeredToken){updateNotificationStatus('Phone notifications enabled.');return}
+   if(pushUid===uid&&registeredToken){updateNotificationStatus('Phone notification permission enabled; background delivery requires the dispatch server.');return}
    pushUid=uid;pushEpoch++;await native.PushNotifications.register();
  }catch{updateNotificationStatus('Unable to enable phone notifications. Try again.')}
 }
