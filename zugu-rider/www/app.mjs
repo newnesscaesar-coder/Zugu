@@ -146,7 +146,7 @@ function showEta(eta){const t=$('#pickup-eta'),d=$('#pickup-distance');if(t)t.te
 async function locateRider(epoch=mapEpoch){
  try{const p=await native.Geolocation.getCurrentPosition({enableHighAccuracy:true,timeout:15000,maximumAge:10000});
   if(epoch!==mapEpoch||!mapInstance)return;
-  const eta=await mapInstance.showLocation(p.coords);
+  const eta=await mapInstance.showLocation(p.coords,{recenter:true});
   if(epoch===mapEpoch&&getMapJob())showEta(eta);
  }catch{if(epoch===mapEpoch){if(getMapJob())showEta(null);const el=$('#map-status');if(el)el.textContent='Allow location access to calculate time and distance to pickup.'}}
 }
