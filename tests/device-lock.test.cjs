@@ -9,7 +9,7 @@ const source = fs.readFileSync(path.join(__dirname, '../app-extras.js'), 'utf8')
 const css = fs.readFileSync(path.join(__dirname, '../app-extras.css'), 'utf8');
 const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
 
-function harness({ native = true, header = true, configured = true, savedStorage, fresh = false } = {}) {
+function harness({ native = true, header = true, configured = true, savedStorage, fresh = false, lockFeature = true } = {}) {
   const nodes = new Map(), domEvents = new Map(), nativeEvents = new Map();
   const storage = savedStorage || new Map(fresh ? [] : [['zrOnboardingComplete','yes'], ['zrCustomerTermsVersion','1.0|08/12/2026']]);
   const dialogs = [], pending = [], timers = new Map();
@@ -65,7 +65,10 @@ function harness({ native = true, header = true, configured = true, savedStorage
   };
   ctx.window=ctx;
   vm.createContext(ctx);
-  vm.runInContext(source,ctx);
+  // Keep the old opt-in test path exercising restoration, while disabled-mode
+  // assertions below execute the actual shipped source with no modification.
+  const testedSource=lockFeature?source.replace('var customerAppLockAvailable = false;','var customerAppLockAvailable = true;'):source;
+  vm.runInContext(testedSource,ctx);
   async function flush(){for(let i=0;i<8;i++)await Promise.resolve();}
   async function advance(ms){
     const end=time+ms;
@@ -182,4 +185,34 @@ test('locked content is independent of app DOM and other overlays; all four orde
   assert.equal((html.match(/await bookingContactPhone\(\);if\(!phone\|\|window\.isZuguRideLocked\?\.\(\)\)return;/g)||[]).length,4);
   assert.equal(fs.readFileSync(path.join(__dirname,'../www/app-extras.js'),'utf8'),source);
   assert.equal(fs.readFileSync(path.join(__dirname,'../www/index.html'),'utf8'),html);
+});
+
+
+test('shipped customer release ignores old lock marker and never prompts on launch or after foreground/background inactivity',async()=>{
+  assert.match(source,/var customerAppLockAvailable = false;/);
+  const saved=new Map([['zrOnboardingComplete','yes'],['zrCustomerTermsVersion','1.0|08/12/2026'],['zrDeviceLockSetupState','complete']]);
+  const h=harness({savedStorage:saved,lockFeature:false});
+  await h.advance(1600);h.unlocked();assert.equal(h.calls(),0);assert.equal(h.authPages(),1);
+  await h.advance(600000);h.unlocked();assert.equal(h.calls(),0);
+  assert.ok(!h.event('click').prevented);
+  h.nativeEvent('appStateChange',{isActive:false});await h.advance(600000);
+  h.nativeEvent('appStateChange',{isActive:true});h.unlocked();assert.equal(h.calls(),0);
+  assert.ok(!h.root.classList.contains('zr-device-covered'));
+  h.ctx.lockZuguRide();h.ctx.unlockZuguRide();h.unlocked();assert.equal(h.calls(),0);
+  h.ctx.showZuguPage('Security');
+  assert.match(h.app.innerHTML,/Account safety/);
+  assert.doesNotMatch(h.app.innerHTML,/Lock ZuguRide now|2 minutes of inactivity/);
+  assert.equal(saved.get('zrDeviceLockSetupState'),'complete');
+});
+test('shipped customer release preserves onboarding, consent, sign-in and contact verification without arming app lock',async()=>{
+  const h=harness({fresh:true,lockFeature:false});await h.advance(1600);
+  h.unlocked();assert.match(h.app.innerHTML,/zr-onboarding/);
+  h.ctx.finishZuguOnboarding(false);assert.match(h.app.innerHTML,/zrAcceptTerms/);
+  h.ctx.acceptZuguTerms();assert.equal(h.authPages(),0);
+  h.nodes.get('zrAcceptTerms').checked=true;h.ctx.acceptZuguTerms();assert.equal(h.authPages(),1);
+  h.ctx.user={uid:'new-user',displayName:'Customer'};h.ctx.zuguAccountPhoneUid='new-user';h.ctx.zuguAccountPhone='+256772123456';
+  h.ctx.home();assert.match(h.app.innerHTML,/zr-dashboard/);
+  h.ctx.startBooking('ride');assert.equal(h.bookings(),1);
+  await h.advance(600000);h.unlocked();assert.equal(h.calls(),0);
+  assert.equal(h.storage.has('zrDeviceLockSetupState'),false);
 });

@@ -23,9 +23,12 @@
   // Established installations remain locked before Firebase restores the session.
   var nativeDevice = !!((window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) ||
     (window.ZRAuth && window.ZRAuth.Capacitor && window.ZRAuth.Capacitor.isNativePlatform()));
+  // Release-level pause requested by the product owner. Keep the prior lock
+  // implementation and marker intact for later restoration.
+  var customerAppLockAvailable = false;
   var deviceLockStateKey = 'zrDeviceLockSetupState';
   var deviceLockEnabled = false;
-  if (nativeDevice) {
+  if (customerAppLockAvailable && nativeDevice) {
     var setupState = localStorage.getItem(deviceLockStateKey);
     // Preserve launch protection on upgrades for installations that already
     // completed onboarding and accepted terms before this marker existed.
@@ -400,7 +403,7 @@
     }
     // First-time users must reach the signed-in dashboard with their saved
     // contact number before we arm the lock. Do not interrupt this session.
-    if (nativeDevice && !deviceLockEnabled && user && onboardingComplete()) {
+    if (customerAppLockAvailable && nativeDevice && !deviceLockEnabled && user && onboardingComplete()) {
       localStorage.setItem(deviceLockStateKey, 'complete');
       deviceLockEnabled = true;
       lastActivityAt = Date.now();
@@ -463,7 +466,7 @@
     app.innerHTML = pageHeader('More in ZuguRide') +
       '<div class="zr-more-grid">' +
       moreItem('support','Support','Call or email ZuguRide',"showZuguPage('Support')") +
-      moreItem('security','Safety &amp; security','App lock and help',"showZuguPage('Security')") +
+      moreItem('security','Safety &amp; security',customerAppLockAvailable ? 'App lock and help' : 'Account safety and help',"showZuguPage('Security')") +
       moreItem('terms','Provider terms','Service provider policies',"showZuguPolicy('provider')") +
       moreItem('about','About','About ZuguRide',"showZuguPage('About')") +
       moreItem('update','App updates','Check for the latest version',"showZuguPage('Update')") +
@@ -717,6 +720,7 @@
     });
   }
   function screenLock() {
+    if (!customerAppLockAvailable) return;
     if (!appLocked) authenticationAttempted = false;
     appLocked = true;
     window.clearTimeout(inactivityTimer);
@@ -754,7 +758,7 @@
     renderAfterLaunch();
   }
   async function startAuthentication() {
-    if (!appLocked || authenticationPending || !launchFinished || inactiveAt) return;
+    if (!customerAppLockAvailable || !appLocked || authenticationPending || !launchFinished || inactiveAt) return;
     screenLock();
     if (!nativeDevice) {
       var previewMessage = document.getElementById('zrLockMessage');
@@ -959,6 +963,10 @@
     if (name === 'About') return aboutPage();
     if (name === 'Report bug') return reportBugPage();
     if (name === 'Security') {
+      if (!customerAppLockAvailable) {
+        app.innerHTML = pageHeader('Safety &amp; security') + '<section class="card"><h1 class="title">Account safety</h1><p class="sub">Keep your sign-in details private and sign out when sharing your phone. Contact us if you need help securing your account.</p><button class="btn primary" onclick="showZuguPage(\'Support\')">Help &amp; support</button></section>' + linksBar('More');
+        return;
+      }
       app.innerHTML = pageHeader('App Security') + '<section class="card"><h1 class="title">Screen lock</h1><p class="sub">After initial account setup, ZuguRide requires device authentication on subsequent launches and locks after 2 minutes of inactivity, including in the background. Use fingerprint or your phone PIN, pattern or password.</p><button class="btn primary" onclick="lockZuguRide()">Lock ZuguRide now</button></section>' + linksBar('More');
       return;
     }
@@ -991,6 +999,7 @@
     return window.shareZuguRideNative();
   };
   window.lockZuguRide = function () {
+    if (!customerAppLockAvailable) return;
     if (nativeDevice && !deviceLockEnabled) return;
     screenLock();
     startAuthentication();
@@ -1167,3 +1176,4 @@
   if (!navigator.onLine) showScreen();
   else checkInternet();
 })();
+

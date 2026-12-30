@@ -106,6 +106,8 @@ jobs:
           cp assets/car-premium.webp www/assets/car-premium.webp
           cp configure.py scripts/configure.py
           cp icon.png scripts/icon.png
+      - name: Verify customer app lock release behavior
+        run: node --test tests/device-lock.test.cjs
       - run: npm install --no-audit --no-fund
       - run: npm run build:auth
       - run: npx cap add android && npx cap sync android
@@ -154,3 +156,4 @@ jobs:
           version_code=$((30000 + GITHUB_RUN_NUMBER))
           gh release create "android-$version_code" output/ZuguRide.apk \
             --target "$GITHUB_SHA" --title "ZuguRide Android $version_code" --latest --generate-notes
+
