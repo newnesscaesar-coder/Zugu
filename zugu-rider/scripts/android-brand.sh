@@ -22,13 +22,18 @@ p=Path('android/app/build.gradle')
 s=p.read_text()
 version=10000+int(os.environ.get('GITHUB_RUN_NUMBER','2'))
 s=re.sub(r'versionCode [0-9]+',f'versionCode {version}',s)
-s=re.sub(r'versionName "[^"]+"','versionName "0.5.0"',s)
+s=re.sub(r'versionName "[^"]+"','versionName "0.6.0"',s)
 p.write_text(s)
 p=Path('android/app/src/main/AndroidManifest.xml')
 s=p.read_text()
-for name in ['ACCESS_COARSE_LOCATION','ACCESS_FINE_LOCATION']:
+for name in ['ACCESS_COARSE_LOCATION','ACCESS_FINE_LOCATION','POST_NOTIFICATIONS']:
     value='android.permission.'+name
     if value not in s:
         s=s.replace('</manifest>', '    <uses-permission android:name="'+value+'" />\n</manifest>')
+if 'com.google.firebase.messaging.default_notification_channel_id' not in s:
+    s=s.replace('</application>', '    <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="zugu-bookings" />\n    <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_booking_notification" />\n    </application>')
 p.write_text(s)
+icon=Path('android/app/src/main/res/drawable/ic_booking_notification.xml')
+icon.parent.mkdir(parents=True,exist_ok=True)
+icon.write_text('<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"><path android:fillColor="#FFFFFFFF" android:pathData="M12,2C9,2 7,4 7,7v4c0,2 -1,4 -3,6v1h16v-1c-2,-2 -3,-4 -3,-6V7c0,-3 -2,-5 -5,-5zM10,20h4c0,1 -1,2 -2,2s-2,-1 -2,-2z" /></vector>')
 PYXML

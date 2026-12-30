@@ -72,7 +72,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
   publish-approved-rider:
-    if: github.ref == 'refs/heads/zugu-rider-preview' && needs.rider-android.outputs.signed == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.publish_update == true) || (github.event_name == 'push' && github.event.head_commit.message == 'Release Zugu Rider 0.5.0 live GPS tracking'))
+    if: github.ref == 'refs/heads/zugu-rider-preview' && needs.rider-android.outputs.signed == 'true' && github.event_name == 'workflow_dispatch' && inputs.publish_update == true
     needs: rider-android
     runs-on: ubuntu-latest
     permissions:
@@ -87,4 +87,4 @@ jobs:
           VERSION: ${{ needs.rider-android.outputs.version_code }}
         run: |
           mv Zugu-Rider-preview.apk Zugu-Rider.apk
-          gh release create "rider-android-$VERSION" Zugu-Rider.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Zugu Rider 0.5.0 (build $VERSION)" --latest=false --notes "Customer-style Google Maps and private foreground GPS sharing for accepted bookings, with live pickup position, road ETA and distance. Includes automatic Rider-only updates. Live two-device testing is still required; wallet settlement and payment processing are not connected."
+          gh release create "rider-android-$VERSION" Zugu-Rider.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Zugu Rider 0.6.0 (build $VERSION)" --latest=false --notes "Customer-style map and side menu, native booking notifications and private ride history. Background push and history require deployment of the tested Firebase functions and rules. Live two-device testing is still required."

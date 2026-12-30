@@ -22,13 +22,13 @@ export async function openRiderMap(node,status,job,key){
   const {Map}=await maps.importLibrary('maps');
   if(!node.isConnected)return null;
   const pickup=validPoint(job?.pickup)?{lat:job.pickup.lat,lng:job.pickup.lng}:null;
-  const map=new Map(node,{center:pickup||defaultCenter,zoom:pickup?16:13,disableDefaultUI:true,zoomControl:false,gestureHandling:'greedy',mapTypeControl:false,streetViewControl:false});  let closed=false,gpsMarker=null,line=null,routeEpoch=0,lastRouteAt=0,lastEta=null;
+  const map=new Map(node,{center:pickup||defaultCenter,zoom:pickup?15:13,disableDefaultUI:true,zoomControl:false,gestureHandling:'greedy',mapTypeId:'roadmap',mapTypeControl:false,streetViewControl:false});  let closed=false,gpsMarker=null,line=null,routeEpoch=0,lastRouteAt=0,lastEta=null;
   const target=pickup?new maps.Marker({map,position:pickup,label:'P',title:'Customer pickup'}):null;
   status(pickup?'Customer pickup shown. Finding your location…':'Map loaded');
   return {map,async showLocation(position){
     const p={lat:position.latitude,lng:position.longitude};
     if(closed||!validPoint(p))return null;
-    if(!gpsMarker)gpsMarker=new maps.Marker({map,position:p,title:'Your position',icon:{path:maps.SymbolPath.CIRCLE,fillColor:'#b7f522',fillOpacity:1,strokeColor:'#fff',strokeWeight:2,scale:7}});else gpsMarker.setPosition(p);
+    if(!gpsMarker)gpsMarker=new maps.Marker({map,position:p,title:'Your position',icon:{path:maps.SymbolPath.CIRCLE,fillColor:'#b7f522',fillOpacity:1,strokeColor:'#20431c',strokeWeight:2,scale:10}});else gpsMarker.setPosition(p);
     if(!pickup){map.panTo(p);map.setZoom(15);return null}
     if(Date.now()-lastRouteAt<45000)return lastEta;
     lastRouteAt=Date.now();
@@ -42,7 +42,7 @@ export async function openRiderMap(node,status,job,key){
       const r=res.routes?.[0],eta=etaFromRoute(r);
       if(!eta)throw Error('No road estimate');
       line?.setMap(null);line=null;
-      if(r.path?.length)line=new maps.Polyline({map,path:r.path,strokeColor:'#b7f522',strokeOpacity:.96,strokeWeight:6});
+      if(r.path?.length)line=new maps.Polyline({map,path:r.path,strokeColor:'#b7f522',strokeOpacity:.9,strokeWeight:6});
       if(r.viewport)map.fitBounds(r.viewport,55);
       status('Estimated road route to pickup');
       lastEta=eta;return eta;

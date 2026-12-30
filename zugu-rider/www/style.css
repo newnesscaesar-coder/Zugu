@@ -57,3 +57,51 @@ nav{width:min(496px,calc(100% - 24px));bottom:calc(8px + env(safe-area-inset-bot
 .pickup-metrics strong{font-size:17px;overflow-wrap:anywhere}
 .pickup-metrics .icon{width:17px;height:17px;color:var(--green)}
 .map-sheet:has(.pickup-metrics){max-height:54dvh}
+/* Rider-specific sidebar follows the customer's dark quick-action tiles. */
+#app>header{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:center;padding-left:14px;padding-right:14px}
+#app>header .brand{justify-self:center;white-space:nowrap;min-width:0;gap:6px}
+#app>header .brand img{width:36px;height:36px}
+#app>header .brand>div{font-size:22px}
+#app>header .hamburger{display:grid;place-items:center;width:44px;height:44px;border-radius:15px;border:1px solid #3c6340;background:#0b2212;box-shadow:none;margin:0;padding:0}
+#app>header .hamburger .icon{width:25px;height:25px}
+#rider-menu{position:fixed;inset:0 auto 0 0;margin:0;width:min(88vw,380px);max-width:100%;height:100dvh;max-height:100dvh;border:1px solid #3a5236;border-radius:0 22px 22px 0;background:linear-gradient(160deg,#102b16,#05140b 70%);padding:calc(18px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));color:var(--white);overflow:auto;box-shadow:8px 0 35px #0008}
+#rider-menu::backdrop{background:#0009;backdrop-filter:blur(3px)}
+#rider-menu .drawer-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+.drawer-brand{display:flex;align-items:center;gap:8px;font-style:italic;font-size:21px;letter-spacing:-.7px}
+.drawer-brand span{color:var(--green)}.drawer-brand img{width:42px;height:42px;border-radius:12px}
+.drawer-account{display:flex;align-items:center;gap:12px;padding:13px 10px 18px;border-bottom:1px solid #375338;margin-bottom:18px}
+.drawer-account h2{font-size:16px;overflow-wrap:anywhere}.drawer-account .profile-photo{width:50px;height:50px}
+#menu-title{font-size:19px;margin-bottom:14px}
+.drawer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.drawer-tile{min-height:108px;border:1px solid #355d32;border-radius:17px;background:linear-gradient(135deg,#17371d,#0a2010);padding:12px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;text-align:center}
+.drawer-tile>span{display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:#adf61919;border:1px solid #82ad42;color:#c6f500}
+.drawer-tile b{font-size:12px;font-weight:700}.drawer-tile:active{background:#204920}
+.drawer-notify{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:#112b15;border:1px solid #355d32;border-radius:14px;padding:14px;margin-top:16px}
+.drawer-notify>span{flex:1;font-size:13px}.drawer-notify small{display:block;margin-top:4px;font-size:11px;color:var(--muted)}
+.drawer-notify>.icon:first-child{color:var(--green)}
+.policy h2{font-size:17px;margin:18px 0 8px}.policy h2:first-child{margin-top:0}.policy p{line-height:1.6;color:var(--muted)}
+.policy a{color:var(--green)}.policy a.btn{color:#12200a;text-decoration:none;display:flex;justify-content:center;align-items:center}
+.about-rider{text-align:center;padding:24px}.about-rider>img{width:88px;border-radius:20px;margin-bottom:14px}.about-rider p{margin-top:8px;line-height:1.5}
+#screen textarea{display:block;width:100%;resize:vertical;font:inherit;color:var(--white);background:#091a0e;border:1px solid #41643b;border-radius:13px;padding:13px;margin-top:8px}
+#screen textarea:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.rating-field{padding:0;margin:15px 0;border:0;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.rating-field label{margin:6px 0;position:relative;cursor:pointer}.rating-field input{position:absolute;opacity:0;width:100%;height:100%}
+.rating-field span{display:grid;place-items:center;gap:4px;border:1px solid #3b6140;padding:10px 2px;border-radius:12px}
+.rating-field input:checked+span{background:#c6f500;color:#16230a;border-color:#c6f500}.rating-field input:focus-visible+span{outline:2px solid #fff}
+.history-card h3{text-transform:capitalize}.history-card .tag{text-transform:capitalize}
+/* Customer-style full-height map stage with the original Google Maps road canvas,
+   floating round back/menu controls, white divider and collapsible ride details. */
+.rider-map-screen{height:100dvh;overflow:hidden;background:#041108}
+.map-stage{position:relative;flex:1 1 auto;min-height:42dvh;overflow:hidden;background:#e7ece4}
+#rider-map{position:absolute;inset:0;width:100%;height:100%;min-height:0;background:#e7ece4}
+.map-topbar{left:14px;right:14px;top:max(14px,calc(env(safe-area-inset-top) + 12px));gap:12px;pointer-events:none}
+.map-topbar>*{pointer-events:auto}.map-topbar h2{font-size:17px;background:#06170bdc;padding:10px 8px;border-radius:16px;color:#fff}
+.map-gps{top:calc(max(14px,env(safe-area-inset-top) + 12px) + 58px);right:14px}
+.map-sheet{flex:0 0 auto;max-height:45dvh!important;min-height:0;margin-top:0;padding:0 14px 12px;border-top:2px solid #f3f6f1;border-radius:20px 20px 0 0;background:linear-gradient(160deg,#10271a,#06180c);overflow:auto}
+.sheet-toggle{display:grid;place-items:center;position:sticky;top:0;width:100%;height:27px;background:#10271a;z-index:1;padding:0}
+.sheet-toggle .sheet-handle{margin:5px auto 0;width:40px;height:3px}.sheet-toggle .icon{width:16px;height:16px}
+.map-sheet.collapsed .sheet-content{display:none}.map-sheet.collapsed .sheet-toggle .icon{transform:rotate(180deg)}
+.map-sheet.collapsed{padding-bottom:0}
+.map-sheet .pickup-metrics{margin-top:8px}.map-sheet .pickup-metrics>div{padding:8px}.map-sheet .pickup-metrics strong{font-size:17px}
+@media(max-height:700px){.map-stage{min-height:36dvh}.map-sheet{max-height:44dvh!important}}
+@media(max-width:350px){#app>header .brand>div{font-size:19px}#app>header .brand img{width:30px;height:30px}.drawer-tile{min-height:92px}}

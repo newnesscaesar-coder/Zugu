@@ -8,6 +8,13 @@
       "providers": [
         "google.com"
       ]
+    },
+    "PushNotifications": {
+      "presentationOptions": []
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_booking_notification",
+      "iconColor": "#A7ED00"
     }
   }
 }

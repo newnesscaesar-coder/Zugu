@@ -1,6 +1,7 @@
 import {authService,native,dispatchService} from './integrations/auth.mjs';
 import {securePhotoURL,earningsEstimate,isAssigned} from './integrations/dispatch-model.mjs';
 import {openRiderMap} from './integrations/maps.mjs';
+import {BOOKING_CHANNEL,notificationRequest,matchingOffer,firstNotification,localOfferNotification,notificationId} from './integrations/notifications.mjs';
 import {fetchRiderRelease,shouldPromptUpdate} from './integrations/updates.mjs';
 const config=await fetch('./demo/pricing.json').then(r=>{if(!r.ok)throw Error('Preview policy unavailable');return r.json()});
 const icons={
@@ -19,6 +20,14 @@ const icons={
  shield:'<path d="m12 3 8 3v6c0 6-8 9-8 9s-8-3-8-9V6z"/><path d="m9 12 2 2 4-4"/>',
  plus:'<path d="M12 5v14M5 12h14"/>',
  back:'<path d="m15 6-6 6 6 6"/>',
+ hamburger:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+ share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 11 6-4m-6 6 6 4"/>',
+ bug:'<path d="M8 8 6 6m10 2 2-2M7 12H4m16 0h-3M7 16l-2 2m12-2 2 2M9 7h6a3 3 0 0 1 3 3v6a6 6 0 0 1-12 0v-6a3 3 0 0 1 3-3ZM12 10v7"/>',
+ info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+ star:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9L12 3Z"/>',
+ support:'<path d="M4 14v-3a8 8 0 0 1 16 0v3M4 12h2v6H4a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2Zm16 0h-2v6h2a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2Zm0 6c0 2-2 3-6 3"/>',
+ close:'<path d="m6 6 12 12M18 6 6 18"/>',
+ down:'<path d="m6 9 6 6 6-6"/>',
  menu:'<circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/>',
  map:'<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/>',
  refresh:'<path d="M20 7v5h-5M4 17v-5h5M20 12a8 8 0 0 0-14-5M4 12a8 8 0 0 0 14 5"/>',
@@ -39,7 +48,75 @@ let authMode='signin',account=null,authReady=false;
 let mapInstance=null,mapEpoch=0,selectedOrder=null;
 let presence=null,activeOrder=null,dispatchError="",stopDispatch=null,heartbeat=null,lastAlert="",watchUid="";
 let trackingEpoch=0,trackingId=null,trackingJob='',lastFixAt=0,lastFix=null,trackingStatus='',publishingFix=false;
-let updateInfo={build:null,version:'0.5.0',status:'Check for a newer version.',latest:null,checking:false},lastUpdateCheck=0;
+let updateInfo={build:null,version:'0.6.0',status:'Check for a newer version.',latest:null,checking:false},lastUpdateCheck=0;
+let rideHistory=[],historyError='',stopHistory=null,historyLoading=true;
+let notificationStatus='',pushUid='',pushSetup=null,pendingOffer=null,notificationForeground=true,registeredToken='',pushEpoch=0;
+const platformAndroid=()=>native.Capacitor.isNativePlatform()&&native.Capacitor.getPlatform()==='android';
+const notificationChannel={id:BOOKING_CHANNEL,name:'Booking requests',description:'Assigned customer bookings',importance:5,visibility:0,vibration:true,lights:true};
+function installationId(){let id=localStorage.getItem('zugu-rider-installation');if(!id){id=crypto.randomUUID();localStorage.setItem('zugu-rider-installation',id)}return id}
+function updateNotificationStatus(message){
+ notificationStatus=message;const node=$('#phone-notification-status');if(node)node.textContent=message;
+}
+function handleNotificationTap(data){
+ const id=notificationRequest(data);if(!id)return;
+ pendingOffer=id;
+ if(account?.uid&&matchingOffer(id,activeOrder,account.uid)){pendingOffer=null;selectedOrder=id;if($('#modal').open)$('#modal').close();closeMenu();go('map')}
+ // A cold start waits for authentication and the server-confirmed order listener.
+}
+function resolveNotificationTap(){
+ if(!pendingOffer||!account?.uid||!presence)return false;
+ if(matchingOffer(pendingOffer,activeOrder,account.uid)){const id=pendingOffer;pendingOffer=null;selectedOrder=id;closeMenu();if($('#modal').open)$('#modal').close();go('map');return true}
+ if(presence.approved===false||(!presence.offerId&&presence.approved)){pendingOffer=null;notify('This booking is no longer available.');return false}
+ return false;
+}
+function initializePush(){
+ if(pushSetup)return pushSetup;
+ if(!platformAndroid())return Promise.resolve();
+ const push=native.PushNotifications,local=native.LocalNotifications;
+ pushSetup=Promise.all([
+ push.createChannel(notificationChannel),local.createChannel(notificationChannel),
+ push.addListener('registration',async ({value})=>{
+  const uid=pushUid,epoch=pushEpoch;if(!uid||uid!==account?.uid||!presence?.approved)return;
+  try{await dispatchService.registerDevice(uid,installationId(),value);if(epoch===pushEpoch&&uid===account?.uid){registeredToken=value;updateNotificationStatus('Phone notifications enabled.');}}
+  catch{if(epoch===pushEpoch)updateNotificationStatus('Phone notifications allowed; cloud registration is unavailable.')}
+ }),
+ push.addListener('registrationError',()=>{registeredToken='';updateNotificationStatus('Push registration failed. Retry in the menu or Android settings.')}),
+ push.addListener('pushNotificationActionPerformed',action=>handleNotificationTap(action.notification?.data)),
+ local.addListener('localNotificationActionPerformed',action=>handleNotificationTap(action.notification?.extra))
+ ]).catch(e=>{pushSetup=null;throw e});
+ return pushSetup;
+}
+async function enablePhoneNotifications(ask=false){
+ if(!platformAndroid()){updateNotificationStatus('Phone notifications are available on Android.');return}
+ if(!account?.uid||!presence?.approved)return;
+ const uid=account.uid;
+ try{
+   await initializePush();if(uid!==account?.uid||!presence?.approved)return;
+   let permission=await native.PushNotifications.checkPermissions();
+   if(ask&&(permission.receive==='prompt'||permission.receive==='prompt-with-rationale'))permission=await native.PushNotifications.requestPermissions();
+   if(permission.receive!=='granted'){updateNotificationStatus(permission.receive==='denied'?'Notifications are disabled in Android settings.':'Enable phone notifications for new bookings.');return}
+   if(uid!==account?.uid)return;
+   if(pushUid===uid&&registeredToken){updateNotificationStatus('Phone notifications enabled.');return}
+   pushUid=uid;pushEpoch++;await native.PushNotifications.register();
+ }catch{updateNotificationStatus('Unable to enable phone notifications. Try again.')}
+}
+async function showPhoneOffer(j){
+ if(!platformAndroid()||!notificationForeground||document.hidden||!account?.uid)return;
+ if(!matchingOffer(j.requestId,j,account.uid)||j.status!=='offered')return;
+ try{
+   await initializePush();const p=await native.LocalNotifications.checkPermissions();
+   if(p.display!=='granted'||!notificationForeground||document.hidden||activeOrder?.requestId!==j.requestId||!firstNotification(localStorage,account?.uid,j.requestId))return;
+   await native.LocalNotifications.schedule({notifications:[localOfferNotification(j.requestId)]});
+ }catch{updateNotificationStatus('Phone notification unavailable. Keep the app open for requests.')}
+}
+async function disconnectNotifications(uid){
+ pushEpoch++;pushUid='';registeredToken='';pendingOffer=null;
+ if(!platformAndroid())return;
+ try{await dispatchService.removeDevice(uid,installationId())}catch{}
+ await native.PushNotifications.removeAllDeliveredNotifications().catch(()=>{});
+ await native.LocalNotifications.removeAllDeliveredNotifications().catch(()=>{});
+ await native.PushNotifications.unregister().catch(()=>{});
+}
 const signedIn=()=>!!account?.uid;
 const nameOf=()=>account?.displayName||account?.email?.split('@')[0]||'Rider';
 const googleIcon='<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.77 7.18l7.73 6C44.4 37.96 46.98 30.85 46.98 24.55z"/><path fill="#FBBC05" d="M10.53 28.59a14.4 14.4 0 0 1 0-9.18l-7.98-6.19a24 24 0 0 0 0 21.56l7.98-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.73-6c-2.14 1.44-4.78 2.3-8.17 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.11 48 24 48z"/></svg>';
@@ -60,7 +137,7 @@ function orderCard(j){return '<button class="card incoming-order full" data-acti
 function orderActions(j){return j.status==='offered'?'<p class="small muted block">Accepting shares your live GPS location with this customer until the booking ends. Keep Zugu Rider open.</p><div class="offer-actions"><button class="btn secondary" data-action="decline-order">Decline</button><button class="btn" data-action="accept-order">Accept booking</button></div>':'<button class="btn full block" data-action="complete-order">Mark completed</button>'}
 function mapScreen(){
  const j=getMapJob();
- return '<section class="rider-map-screen"><div id="rider-map" aria-label="Google Maps"></div><div class="map-topbar"><button class="round map-control" data-action="map-back" aria-label="Back">'+icon('back')+'</button><h2>'+(j?'Customer pickup':'Map')+'</h2><button class="round map-control" data-action="map-menu" aria-label="Map options">'+icon('menu')+'</button></div><div class="map-gps"><button class="round map-control" data-action="locate" aria-label="Show my location">'+icon('crosshair')+'</button></div><section class="map-sheet"><div class="sheet-handle"></div>'+(j?'<div class="row"><h2>'+esc(jobTitle(j))+'</h2><span class="tag">'+(j.status==='offered'?'New booking':'Accepted')+'</span></div><div class="pickup-address block">'+icon('location')+'<div><p class="small muted">Customer pickup</p><strong>'+esc(j.pickup.label)+'</strong></div></div><div class="pickup-metrics"><div>'+icon('clock')+'<span class="small muted">Time to pickup</span><strong id="pickup-eta">Calculating…</strong></div><div>'+icon('map')+'<span class="small muted">Distance to pickup</span><strong id="pickup-distance">Calculating…</strong></div></div>'+fareCard(j)+'<p class="small muted block">Destination: '+esc(j.destination.label)+'</p>'+orderActions(j):'<h2>Explore your area</h2><button class="btn full block" data-action="map-back">Back to dashboard</button>')+'<p id="tracking-status" class="small muted block" role="status">'+esc(trackingStatus)+'</p><p id="map-status" class="muted small block" role="status">Loading Google Maps…</p></section></section>';
+ return '<section class="rider-map-screen"><div class="map-stage"><div id="rider-map" aria-label="Google Maps"></div><div class="map-topbar"><button class="round map-control" data-action="map-back" aria-label="Back">'+icon('back')+'</button><h2>'+(j?'Customer pickup':'Map')+'</h2><button class="round map-control" data-action="map-menu" aria-label="Map options">'+icon('menu')+'</button></div><div class="map-gps"><button class="round map-control" data-action="locate" aria-label="Show my location">'+icon('crosshair')+'</button></div></div><section class="map-sheet"><button class="sheet-toggle" data-action="toggle-sheet" aria-label="Collapse booking details" aria-expanded="true"><span class="sheet-handle"></span>'+icon('down')+'</button><div class="sheet-content">'+(j?'<div class="row"><h2>'+esc(jobTitle(j))+'</h2><span class="tag">'+(j.status==='offered'?'New booking':'Accepted')+'</span></div><div class="pickup-address block">'+icon('location')+'<div><p class="small muted">Customer pickup</p><strong>'+esc(j.pickup.label)+'</strong></div></div><div class="pickup-metrics"><div>'+icon('clock')+'<span class="small muted">Time to pickup</span><strong id="pickup-eta">Calculating…</strong></div><div>'+icon('map')+'<span class="small muted">Distance to pickup</span><strong id="pickup-distance">Calculating…</strong></div></div>'+fareCard(j)+'<p class="small muted block">Destination: '+esc(j.destination.label)+'</p>'+orderActions(j):'<h2>Explore your area</h2><button class="btn full block" data-action="map-back">Back to dashboard</button>')+'<p id="tracking-status" class="small muted block" role="status">'+esc(trackingStatus)+'</p><p id="map-status" class="muted small block" role="status">Loading Google Maps…</p></div></section></section>';
 }
 function showEta(eta){const t=$('#pickup-eta'),d=$('#pickup-distance');if(t)t.textContent=eta?eta.minutes+' min':'Unavailable';if(d)d.textContent=eta?eta.km.toFixed(1)+' km':'Unavailable'}
 async function locateRider(epoch=mapEpoch){
@@ -72,7 +149,7 @@ async function locateRider(epoch=mapEpoch){
 }
 async function mountMap(){
  const epoch=++mapEpoch,node=$('#rider-map'),status=$('#map-status'),job=getMapJob();
- try{const instance=await openRiderMap(node,msg=>{if(epoch===mapEpoch&&status.isConnected)status.textContent=msg},job,window.RIDER_CONFIG?.googleMapsApiKey);if(epoch!==mapEpoch){instance?.close();return}mapInstance=instance;if(job&&instance){if(job.status==='accepted'&&lastFix){const eta=await instance.showLocation(lastFix);if(epoch===mapEpoch)showEta(eta)}else void locateRider(epoch);}}
+ try{const instance=await openRiderMap(node,msg=>{if(epoch===mapEpoch&&status.isConnected)status.textContent=msg},job,window.RIDER_CONFIG?.googleMapsApiKey);if(epoch!==mapEpoch){instance?.close();return}mapInstance=instance;if(instance){if(job?.status==='accepted'&&lastFix){const eta=await instance.showLocation(lastFix);if(epoch===mapEpoch)showEta(eta)}else void locateRider(epoch);}}
  catch(e){if(epoch===mapEpoch&&status.isConnected){status.textContent=e.message||'Google Maps unavailable';if(job)showEta(null)}}
 }
 function setTrackingStatus(message){
@@ -107,13 +184,15 @@ function syncLiveTracking(){
  }).catch(()=>{if(epoch===trackingEpoch)setTrackingStatus('Location sharing unavailable. Allow GPS access, then reopen the app.')});
 }
 document.addEventListener('visibilitychange',()=>syncLiveTracking());
-function stopRiderWatch(){stopLiveTracking();stopDispatch?.();stopDispatch=null;clearInterval(heartbeat);heartbeat=null;presence=null;activeOrder=null;selectedOrder=null;dispatchError='';lastAlert='';watchUid=''}
+function stopRiderWatch(){stopLiveTracking();stopDispatch?.();stopDispatch=null;stopHistory?.();stopHistory=null;rideHistory=[];historyLoading=true;historyError='';clearInterval(heartbeat);heartbeat=null;presence=null;activeOrder=null;selectedOrder=null;dispatchError='';lastAlert='';watchUid='';notificationStatus=''}
 function updateDispatch(next){
  const before=activeOrder?.requestId+':'+activeOrder?.status;
  presence=next.profile;dispatchError=next.error||'';
  activeOrder=isAssigned(next.order,account?.uid)?next.order:null;
  syncLiveTracking();
- if(activeOrder?.status==='offered'&&lastAlert!==activeOrder.requestId){lastAlert=activeOrder.requestId;notify('New '+(activeOrder.service==='ride'?'ride':'delivery')+' request');}
+ if(activeOrder?.status==='offered'&&lastAlert!==activeOrder.requestId){lastAlert=activeOrder.requestId;notify('New '+(activeOrder.service==='ride'?'ride':'delivery')+' request');if(pendingOffer!==activeOrder.requestId)void showPhoneOffer(activeOrder);}
+ if(presence?.approved&&pushUid!==account?.uid)void enablePhoneNotifications();
+ if(resolveNotificationTap())return;
  const after=activeOrder?.requestId+':'+activeOrder?.status;
  if(tab==='map'&&selectedOrder&&(!activeOrder||activeOrder.requestId!==selectedOrder)){selectedOrder=null;go('home');return}
  if(tab==='map'&&before===after)return;
@@ -123,9 +202,41 @@ function startRiderWatch(uid){
  if(watchUid===uid)return;
  stopRiderWatch();if(!uid)return;watchUid=uid;
  try{stopDispatch=dispatchService.watch(uid,updateDispatch)}catch{dispatchError='Dispatch connection unavailable.'}
+ if(dispatchService.watchHistory)try{stopHistory=dispatchService.watchHistory(uid,next=>{if(watchUid!==uid)return;rideHistory=next.items;historyError=next.error;historyLoading=false;if(tab==='trips')render()})}catch{historyLoading=false;historyError='Ride history unavailable.'}
+ else historyLoading=false;
  heartbeat=setInterval(()=>{if(watchUid===uid&&presence?.approved&&presence.online&&!document.hidden)void dispatchService.setOnline(uid,true).catch(()=>{})},60000);
 }
 function refreshBell(){const bell=$('#notice');if(bell)bell.innerHTML=icon('bell')+(activeOrder?.status==='offered'?'<span class="order-indicator"></span>':'')}
+const menuEntries=[['trips','Ride history','trips'],['bug','Report bug','bug'],['share','Share app','share'],['privacy','Privacy policy','shield'],['about','About','info'],['updates','App updates','refresh'],['rate','Rate Zugu Rider','star'],['help','Help & support','support']];
+function closeMenu(){const d=$('#rider-menu');if(d?.open)d.close()}
+function openMenu(){
+ if(!signedIn())return;
+ const d=$('#rider-menu');d.innerHTML='<div class="drawer-head"><div class="drawer-brand"><img src="assets/icon.png" alt=""><strong>Zugu <span>Rider</span></strong></div><button class="round" data-action="close-menu" aria-label="Close menu">'+icon('close')+'</button></div><div class="drawer-account">'+profilePhoto()+'<div><h2>'+esc(nameOf())+'</h2><p class="small muted">'+(presence?.approved?'Approved rider':'Rider account')+'</p></div></div><h2 id="menu-title">Quick actions</h2><div class="drawer-grid">'+menuEntries.map(([id,label,glyph])=>'<button type="button" class="drawer-tile" data-action="menu-'+id+'"><span>'+icon(glyph)+'</span><b>'+label+'</b></button>').join('')+'</div><button class="drawer-notify" data-action="enable-notifications">'+icon('bell')+'<span>Phone notifications<small id="phone-notification-status">'+esc(notificationStatus||'Enable new booking alerts')+'</small></span>'+icon('arrow')+'</button>';
+ $('#menu-toggle').setAttribute('aria-expanded','true');d.showModal();
+}
+function pageHeader(title){return '<div class="page-heading row"><button class="round map-control" data-nav="home" aria-label="Back">'+icon('back')+'</button><h1>'+title+'</h1><span class="round-spacer"></span></div>'}
+function supportPage(kind){
+ if(kind==='bug')return pageHeader('Report bug')+'<section class="card"><form id="bug-form"><label for="bug-details">What went wrong?</label><textarea id="bug-details" name="details" required maxlength="2000" rows="6" placeholder="Describe the issue and how it happened"></textarea><button class="btn full block" type="submit">Send bug report</button></form><p class="small muted block">Opens your email app. Do not include customer locations, passwords or payment details.</p></section>';
+ if(kind==='privacy')return pageHeader('Privacy policy')+'<section class="card policy"><h2>Account and booking data</h2><p>We use your signed-in account and approved rider record to assign bookings. Your account photo and name are displayed in your app.</p><h2>Location sharing</h2><p>While you have an accepted booking and Zugu Rider is open, your GPS location is shared only with the assigned customer. Sharing stops when the booking ends or the app goes into the background.</p><h2>Notifications and history</h2><p>Notification registration tokens are stored privately to send booking alerts. Phone alerts do not contain customer addresses. Your booking history is visible only to your signed-in account.</p><h2>Contact</h2><p>For privacy requests, contact <a href="mailto:support@zuguride.com">support@zuguride.com</a>.</p></section>';
+ if(kind==='about')return pageHeader('About')+'<section class="card about-rider"><img src="assets/icon.png" alt="Zugu Rider"><h2>Zugu Rider</h2><p class="muted">Version '+esc(updateInfo.version)+'</p><p>Receive assigned customer bookings, navigate to pickups and manage your work with ZuguRide.</p><button class="btn secondary full block" data-nav="updates">App updates</button></section>';
+ if(kind==='rate')return pageHeader('Rate Zugu Rider')+'<section class="card"><h2>How is your experience?</h2><form id="rate-form"><fieldset class="rating-field"><legend class="small muted">Select a rating</legend>'+[1,2,3,4,5].map(n=>'<label><input type="radio" name="rating" value="'+n+'" required><span>'+icon('star')+' '+n+'</span></label>').join('')+'</fieldset><label for="rate-note">Comments (optional)</label><textarea id="rate-note" name="note" rows="3" maxlength="1000" placeholder="Tell us how we can improve"></textarea><button class="btn full block" type="submit">Send feedback</button></form><p class="small muted block">Your feedback is sent to Zugu support through your email app.</p></section>';
+ return pageHeader('Help & support')+'<section class="card policy"><h2>Need assistance?</h2><p>Contact Zugu support for account approval, pickup, booking or app issues.</p><a class="btn full block" href="mailto:support@zuguride.com">Email support</a><button class="btn secondary full block" data-nav="bug">Report a bug</button><button class="btn secondary full block" data-action="enable-notifications">'+icon('bell')+' Enable phone notifications</button><p id="phone-notification-status" class="small muted block">'+esc(notificationStatus)+'</p></section>';
+}
+function sendSupportEmail(subject,body){window.location.href='mailto:support@zuguride.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body)}
+async function shareApp(){
+ let url='https://github.com/newnesscaesar-coder/Zugu/releases/tag/rider-android-10008';
+ try{const result=await fetchRiderRelease(0);if(result.published?.url)url=result.published.url}catch{}
+ const text='Get Zugu Rider';
+ if(native.Capacitor.isNativePlatform()&&native.Share){await native.Share.share({title:'Zugu Rider',text,url});return}
+ if(navigator.share){await navigator.share({title:'Zugu Rider',text,url});return}
+ await navigator.clipboard.writeText(url);notify('Zugu Rider link copied');
+}
+function historyCards(){
+ if(historyLoading)return '<p class="muted small block">Loading ride history…</p>';
+ if(historyError)return '<p class="muted small block">'+esc(historyError)+'</p>';
+ if(!rideHistory.length)return '<div class="card empty block"><div><h3>No past bookings</h3><p class="small muted">Completed, declined and cancelled bookings will appear here.</p></div>'+icon('trips')+'</div>';
+ return rideHistory.map(j=>{const time=j.finishedAt?.toDate?.();return '<div class="card history-card block"><div class="row"><h3>'+esc(jobTitle(j))+'</h3><span class="tag">'+esc(j.status)+'</span></div><p class="small muted">'+(time?esc(time.toLocaleString('en-UG')):'')+'</p><div class="row block"><span class="small muted">Booking fare</span><strong>'+ugx(j.fareUGX)+'</strong></div></div>'}).join('');
+}
 function settingsScreen(){return '<div class="page-heading row"><button class="round map-control" data-nav="profile" aria-label="Back">'+icon('back')+'</button><h1>Settings</h1><span class="round-spacer"></span></div><div class="card block"><button class="settings-item" data-nav="updates">'+icon('refresh')+'<span><b>App updates</b><small>Check for updates</small></span>'+icon('arrow')+'</button><button class="settings-item" data-action="signout">'+icon('logout')+'<span><b>Sign out</b><small>Return to sign-in</small></span>'+icon('arrow')+'</button></div>'}
 function updatesScreen(){return '<div class="page-heading row"><button class="round map-control" data-nav="settings" aria-label="Back">'+icon('back')+'</button><h1>App updates</h1><span class="round-spacer"></span></div><section class="card update-card block"><img src="assets/update-rider.webp" alt="Zugu rider"><h2>Keep Zugu Rider up to date</h2><p id="update-status" class="muted block">'+esc(updateInfo.status)+'</p><p class="small muted block">Installed version '+esc(updateInfo.version)+(updateInfo.build?' · Build '+updateInfo.build:'')+'</p><button class="btn full block" data-action="check-update" '+(updateInfo.checking?'disabled':'')+'>'+icon('refresh')+(updateInfo.checking?'Checking…':'Check for updates')+'</button>'+(updateInfo.latest?'<button class="btn full block" data-action="download-update">Update now '+icon('arrow')+'</button>':'')+'</section>'}
 function promptUpdate(manual=false){
@@ -159,7 +270,7 @@ function home(){
  const online=presence?.approved===true&&presence.online===true;
  return '<div class="row rider-greeting"><div><h1>Welcome, '+esc(nameOf())+'</h1><p class="muted small block">Your Zugu Rider account</p></div><button class="photo-button" data-nav="profile" aria-label="My profile">'+profilePhoto()+'</button></div><section class="hero"><div class="hero-content"><div class="status'+(online?' online':'')+'"><span class="dot"></span>'+(online?'You are online':'You are offline')+'</div><h2 style="margin-top:10px">'+(online?'Ready for a booking':'Ready to hit the road?')+'</h2><p>'+esc(dispatchError||(!presence?.approved?'Rider approval is required before going online.':online?'Waiting for customer requests.':'Go online to receive booking requests.'))+'</p><button class="btn" data-action="toggle-online" '+(!presence?.approved?'disabled':'')+'>'+icon('power')+(online?'Go offline':'Go online')+'</button></div></section><div class="section-heading"><h2>Booking requests</h2>'+(activeOrder?'<span class="tag">1 active</span>':'')+'</div>'+(activeOrder?orderCard(activeOrder):'<div class="card empty"><div><h3>No booking requests</h3><p class="small muted">'+(online?'New assigned bookings will appear here.':'Go online after approval to receive bookings.')+'</p></div>'+icon('location')+'</div>')+'<div class="section-heading"><h2>Earnings</h2><button class="link" data-nav="trips">View bookings</button></div><div class="stats"><div class="card"><p class="small muted">Net earnings</p><div class="value block">—</div></div><div class="card"><p class="small muted">Completed jobs</p><div class="value block">—</div></div></div><button class="card wallet full" data-nav="wallet"><div class="row">'+icon('wallet')+'<div><p class="small muted">Wallet</p><b>Not connected</b></div></div>'+icon('arrow')+'</button>';
 }
-function trips(){return '<h1>My bookings</h1>'+(activeOrder?'<div class="section-heading"><h2>Current booking</h2></div>'+orderCard(activeOrder):'<div class="card empty block"><div><h3>No active bookings</h3><p class="small muted">Assigned bookings appear here.</p></div>'+icon('trips')+'</div>')}
+function trips(){return pageHeader('Ride history')+(activeOrder?'<div class="section-heading"><h2>Current booking</h2></div>'+orderCard(activeOrder):'<div class="card empty block"><div><h3>No active bookings</h3><p class="small muted">Assigned bookings appear here.</p></div>'+icon('trips')+'</div>')+'<div class="section-heading"><h2>Past bookings</h2></div>'+historyCards()}
 function wallet(){return '<h1>Wallet</h1><div class="balance"><p class="small muted">Net wallet balance</p><div class="value">—</div><p class="small muted block">Wallet service is not connected.</p></div><div class="section-heading"><h2>Transaction history</h2></div><div class="card"><p class="small muted">No live transaction data is available.</p></div><button class="btn secondary full block" data-action="rules">View commission rules</button>'}
 function profileScreen(){return '<div class="row"><h1>My profile</h1></div><div class="card block"><div class="row" style="justify-content:start">'+profilePhoto()+'<div><h2>'+esc(account?.displayName||account?.email||'Rider')+'</h2><p class="small muted block">'+esc(account?.email||'Signed-in account')+'</p></div></div><div class="section-heading"><h3>Verification</h3><span class="tag">'+(presence?.approved?'Approved':'Not verified')+'</span></div><p class="small muted">'+(presence?.approved?'Your approved services are linked to your account.':'Contact Zugu support to activate your rider account.')+'</p><button class="link" data-action="copy-rider-id">Copy rider account ID</button></div><div class="section-heading"><h2>Service categories</h2></div><div class="card"><div class="chip-list"><span class="chip">Ride</span><span class="chip">Deliver</span><span class="chip">Transport</span><span class="chip">Rent</span></div><p class="small muted block">Service approval is required for each vehicle.</p></div><div class="section-heading"><h2>Onboarding checklist</h2></div><div class="card">'+['Driver licence','Vehicle registration','Ownership or authorisation','Insurance and inspection','Passenger capacity / payload','Applicable permits'].map(x=>'<div class="line-item"><span>'+esc(x)+'</span><span class="small muted">Required</span></div>').join('')+'</div><div class="section-heading"><h2>Settings</h2></div><div class="card"><button class="settings-item" data-nav="settings">'+icon('settings')+'<span><b>Settings</b><small>App updates and account</small></span>'+icon('arrow')+'</button></div><div class="section-heading"><h2>Support</h2></div><div class="card"><div class="line-item"><a href="mailto:support@zuguride.com">Contact Zugu support</a>'+icon('arrow')+'</div><div class="line-item"><button class="link" data-action="rules">View commission rules</button>'+icon('arrow')+'</div></div>'}
 function render(){
@@ -172,14 +283,18 @@ function render(){
    $('#navigation').innerHTML='';return;
  }
  if(tab==='map')closeMap();
- $('#screen').innerHTML=({home,trips,wallet,profile:profileScreen,map:mapScreen,settings:settingsScreen,updates:updatesScreen}[tab]||home)();
+ $('#screen').innerHTML=({home,trips,wallet,profile:profileScreen,map:mapScreen,settings:settingsScreen,updates:updatesScreen,bug:()=>supportPage('bug'),privacy:()=>supportPage('privacy'),about:()=>supportPage('about'),rate:()=>supportPage('rate'),help:()=>supportPage('help')}[tab]||home)();
  $('#navigation').innerHTML=[['home','Home'],['trips','Bookings'],['map','Map'],['wallet','Wallet'],['profile','Profile']].map(([id,label])=>'<button class="nav-btn '+(id===tab?'active':'')+' '+(id==='map'?'nav-map':'')+'" aria-label="'+label+'" title="'+label+'" data-nav="'+id+'" '+(id===tab?'aria-current="page"':'')+'>'+icon(id)+'<span>'+label+'</span></button>').join('');
  if(tab==='map')void mountMap();
 }
+$('#menu-toggle').innerHTML=icon('hamburger');
+$('#rider-menu').addEventListener('close',()=>$('#menu-toggle').setAttribute('aria-expanded','false'));
+$('#rider-menu').addEventListener('click',e=>{if(e.target===$('#rider-menu')){const r=e.target.getBoundingClientRect();if(e.clientX>r.right||e.clientX<r.left||e.clientY>r.bottom||e.clientY<r.top)closeMenu()}});
 $('#notice').innerHTML=icon('bell');
 $('#notice').addEventListener('click',()=>{if(activeOrder){selectedOrder=activeOrder.requestId;go('map')}else showModal('Notifications','<p class="muted">No current booking requests.</p>')});
 document.addEventListener('error',e=>{if(e.target?.classList?.contains('account-photo'))e.target.remove()},true);
 document.addEventListener('submit',async e=>{
+ if(e.target.id==='bug-form'||e.target.id==='rate-form'){e.preventDefault();const f=new FormData(e.target);if(e.target.id==='bug-form')sendSupportEmail('Zugu Rider bug report','App version: '+updateInfo.version+'\n\n'+f.get('details'));else sendSupportEmail('Zugu Rider feedback','Rating: '+f.get('rating')+'/5\n\n'+f.get('note'));return}
  if(e.target.id!=='auth-form')return;e.preventDefault();
  const form=e.target,button=form.querySelector('button[type=submit]');button.disabled=true;authMessage('Signing in…');
  const values=new FormData(form);
@@ -196,15 +311,20 @@ document.addEventListener('click',async e=>{
  if(action==='auth-toggle'){authMode=authMode==='signin'?'signup':'signin';render();return}
  if(action==='google'){b.disabled=true;authMessage('Opening Google sign-in…');try{account=await authService.google();go('home')}catch(err){authMessage(err.message||'Google sign-in failed.')}finally{b.disabled=false}return}
  if(action==='reset-password'){const email=$('#rider-email');if(!email?.value||!email.checkValidity()){authMessage('Enter your email address first.');return}try{await authService.reset(email.value);authMessage('If this email is registered, check your inbox for a reset link.')}catch(err){authMessage(err.message||'Could not send a reset link.')}return}
- if(action==='signout'){if(presence?.approved)await dispatchService.setOnline(account.uid,false).catch(()=>{});stopRiderWatch();await authService.signOut();account=null;go('home');return}
+ if(action==='signout'){await disconnectNotifications(account.uid);if(presence?.approved)await dispatchService.setOnline(account.uid,false).catch(()=>{});stopRiderWatch();await authService.signOut();account=null;go('home');return}
  if(action==='map-back'){selectedOrder=null;go('home');return}
  if(action==='map-menu'){showModal('Map options','<p class="muted">Show your current location.</p>','<button class="btn full" data-action="locate">Show my location</button>');return}
  if(action==='locate'){if(activeOrder?.status==='accepted'&&trackingId===null){stopLiveTracking();syncLiveTracking();}if($('#modal').open)$('#modal').close();if(!mapInstance){notify('Wait for Google Maps to load.');return}b.disabled=true;try{await locateRider()}finally{b.disabled=false}return}
  if(action==='check-update'){await checkUpdates(true);return}
  if(action==='download-update'){if(!updateInfo.latest){notify('No published update available.');return}if($('#modal').open)$('#modal').close();await native.Browser.open({url:updateInfo.latest.url});return}
  if(!signedIn()&&action!=='close')return;
+ if(action==='open-menu'){openMenu();return}
+ if(action==='close-menu'){closeMenu();return}
+ if(action.startsWith('menu-')){const id=action.slice(5);closeMenu();if(id==='share')await shareApp();else go(id);return}
+ if(action==='enable-notifications'){await enablePhoneNotifications(true);notify(notificationStatus||'Notification registration requested.');return}
+ if(action==='toggle-sheet'){const sheet=$('.map-sheet');if(sheet){const compact=sheet.classList.toggle('collapsed');b.setAttribute('aria-expanded',String(!compact));b.setAttribute('aria-label',compact?'Expand booking details':'Collapse booking details');}return}
  if(action==='close'){$('#modal').close();promptUpdate();return}
- if(action==='toggle-online'){if(!presence?.approved)return;b.disabled=true;try{await dispatchService.setOnline(account.uid,!presence.online)}finally{b.disabled=false}return}
+ if(action==='toggle-online'){if(!presence?.approved)return;b.disabled=true;try{if(!presence.online)await enablePhoneNotifications(true);await dispatchService.setOnline(account.uid,!presence.online)}finally{b.disabled=false}return}
  if(action==='copy-rider-id'){await navigator.clipboard.writeText(account.uid);notify('Rider account ID copied');return}
  if(action==='open-order'){if(!isAssigned(activeOrder,account?.uid))return;if($('#modal').open)$('#modal').close();selectedOrder=activeOrder.requestId;go('map');return}
  if(['accept-order','decline-order','complete-order'].includes(action)){const j=getMapJob();if(!j)return;const status={'accept-order':'accepted','decline-order':'declined','complete-order':'completed'}[action];if(status==='completed'&&!window.confirm('Mark this booking completed? This does not settle payment.'))return;b.disabled=true;try{await dispatchService.transition(account.uid,j,status);notify(status==='accepted'?'Booking accepted':status==='declined'?'Booking declined':'Booking completed');if(status!=='accepted'){selectedOrder=null;go('home')}}finally{b.disabled=false}return}
@@ -214,9 +334,13 @@ document.addEventListener('click',async e=>{
 });
 authService.subscribe(user=>{
  account=user;authReady=true;
- if(!signedIn()){stopRiderWatch();tab='home'}else startRiderWatch(user.uid);
+ if(!signedIn()){closeMenu();stopRiderWatch();tab='home'}else startRiderWatch(user.uid);
  render();
 });
+if(platformAndroid()){
+ void initializePush().catch(()=>{});
+ native.App.addListener('appStateChange',({isActive})=>{notificationForeground=isActive;if(isActive&&account?.uid&&presence?.approved)void enablePhoneNotifications()});
+}
 if(native.Capacitor.isNativePlatform())native.App.addListener('resume',()=>{void checkUpdates();syncLiveTracking();if(signedIn()&&presence?.approved&&presence.online)void dispatchService.setOnline(account.uid,true).catch(()=>{})});
 render();
 // Automatic update checks must not require an account or network authentication.

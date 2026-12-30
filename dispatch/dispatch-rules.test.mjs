@@ -21,6 +21,23 @@ async function release(actor,uid,rid,status){
 }
 try{
  await seed();
+ const dev=(d,uid)=>doc(d,'dispatchRiderDevicesV1',uid,'installations',rid1);
+ const registration={token:'test-registration-token-private-123456',updatedAt:serverTimestamp()};
+ await assertSucceeds(setDoc(dev(db('rider-a'),'rider-a'),registration));
+ await assertFails(setDoc(dev(db('rider-b'),'rider-a'),registration));
+ await assertFails(setDoc(dev(db('unapproved'),'unapproved'),registration));
+ await assertFails(getDoc(dev(db('customer'),'rider-a')));
+ await assertFails(getDoc(dev(db('rider-a'),'rider-a')));
+ await assertFails(setDoc(dev(db('rider-a'),'rider-a'),{...registration,customerPhone:'private'}));
+ await assertSucceeds(deleteDoc(dev(db('rider-a'),'rider-a')));
+ const hist=(d,uid)=>doc(d,'dispatchRiderHistoryV1',uid,'bookings',rid1);
+ await env.withSecurityRulesDisabled(async c=>setDoc(hist(c.firestore(),'rider-a'),{status:'completed',finishedAt:Timestamp.now()}));
+ await assertSucceeds(getDoc(hist(db('rider-a'),'rider-a')));
+ await assertFails(getDoc(hist(db('rider-b'),'rider-a')));
+ await assertFails(getDoc(hist(db('customer'),'rider-a')));
+ await assertFails(setDoc(hist(db('rider-a'),'rider-a'),{status:'completed'}));
+ await assertSucceeds(getDocs(query(collection(db('rider-a'),'dispatchRiderHistoryV1','rider-a','bookings'),limit(50))));
+ await assertFails(getDocs(collection(db('rider-a'),'dispatchRiderHistoryV1','rider-a','bookings')));
  await assertFails(setDoc(row(db('stranger'),'stranger'),{approved:true,online:true,services:['ride:boda'],offerId:'',heartbeatAt:serverTimestamp()}));
  await assertFails(updateDoc(row(db('unapproved'),'unapproved'),{approved:true}));
  await assertFails(updateDoc(row(db('unapproved'),'unapproved'),{online:true,heartbeatAt:serverTimestamp()}));

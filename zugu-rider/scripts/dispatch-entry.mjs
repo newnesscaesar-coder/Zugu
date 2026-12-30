@@ -1,6 +1,6 @@
 // No local/demo bookings or wallet amounts. All orders come from the signed-in
 // account's admin-approved rider record and the server-confirmed assigned order.
-import {getFirestore,doc,onSnapshot,updateDoc,runTransaction,serverTimestamp,setDoc,deleteDoc,Timestamp} from 'firebase/firestore';
+import {getFirestore,doc,onSnapshot,updateDoc,runTransaction,serverTimestamp,setDoc,deleteDoc,Timestamp,collection,query,orderBy,limit} from 'firebase/firestore';
 const ACTIVE=['offered','accepted'];
 export function createDispatchService(app,auth){
   if(!app||!auth)return {watch:(_uid,fn)=>{fn({error:'Dispatch service unavailable.'});return ()=>{}},setOnline:async()=>{throw Error('Dispatch unavailable')},transition:async()=>{throw Error('Dispatch unavailable')}};
@@ -10,6 +10,16 @@ export function createDispatchService(app,auth){
   const tracking=job=>doc(db,'dispatchOrdersV1',job.customerUid,'tracking',job.requestId);
   const verify=uid=>{if(auth.currentUser?.uid!==uid)throw Error('Please sign in again.')};
   return {
+    watchHistory(uid,change){
+      verify(uid);
+      const q=query(collection(db,'dispatchRiderHistoryV1',uid,'bookings'),orderBy('finishedAt','desc'),limit(50));
+      return onSnapshot(q,s=>change({items:s.docs.map(d=>({requestId:d.id,...d.data()})),error:''}),()=>change({items:[],error:'Ride history is unavailable. Check your connection.'}));
+    },
+    async registerDevice(uid,installationId,token){
+      verify(uid);
+      await setDoc(doc(db,'dispatchRiderDevicesV1',uid,'installations',installationId),{token,updatedAt:serverTimestamp()});
+    },
+    async removeDevice(uid,installationId){verify(uid);await deleteDoc(doc(db,'dispatchRiderDevicesV1',uid,'installations',installationId))},
     watch(uid,change){
       verify(uid);let closed=false,profile=null,current=null,stopOrder=null,offerId='',epoch=0;
       const emit=(error='')=>{if(!closed)change({profile,order:current,error})};
