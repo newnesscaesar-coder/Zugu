@@ -55,7 +55,7 @@ const platformAndroid=()=>native.Capacitor.isNativePlatform()&&native.Capacitor.
 const notificationChannel={id:BOOKING_CHANNEL,name:'Booking requests',description:'Assigned customer bookings',importance:5,visibility:0,vibration:true,lights:true};
 function installationId(){let id=localStorage.getItem('zugu-rider-installation');if(!id){id=crypto.randomUUID();localStorage.setItem('zugu-rider-installation',id)}return id}
 function updateNotificationStatus(message){
- notificationStatus=message;const node=$('#phone-notification-status');if(node)node.textContent=message;
+ notificationStatus=message;document.querySelectorAll('[data-phone-notification-status]').forEach(node=>node.textContent=message);
 }
 function handleNotificationTap(data){
  const id=notificationRequest(data);if(!id)return;
@@ -207,11 +207,20 @@ function startRiderWatch(uid){
  heartbeat=setInterval(()=>{if(watchUid===uid&&presence?.approved&&presence.online&&!document.hidden)void dispatchService.setOnline(uid,true).catch(()=>{})},60000);
 }
 function refreshBell(){const bell=$('#notice');if(bell)bell.innerHTML=icon('bell')+(activeOrder?.status==='offered'?'<span class="order-indicator"></span>':'')}
-const menuEntries=[['trips','Ride history','trips'],['bug','Report bug','bug'],['share','Share app','share'],['privacy','Privacy policy','shield'],['about','About','info'],['updates','App updates','refresh'],['rate','Rate Zugu Rider','star'],['help','Help & support','support']];
+const menuGroups=[
+ {title:'Quick Actions',entries:[['trips','Ride history','trips'],['notifications','Phone notifications','bell'],['share','Share app','share'],['help','Help & Support','support']]},
+ {title:'More in Zugu Rider',entries:[['privacy','Privacy policy','shield'],['about','About','info'],['updates','App updates','refresh'],['bug','Report bug','bug'],['rate','Rate Zugu Rider','star']]}
+];
+function menuTile([id,label,glyph]){
+ const notifications=id==='notifications';
+ return '<button type="button" class="drawer-tile" data-action="'+(notifications?'enable-notifications':'menu-'+id)+'"><span class="drawer-icon">'+icon(glyph)+'</span><span class="drawer-label"><b>'+label+'</b>'+(notifications?'<small data-phone-notification-status>'+esc(notificationStatus||'Enable new booking alerts')+'</small>':'')+'</span></button>';
+}
 function closeMenu(){const d=$('#rider-menu');if(d?.open)d.close()}
 function openMenu(){
  if(!signedIn())return;
- const d=$('#rider-menu');d.innerHTML='<div class="drawer-head"><div class="drawer-brand"><img src="assets/icon.png" alt=""><strong>Zugu <span>Rider</span></strong></div><button class="round" data-action="close-menu" aria-label="Close menu">'+icon('close')+'</button></div><div class="drawer-account">'+profilePhoto()+'<div><h2>'+esc(nameOf())+'</h2><p class="small muted">'+(presence?.approved?'Approved rider':'Rider account')+'</p></div></div><h2 id="menu-title">Quick actions</h2><div class="drawer-grid">'+menuEntries.map(([id,label,glyph])=>'<button type="button" class="drawer-tile" data-action="menu-'+id+'"><span>'+icon(glyph)+'</span><b>'+label+'</b></button>').join('')+'</div><button class="drawer-notify" data-action="enable-notifications">'+icon('bell')+'<span>Phone notifications<small id="phone-notification-status">'+esc(notificationStatus||'Enable new booking alerts')+'</small></span>'+icon('arrow')+'</button>';
+ const d=$('#rider-menu');
+ d.innerHTML='<div class="drawer-inner"><div class="drawer-head"><div><div class="drawer-brand">Zugu<span>Rider</span></div><h2 id="menu-title">'+menuGroups[0].title+'</h2></div><button type="button" class="drawer-close" data-action="close-menu" aria-label="Close menu">'+icon('close')+'</button></div><div class="drawer-grid">'+menuGroups[0].entries.map(menuTile).join('')+'</div><section class="drawer-more" aria-labelledby="drawer-more-title"><h2 id="drawer-more-title">'+menuGroups[1].title+'</h2><div class="drawer-grid">'+menuGroups[1].entries.map(menuTile).join('')+'</div></section></div>';
+ d.scrollTop=0;
  $('#menu-toggle').setAttribute('aria-expanded','true');d.showModal();
 }
 function pageHeader(title){return '<div class="page-heading row"><button class="round map-control" data-nav="home" aria-label="Back">'+icon('back')+'</button><h1>'+title+'</h1><span class="round-spacer"></span></div>'}
@@ -220,7 +229,7 @@ function supportPage(kind){
  if(kind==='privacy')return pageHeader('Privacy policy')+'<section class="card policy"><h2>Account and booking data</h2><p>We use your signed-in account and approved rider record to assign bookings. Your account photo and name are displayed in your app.</p><h2>Location sharing</h2><p>While you have an accepted booking and Zugu Rider is open, your GPS location is shared only with the assigned customer. Sharing stops when the booking ends or the app goes into the background.</p><h2>Notifications and history</h2><p>Notification registration tokens are stored privately to send booking alerts. Phone alerts do not contain customer addresses. Your booking history is visible only to your signed-in account.</p><h2>Contact</h2><p>For privacy requests, contact <a href="mailto:support@zuguride.com">support@zuguride.com</a>.</p></section>';
  if(kind==='about')return pageHeader('About')+'<section class="card about-rider"><img src="assets/icon.png" alt="Zugu Rider"><h2>Zugu Rider</h2><p class="muted">Version '+esc(updateInfo.version)+'</p><p>Receive assigned customer bookings, navigate to pickups and manage your work with ZuguRide.</p><button class="btn secondary full block" data-nav="updates">App updates</button></section>';
  if(kind==='rate')return pageHeader('Rate Zugu Rider')+'<section class="card"><h2>How is your experience?</h2><form id="rate-form"><fieldset class="rating-field"><legend class="small muted">Select a rating</legend>'+[1,2,3,4,5].map(n=>'<label><input type="radio" name="rating" value="'+n+'" required><span>'+icon('star')+' '+n+'</span></label>').join('')+'</fieldset><label for="rate-note">Comments (optional)</label><textarea id="rate-note" name="note" rows="3" maxlength="1000" placeholder="Tell us how we can improve"></textarea><button class="btn full block" type="submit">Send feedback</button></form><p class="small muted block">Your feedback is sent to Zugu support through your email app.</p></section>';
- return pageHeader('Help & support')+'<section class="card policy"><h2>Need assistance?</h2><p>Contact Zugu support for account approval, pickup, booking or app issues.</p><a class="btn full block" href="mailto:support@zuguride.com">Email support</a><button class="btn secondary full block" data-nav="bug">Report a bug</button><button class="btn secondary full block" data-action="enable-notifications">'+icon('bell')+' Enable phone notifications</button><p id="phone-notification-status" class="small muted block">'+esc(notificationStatus)+'</p></section>';
+ return pageHeader('Help & support')+'<section class="card policy"><h2>Need assistance?</h2><p>Contact Zugu support for account approval, pickup, booking or app issues.</p><a class="btn full block" href="mailto:support@zuguride.com">Email support</a><button class="btn secondary full block" data-nav="bug">Report a bug</button><button class="btn secondary full block" data-action="enable-notifications">'+icon('bell')+' Enable phone notifications</button><p data-phone-notification-status class="small muted block">'+esc(notificationStatus)+'</p></section>';
 }
 function sendSupportEmail(subject,body){window.location.href='mailto:support@zuguride.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body)}
 async function shareApp(){

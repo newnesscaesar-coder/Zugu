@@ -64,21 +64,27 @@ nav{width:min(496px,calc(100% - 24px));bottom:calc(8px + env(safe-area-inset-bot
 #app>header .brand>div{font-size:22px}
 #app>header .hamburger{display:grid;place-items:center;width:44px;height:44px;border-radius:15px;border:1px solid #3c6340;background:#0b2212;box-shadow:none;margin:0;padding:0}
 #app>header .hamburger .icon{width:25px;height:25px}
-#rider-menu{position:fixed;inset:0 auto 0 0;margin:0;width:min(88vw,380px);max-width:100%;height:100dvh;max-height:100dvh;border:1px solid #3a5236;border-radius:0 22px 22px 0;background:linear-gradient(160deg,#102b16,#05140b 70%);padding:calc(18px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));color:var(--white);overflow:auto;box-shadow:8px 0 35px #0008}
-#rider-menu::backdrop{background:#0009;backdrop-filter:blur(3px)}
-#rider-menu .drawer-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
-.drawer-brand{display:flex;align-items:center;gap:8px;font-style:italic;font-size:21px;letter-spacing:-.7px}
-.drawer-brand span{color:var(--green)}.drawer-brand img{width:42px;height:42px;border-radius:12px}
-.drawer-account{display:flex;align-items:center;gap:12px;padding:13px 10px 18px;border-bottom:1px solid #375338;margin-bottom:18px}
-.drawer-account h2{font-size:16px;overflow-wrap:anywhere}.drawer-account .profile-photo{width:50px;height:50px}
-#menu-title{font-size:19px;margin-bottom:14px}
-.drawer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.drawer-tile{min-height:108px;border:1px solid #355d32;border-radius:17px;background:linear-gradient(135deg,#17371d,#0a2010);padding:12px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;text-align:center}
-.drawer-tile>span{display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:#adf61919;border:1px solid #82ad42;color:#c6f500}
-.drawer-tile b{font-size:12px;font-weight:700}.drawer-tile:active{background:#204920}
-.drawer-notify{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:#112b15;border:1px solid #355d32;border-radius:14px;padding:14px;margin-top:16px}
-.drawer-notify>span{flex:1;font-size:13px}.drawer-notify small{display:block;margin-top:4px;font-size:11px;color:var(--muted)}
-.drawer-notify>.icon:first-child{color:var(--green)}
+#rider-menu{position:fixed;inset:0 auto 0 0;margin:0;padding:0;border:0;border-radius:0;width:min(88vw,360px);max-width:none;height:100dvh;max-height:none;background:linear-gradient(150deg,#112d19,#06170c 45%,#030f07);color:#f4f8f3;overflow:auto;overscroll-behavior:contain;box-shadow:none}
+#rider-menu::backdrop{background:rgba(0,0,0,.62)}
+.drawer-inner{min-height:100%;padding:calc(22px + env(safe-area-inset-top)) 18px calc(22px + env(safe-area-inset-bottom))}
+#rider-menu .drawer-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:22px}
+.drawer-brand{font-weight:850;font-style:italic;font-size:21px;letter-spacing:-.8px;line-height:1.3}
+.drawer-brand span{color:#c6f500}
+#rider-menu h2{font-size:24px;line-height:1.2;margin:16px 0 0;letter-spacing:-.4px;color:#f4f8f3}
+#rider-menu button{font:inherit;color:#f4f8f3;box-shadow:none}
+#rider-menu .drawer-close{display:grid;place-items:center;width:40px;height:40px;flex:none;padding:8px;border:1px solid #34523a;border-radius:50%;background:#102217}
+.drawer-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+#rider-menu .drawer-tile{display:grid;grid-template-columns:32px minmax(0,1fr);align-items:center;gap:12px;width:100%;min-height:54px;padding:9px 12px;text-align:left;border:1px solid #34523a;border-radius:14px;background:#102217}
+.drawer-icon{display:grid;place-items:center;width:32px;height:32px;color:#c6f500}
+.drawer-label{min-width:0;overflow-wrap:anywhere}
+.drawer-label b{font-size:16px;font-weight:700;line-height:1.25}
+.drawer-label small{display:block;font-size:11px;line-height:1.3;margin-top:3px;color:var(--muted)}
+#rider-menu svg{display:block;width:25px;height:25px;stroke-width:1.9}
+#rider-menu .drawer-tile:hover,#rider-menu .drawer-tile:active,#rider-menu .drawer-close:active{background:#183620}
+#rider-menu button:focus-visible{outline:2px solid #c6f500;outline-offset:2px}
+.drawer-more{border-top:1px solid #34523a;margin-top:22px;padding-top:16px}
+#rider-menu .drawer-more h2{margin:0 0 12px}
+
 .policy h2{font-size:17px;margin:18px 0 8px}.policy h2:first-child{margin-top:0}.policy p{line-height:1.6;color:var(--muted)}
 .policy a{color:var(--green)}.policy a.btn{color:#12200a;text-decoration:none;display:flex;justify-content:center;align-items:center}
 .about-rider{text-align:center;padding:24px}.about-rider>img{width:88px;border-radius:20px;margin-bottom:14px}.about-rider p{margin-top:8px;line-height:1.5}
@@ -104,4 +110,4 @@ nav{width:min(496px,calc(100% - 24px));bottom:calc(8px + env(safe-area-inset-bot
 .map-sheet.collapsed{padding-bottom:0}
 .map-sheet .pickup-metrics{margin-top:8px}.map-sheet .pickup-metrics>div{padding:8px}.map-sheet .pickup-metrics strong{font-size:17px}
 @media(max-height:700px){.map-stage{min-height:36dvh}.map-sheet{max-height:44dvh!important}}
-@media(max-width:350px){#app>header .brand>div{font-size:19px}#app>header .brand img{width:30px;height:30px}.drawer-tile{min-height:92px}}
+@media(max-width:350px){#app>header .brand>div{font-size:19px}#app>header .brand img{width:30px;height:30px}}
