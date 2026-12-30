@@ -1,0 +1,19 @@
+{
+  "name": "zugu-hostinger-dispatch",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "index.mjs",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "start": "node index.mjs",
+    "test": "node --test *.test.mjs",
+    "dispatch:tick": "node tick.mjs"
+  },
+  "dependencies": {
+    "express": "5.2.1",
+    "firebase-admin": "13.10.0"
+  }
+}

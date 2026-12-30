@@ -17,3 +17,12 @@ npm --prefix dispatch/functions test
 firebase deploy --config dispatch/firebase.json --project zuguride-28851 --only firestore:rules,functions:notifyAssignedRider,functions:saveRiderBookingHistory
 ```
 Do not use a client Firebase API key as an admin credential. Verify with approved rider and customer accounts on two real phones: allow notifications, go online, offer booking foreground and background, tap an alert, cancel/decline/complete, verify private history and sign-out. A stale/cancelled alert must not open an order. These changes do not modify the customer APK or enable payments.
+
+## Selected free-plan deployment alternative: Hostinger
+
+When Firebase is on Spark, use `hostinger/` instead of the Cloud Functions
+deployment above. See [Hostinger instructions](hostinger/README.md) for the
+persistent notification/history worker and optional one-minute scheduled fallback.
+This preview has not been activated in production. Confirm the hosting plan,
+secure server credentials, rules, permissions and actual two-device delivery
+before publishing. Do not run both backends.

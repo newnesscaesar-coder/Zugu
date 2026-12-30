@@ -121,6 +121,11 @@ service cloud.firestore {
       allow create, update, delete: if false;
     }
 
+    // Backend-only notification claims; never accessible to app clients.
+    match /dispatchServerNotificationsV1/{requestId} {
+      allow read, write: if false;
+    }
+
     match /dispatchOrdersV1/{uid} {
       // Only the customer and their approved assigned rider can read exact pickup/destination.
       function assigned() {

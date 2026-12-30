@@ -30,6 +30,12 @@ try{
  await assertFails(getDoc(dev(db('rider-a'),'rider-a')));
  await assertFails(setDoc(dev(db('rider-a'),'rider-a'),{...registration,customerPhone:'private'}));
  await assertSucceeds(deleteDoc(dev(db('rider-a'),'rider-a')));
+ const ledger=d=>doc(d,'dispatchServerNotificationsV1',rid1);
+ await env.withSecurityRulesDisabled(async c=>setDoc(ledger(c.firestore()),{state:'done'}));
+ for(const uid of ['rider-a','rider-b','customer']){
+  await assertFails(getDoc(ledger(db(uid))));
+  await assertFails(setDoc(ledger(db(uid)),{state:'retry'}));
+ }
  const hist=(d,uid)=>doc(d,'dispatchRiderHistoryV1',uid,'bookings',rid1);
  await env.withSecurityRulesDisabled(async c=>setDoc(hist(c.firestore(),'rider-a'),{status:'completed',finishedAt:Timestamp.now()}));
  await assertSucceeds(getDoc(hist(db('rider-a'),'rider-a')));

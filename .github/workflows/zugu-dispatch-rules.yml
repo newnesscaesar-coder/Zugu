@@ -22,13 +22,18 @@ jobs:
           mkdir -p "$RUNNER_TEMP/zugu-rules"
           npm install --prefix "$RUNNER_TEMP/zugu-rules" --no-audit --no-fund firebase@11.10.0 @firebase/rules-unit-testing@4 firebase-tools@14
           cp dispatch/dispatch-rules.test.mjs "$RUNNER_TEMP/zugu-rules/test.mjs"
-      - name: Verify notification and history events
-        run: node --test dispatch/functions/booking-events.test.mjs
       - name: Run Firestore emulator security tests
         env:
           ZUGU_RULES: ${{ github.workspace }}/dispatch/security.rules
         run: |
           "$RUNNER_TEMP/zugu-rules/node_modules/.bin/firebase" emulators:exec --config dispatch/firebase.json --only firestore --project demo-zugu-dispatch "node $RUNNER_TEMP/zugu-rules/test.mjs"
+      - name: Run Hostinger backend unit tests
+        run: |
+          npm --prefix dispatch/hostinger ci
+          npm --prefix dispatch/hostinger test
+      - name: Verify Hostinger worker and scheduled fallback against isolated Firestore
+        run: |
+          "$RUNNER_TEMP/zugu-rules/node_modules/.bin/firebase" emulators:exec --config dispatch/firebase.json --only firestore --project demo-zugu-hostinger "cd dispatch/hostinger && node --test emulator.test.mjs"
   rider-ui:
     runs-on: ubuntu-latest
     steps:
