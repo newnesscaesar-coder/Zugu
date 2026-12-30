@@ -288,7 +288,7 @@ function render(){
  if(tab==='map')void mountMap();
 }
 $('#menu-toggle').innerHTML=icon('hamburger');
-$('#rider-menu').addEventListener('close',()=>$('#menu-toggle').setAttribute('aria-expanded','false'));
+$('#rider-menu').addEventListener('close',()=>{if(!$('#rider-menu').open){$('#menu-toggle').setAttribute('aria-expanded','false');$('#rider-menu').innerHTML=''}});
 $('#rider-menu').addEventListener('click',e=>{if(e.target===$('#rider-menu')){const r=e.target.getBoundingClientRect();if(e.clientX>r.right||e.clientX<r.left||e.clientY>r.bottom||e.clientY<r.top)closeMenu()}});
 $('#notice').innerHTML=icon('bell');
 $('#notice').addEventListener('click',()=>{if(activeOrder){selectedOrder=activeOrder.requestId;go('map')}else showModal('Notifications','<p class="muted">No current booking requests.</p>')});
