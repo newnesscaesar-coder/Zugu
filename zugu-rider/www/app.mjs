@@ -3,6 +3,7 @@ import {securePhotoURL,earningsEstimate,isAssigned} from './integrations/dispatc
 import {openRiderMap} from './integrations/maps.mjs';
 import {BOOKING_CHANNEL,notificationRequest,matchingOffer,firstNotification,localOfferNotification,notificationId} from './integrations/notifications.mjs';
 import {fetchRiderRelease,shouldPromptUpdate} from './integrations/updates.mjs';
+import {createBackNavigation,EXIT_WINDOW_MS} from './integrations/back-navigation.mjs';
 const config=await fetch('./demo/pricing.json').then(r=>{if(!r.ok)throw Error('Preview policy unavailable');return r.json()});
 const icons={
  home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
@@ -44,6 +45,8 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 localStorage.removeItem('zugu-rider-demo-session');
 let tab='home';
 let timer;
+const backNavigation=createBackNavigation();
+const EXIT_PROMPT='Press back again to exit';
 let authMode='signin',account=null,authReady=false;
 let mapInstance=null,mapEpoch=0,selectedOrder=null;
 let presence=null,activeOrder=null,dispatchError="",stopDispatch=null,heartbeat=null,lastAlert="",watchUid="";
@@ -272,9 +275,20 @@ async function checkUpdates(manual=false){
  }catch(e){updateInfo.latest=null;updateInfo.status=e.message||'Could not check for updates. Try again.';if(manual)notify(updateInfo.status)}
  finally{updateInfo.checking=false;if(tab==='updates'&&signedIn())render()}
 }
-function notify(msg){const t=$('#toast');t.textContent=msg;t.classList.add('visible');clearTimeout(timer);timer=setTimeout(()=>t.classList.remove('visible'),2600)}
-function showModal(title,body,actions=''){const d=$('#modal');d.innerHTML='<h2>'+esc(title)+'</h2>'+body+actions+'<button class="btn secondary full" data-action="close">Close</button>';if(!d.open)d.showModal()}
-function go(next){if(tab==="map"&&next!=="map")closeMap();tab=next;render();window.scrollTo({top:0,behavior:'instant'});$('#screen').focus({preventScroll:true})}
+function notify(msg,duration=2600){const t=$('#toast');t.textContent=msg;t.classList.add('visible');clearTimeout(timer);timer=setTimeout(()=>t.classList.remove('visible'),duration)}
+function resetBackExit(){backNavigation.reset();const t=$('#toast');if(t?.textContent===EXIT_PROMPT){clearTimeout(timer);t.classList.remove('visible');t.textContent=''}}
+async function handleAndroidBack(){
+ const action=backNavigation.press({modalOpen:$('#modal').open,menuOpen:$('#rider-menu').open,signedIn:signedIn(),authMode,tab});
+ if(action.type==='prompt'){notify(EXIT_PROMPT,EXIT_WINDOW_MS);return}
+ resetBackExit();
+ if(action.type==='close-modal'){$('#modal').close();return}
+ if(action.type==='close-menu'){closeMenu();return}
+ if(action.type==='sign-in'){authMode='signin';render();return}
+ if(action.type==='navigate'){if(tab==='map')selectedOrder=null;go(action.tab);return}
+ if(action.type==='exit'){try{await native.App.exitApp()}catch{notify('Could not close the app. Please try again.')}}
+}
+function showModal(title,body,actions=''){resetBackExit();const d=$('#modal');d.innerHTML='<h2>'+esc(title)+'</h2>'+body+actions+'<button class="btn secondary full" data-action="close">Close</button>';if(!d.open)d.showModal()}
+function go(next){resetBackExit();if(tab==="map"&&next!=="map")closeMap();tab=next;render();window.scrollTo({top:0,behavior:'instant'});$('#screen').focus({preventScroll:true})}
 function home(){
  const online=presence?.approved===true&&presence.online===true;
  return '<div class="row rider-greeting"><div><h1>Welcome, '+esc(nameOf())+'</h1><p class="muted small block">Your Zugu Rider account</p></div><button class="photo-button" data-nav="profile" aria-label="My profile">'+profilePhoto()+'</button></div><section class="hero"><div class="hero-content"><div class="status'+(online?' online':'')+'"><span class="dot"></span>'+(online?'You are online':'You are offline')+'</div><h2 style="margin-top:10px">'+(online?'Ready for a booking':'Ready to hit the road?')+'</h2><p>'+esc(dispatchError||(!presence?.approved?'Rider approval is required before going online.':online?'Waiting for customer requests.':'Go online to receive booking requests.'))+'</p><button class="btn" data-action="toggle-online" '+(!presence?.approved?'disabled':'')+'>'+icon('power')+(online?'Go offline':'Go online')+'</button></div></section><div class="section-heading"><h2>Booking requests</h2>'+(activeOrder?'<span class="tag">1 active</span>':'')+'</div>'+(activeOrder?orderCard(activeOrder):'<div class="card empty"><div><h3>No booking requests</h3><p class="small muted">'+(online?'New assigned bookings will appear here.':'Go online after approval to receive bookings.')+'</p></div>'+icon('location')+'</div>')+'<div class="section-heading"><h2>Earnings</h2><button class="link" data-nav="trips">View bookings</button></div><div class="stats"><div class="card"><p class="small muted">Net earnings</p><div class="value block">—</div></div><div class="card"><p class="small muted">Completed jobs</p><div class="value block">—</div></div></div><button class="card wallet full" data-nav="wallet"><div class="row">'+icon('wallet')+'<div><p class="small muted">Wallet</p><b>Not connected</b></div></div>'+icon('arrow')+'</button>';
@@ -312,7 +326,7 @@ document.addEventListener('submit',async e=>{
  finally{button.disabled=false;}
 });
 document.addEventListener('click',async e=>{
-
+ resetBackExit();
  const nav=e.target.closest('[data-nav]');if(nav&&signedIn()){if(nav.dataset.nav==='map')selectedOrder=null;go(nav.dataset.nav);return}
  const b=e.target.closest('[data-action]');if(!b||b.disabled)return;
  const action=b.dataset.action;
@@ -342,15 +356,18 @@ document.addEventListener('click',async e=>{
  }catch(err){notify(err.message)}
 });
 authService.subscribe(user=>{
+ resetBackExit();
  account=user;authReady=true;
  if(!signedIn()){closeMenu();stopRiderWatch();tab='home'}else startRiderWatch(user.uid);
  render();
 });
 if(platformAndroid()){
  void initializePush().catch(()=>{});
- native.App.addListener('appStateChange',({isActive})=>{notificationForeground=isActive;if(isActive&&account?.uid&&presence?.approved)void enablePhoneNotifications()});
+ native.App.addListener('backButton',handleAndroidBack);
+ native.App.addListener('appStateChange',({isActive})=>{resetBackExit();notificationForeground=isActive;if(isActive&&account?.uid&&presence?.approved)void enablePhoneNotifications()});
 }
 if(native.Capacitor.isNativePlatform())native.App.addListener('resume',()=>{void checkUpdates();syncLiveTracking();if(signedIn()&&presence?.approved&&presence.online)void dispatchService.setOnline(account.uid,true).catch(()=>{})});
 render();
 // Automatic update checks must not require an account or network authentication.
 void checkUpdates();
+
