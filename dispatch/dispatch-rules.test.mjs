@@ -30,6 +30,34 @@ try{
  await assertFails(getDoc(dev(db('rider-a'),'rider-a')));
  await assertFails(setDoc(dev(db('rider-a'),'rider-a'),{...registration,customerPhone:'private'}));
  await assertSucceeds(deleteDoc(dev(db('rider-a'),'rider-a')));
+ // Customer tokens and lifecycle inboxes are private to the owning account.
+ const customerDev=(d,uid)=>doc(d,'dispatchCustomerDevicesV1',uid,'installations',rid1);
+ const notice=(d,uid)=>doc(d,'dispatchActivityV1',uid,'events',rid1);
+ const activityClaim=(d,uid)=>doc(d,'dispatchActivityClaimsV1',uid,'events',rid1);
+ const promo=(d,uid,role)=>doc(d,'dispatchPromotionPreferencesV1',uid,'roles',role);
+ await assertSucceeds(setDoc(customerDev(db('customer'),'customer'),registration));
+ await assertFails(setDoc(customerDev(db('rider-a'),'customer'),registration));
+ await assertFails(getDoc(customerDev(db('customer'),'customer')));
+ await assertFails(setDoc(customerDev(db('customer'),'customer'),{...registration,extra:'private'}));
+ await assertSucceeds(deleteDoc(customerDev(db('customer'),'customer')));
+ await env.withSecurityRulesDisabled(async c=>{
+   const d=c.firestore();
+   await setDoc(notice(d,'customer'),{role:'customer',title:'Trip complete',body:'Thank you',createdAt:Timestamp.now()});
+   await setDoc(activityClaim(d,'customer'),{sent:true});
+ });
+ await assertSucceeds(getDoc(notice(db('customer'),'customer')));
+ await assertFails(getDoc(notice(db('rider-a'),'customer')));
+ await assertFails(setDoc(notice(db('customer'),'customer'),{title:'Forged'}));
+ await assertSucceeds(getDocs(query(collection(db('customer'),'dispatchActivityV1','customer','events'),limit(50))));
+ await assertFails(getDocs(collection(db('customer'),'dispatchActivityV1','customer','events')));
+ await assertFails(getDoc(activityClaim(db('customer'),'customer')));
+ await assertFails(setDoc(activityClaim(db('customer'),'customer'),{sent:false}));
+ await assertSucceeds(setDoc(promo(db('customer'),'customer','customer'),{enabled:true}));
+ await assertSucceeds(getDoc(promo(db('customer'),'customer','customer')));
+ await assertFails(setDoc(promo(db('rider-a'),'customer','customer'),{enabled:true}));
+ await assertFails(setDoc(promo(db('customer'),'customer','customer'),{enabled:'yes'}));
+ await assertFails(setDoc(promo(db('customer'),'customer','invalid'),{enabled:true}));
+ await assertSucceeds(setDoc(promo(db('customer'),'customer','customer'),{enabled:false}));
  const ledger=d=>doc(d,'dispatchServerNotificationsV1',rid1);
  await env.withSecurityRulesDisabled(async c=>setDoc(ledger(c.firestore()),{state:'done'}));
  for(const uid of ['rider-a','rider-b','customer']){
