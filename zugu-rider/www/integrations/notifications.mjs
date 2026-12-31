@@ -18,3 +18,20 @@ export function firstNotification(storage,uid,id){
 export function localOfferNotification(id){
  return {id:notificationId(id),title:'New Zugu Rider booking',body:'Open Zugu Rider to view your assigned request.',channelId:BOOKING_CHANNEL,extra:{type:'booking-offer',requestId:id}};
 }
+
+export function createNotificationPermissionRequest(push,storage) {
+  // Installation-wide, never tied to an account or an online/offline toggle.
+  // Persist before asking so denial or dismissal will not trigger another prompt.
+  let pending;
+  return function requestOnce() {
+    if (!pending) pending=(async()=>{
+      const permission=await push.checkPermissions();
+      const key='zugu-notification-permission-requested-v1';
+      if(storage.getItem(key)==='1')return permission;
+      storage.setItem(key,'1');
+      if(permission.receive==='prompt')return push.requestPermissions();
+      return permission;
+    })();
+    return pending;
+  };
+}

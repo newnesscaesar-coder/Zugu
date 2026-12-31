@@ -3,7 +3,7 @@ import {availability,desiredOnline} from './integrations/availability.mjs';
 import {authService,native,dispatchService} from './integrations/auth.mjs';
 import {securePhotoURL,earningsEstimate,isAssigned} from './integrations/dispatch-model.mjs';
 import {openRiderMap} from './integrations/maps.mjs';
-import {BOOKING_CHANNEL,notificationRequest,matchingOffer,firstNotification,localOfferNotification,notificationId} from './integrations/notifications.mjs';
+import {BOOKING_CHANNEL,notificationRequest,matchingOffer,firstNotification,localOfferNotification,notificationId,createNotificationPermissionRequest} from './integrations/notifications.mjs';
 import {fetchRiderRelease,shouldPromptUpdate} from './integrations/updates.mjs';
 import {createBackNavigation,EXIT_WINDOW_MS} from './integrations/back-navigation.mjs';
 const config=await fetch('./demo/pricing.json').then(r=>{if(!r.ok)throw Error('Preview policy unavailable');return r.json()});
@@ -56,7 +56,7 @@ let trackingEpoch=0,trackingId=null,trackingJob='',lastFixAt=0,lastFix=null,trac
 let updateInfo={build:null,version:'0.6.0',status:'Check for a newer version.',latest:null,checking:false},lastUpdateCheck=0;
 let rideHistory=[],historyError='',stopHistory=null,historyLoading=true;
 let notificationStatus='',pushUid='',pushSetup=null,pendingOffer=null,notificationForeground=true,registeredToken='',pushEpoch=0;
-let runtime=null,stopRuntime=null,wantedOnline=null,presenceSync=null,presenceError='',permissionAsked=false,lastRegistrationAt=0,registrationPending=false,signingOut=false;
+let runtime=null,stopRuntime=null,wantedOnline=null,presenceSync=null,presenceError='',lastRegistrationAt=0,registrationPending=false,signingOut=false,permissionSync=false,promotionUid='';
 const preferenceKey=uid=>'zugu-rider-online-preference:'+uid;
 function onlineMode(){return availability(presence,runtime)}
 function saveChoice(uid,value){try{localStorage.setItem(preferenceKey(uid),value?'online':'offline')}catch{}}
@@ -81,16 +81,17 @@ function refreshNotificationStatus(){
 }
 
 const platformAndroid=()=>native.Capacitor.isNativePlatform()&&native.Capacitor.getPlatform()==='android';
+const requestNotificationPermission=platformAndroid()?createNotificationPermissionRequest(native.PushNotifications,localStorage):()=>Promise.resolve();
 const notificationChannel={id:BOOKING_CHANNEL,name:'Booking requests',description:'Assigned customer bookings',importance:5,visibility:0,vibration:true,lights:true};
 function installationId(){let id=localStorage.getItem('zugu-rider-installation');if(!id){id=crypto.randomUUID();localStorage.setItem('zugu-rider-installation',id)}return id}
 function updateNotificationStatus(message){
  notificationStatus=message;document.querySelectorAll('[data-phone-notification-status]').forEach(node=>node.textContent=message);
 }
-let riderNoticeStop=null,riderNotices=[],riderPromo=false,riderNightVariant=Math.floor(Math.random()*5);
+let riderNoticeStop=null,riderNotices=[],riderNightVariant=Math.floor(Math.random()*5);
 function riderNoticeInbox(){
  if(account?.uid&&riderNotices.length){localStorage.setItem('zugu-rider-seen:'+account.uid,riderNotices[0].id);refreshBell();}
  const items=riderNotices.map(n=>'<section class="card block"><h3>'+esc(n.title)+'</h3><p class="small muted block">'+esc(n.body)+'</p></section>').join('');
- showModal('Notifications',(activeOrder?'<button class="btn full block" data-action="open-order">View current booking</button>':'')+'<button class="btn secondary full block" data-action="enable-notifications">Enable phone notifications</button><button class="btn secondary full block" data-action="toggle-rider-promos">Promotional alerts: '+(riderPromo?'On':'Off')+'</button>'+(items||'<p class="small muted block">No activity notifications yet.</p>'));
+ showModal('Notifications',(activeOrder?'<button class="btn full block" data-action="open-order">View current booking</button>':'')+'<p class="small muted block">Manage phone alerts in Android Settings.</p>'+(items||'<p class="small muted block">No activity notifications yet.</p>'));
 }
 function handleNotificationTap(data){
  if(data?.type==='activity'&&data.role==='rider'&&account?.uid){riderNoticeInbox();return;}
@@ -121,11 +122,11 @@ function initializePush(){
   catch{if(epoch===pushEpoch){registeredToken='';updateNotificationStatus('Phone notification registration is awaiting backend activation. Keep the app open for now.')}}
   finally{if(epoch===pushEpoch)registrationPending=false}
  }),
- push.addListener('registrationError',()=>{registrationPending=false;registeredToken='';updateNotificationStatus('Push registration failed. Retry in the menu or Android settings.')}),
+ push.addListener('registrationError',()=>{registrationPending=false;registeredToken='';updateNotificationStatus('Push registration failed. The app will retry automatically.')}),
  push.addListener('pushNotificationReceived',n=>{
   if(n.data?.type==='activity'&&n.data.role==='rider'&&account?.uid&&notificationForeground&&typeof n.data.eventId==='string'){
    const channel=n.data.eventId.startsWith('promo-')?'zugu-promotions':'zugu-activity';
-   void local.schedule({notifications:[{id:notificationId(n.data.eventId),title:n.title||'Zugu Rider update',body:n.body||'',channelId:channel,extra:{type:'activity',role:'rider'}}]}).catch(()=>{});
+   const uid=account.uid;void local.checkPermissions().then(p=>{if(p.display==='granted'&&notificationForeground&&account?.uid===uid)return local.schedule({notifications:[{id:notificationId(n.data.eventId),title:n.title||'Zugu Rider update',body:n.body||'',channelId:channel,extra:{type:'activity',role:'rider'}}]})}).catch(()=>{});
   }
   const id=notificationRequest(n.data);if(id&&matchingOffer(id,activeOrder,account?.uid))void showPhoneOffer(activeOrder);
  }),
@@ -134,24 +135,28 @@ function initializePush(){
  ]).catch(e=>{pushSetup=null;throw e});
  return pushSetup;
 }
-async function enablePhoneNotifications(ask=false){
+async function syncPhoneNotifications(){
  if(!platformAndroid()){updateNotificationStatus('Phone notifications are available on Android.');return}
- if(!account?.uid||!presence?.approved||signingOut||registrationPending)return;
- const uid=account.uid;
+ if(!account?.uid||!presence?.approved||signingOut||registrationPending||permissionSync)return;
+ const uid=account.uid;permissionSync=true;
  try{
-   await initializePush();if(uid!==account?.uid||!presence?.approved)return;
-   let permission=await native.PushNotifications.checkPermissions();
-   if(ask&&(permission.receive==='prompt'||permission.receive==='prompt-with-rationale'))permission=await native.PushNotifications.requestPermissions();
+   await requestNotificationPermission().catch(()=>{});
+   await initializePush();if(uid!==account?.uid||!presence?.approved||signingOut)return;
+   const permission=await native.PushNotifications.checkPermissions();
+   if(uid!==account?.uid||!presence?.approved||signingOut)return;
    if(permission.receive!=='granted'){
-     registeredToken='';lastRegistrationAt=0;
+     pushUid='';pushEpoch++;registeredToken='';lastRegistrationAt=0;
      if(presence?.pushInstallationId===installationId())await dispatchService.removeDevice(uid,installationId()).catch(()=>{});
-     updateNotificationStatus(permission.receive==='denied'?'Notifications are disabled in Android settings.':'Enable phone notifications for new bookings.');return}
-   if(uid!==account?.uid)return;
+     updateNotificationStatus('Phone alerts are disabled in Android Settings.');return}
+   if(promotionUid!==uid&&dispatchService.ensurePromotionPreference){
+     void dispatchService.ensurePromotionPreference(uid).then(()=>{if(account?.uid===uid)promotionUid=uid}).catch(()=>{});
+   }
    if(pushUid===uid&&registeredToken&&Date.now()-lastRegistrationAt<86400000){refreshNotificationStatus();return}
    pushUid=uid;pushEpoch++;registrationPending=true;await native.PushNotifications.register();
    // Native registration callbacks normally settle this within seconds; allow a retry if the OS does not answer.
    const epoch=pushEpoch;setTimeout(()=>{if(epoch===pushEpoch)registrationPending=false},15000);
- }catch{registrationPending=false;updateNotificationStatus('Unable to enable phone notifications. Try again.')}
+ }catch{registrationPending=false;updateNotificationStatus('Phone alert registration will retry automatically.')}
+ finally{permissionSync=false;if(account?.uid&&account.uid!==uid)void syncPhoneNotifications()}
 }
 async function showPhoneOffer(j){
  if(!platformAndroid()||!notificationForeground||document.hidden||!account?.uid)return;
@@ -236,8 +241,8 @@ function syncLiveTracking(){
    if(epoch!==trackingEpoch)void native.Geolocation.clearWatch({id}).catch(()=>{});else trackingId=id;
  }).catch(()=>{if(epoch===trackingEpoch)setTrackingStatus('Location sharing unavailable. Allow GPS access, then reopen the app.')});
 }
-document.addEventListener('visibilitychange',()=>{syncLiveTracking();if(!document.hidden&&presence?.approved){void reconcilePresence({force:true});if(wantedOnline)void enablePhoneNotifications()}});
-function stopRiderWatch(){riderNoticeStop?.();riderNoticeStop=null;riderNotices=[];riderPromo=false;stopRuntime?.();stopRuntime=null;runtime=null;wantedOnline=null;permissionAsked=false;presenceSync=null;presenceError='';stopLiveTracking();stopDispatch?.();stopDispatch=null;stopHistory?.();stopHistory=null;rideHistory=[];historyLoading=true;historyError='';clearInterval(heartbeat);heartbeat=null;presence=null;activeOrder=null;selectedOrder=null;dispatchError='';lastAlert='';watchUid='';notificationStatus=''}
+document.addEventListener('visibilitychange',()=>{syncLiveTracking();if(!document.hidden&&presence?.approved){void reconcilePresence({force:true});void syncPhoneNotifications()}});
+function stopRiderWatch(){riderNoticeStop?.();riderNoticeStop=null;riderNotices=[];promotionUid='';stopRuntime?.();stopRuntime=null;runtime=null;wantedOnline=null;presenceSync=null;presenceError='';stopLiveTracking();stopDispatch?.();stopDispatch=null;stopHistory?.();stopHistory=null;rideHistory=[];historyLoading=true;historyError='';clearInterval(heartbeat);heartbeat=null;presence=null;activeOrder=null;selectedOrder=null;dispatchError='';lastAlert='';watchUid='';notificationStatus=''}
 function updateDispatch(next){
  const before=activeOrder?.requestId+':'+activeOrder?.status;
  presence=next.profile;dispatchError=next.error||'';
@@ -252,7 +257,7 @@ function updateDispatch(next){
    }else if(!presenceSync&&!presenceError&&['online','offline'].includes(presence.availabilityPreference)&&wantedOnline!==(presence.availabilityPreference==='online')){
      wantedOnline=presence.availabilityPreference==='online';saveChoice(account.uid,wantedOnline);
    }else if(wantedOnline&&onlineMode()==='offline'&&!presenceSync&&!presenceError)void reconcilePresence({force:true});
-   if(wantedOnline&&!permissionAsked){permissionAsked=true;void enablePhoneNotifications(true)}
+   void syncPhoneNotifications();
    refreshNotificationStatus();
  }
  if(resolveNotificationTap())return;
@@ -265,21 +270,19 @@ function startRiderWatch(uid){
  if(watchUid===uid)return;
  stopRiderWatch();if(!uid)return;watchUid=uid;
  if(dispatchService.watchNotices)riderNoticeStop=dispatchService.watchNotices(uid,rows=>{if(watchUid===uid){riderNotices=rows;refreshBell()}});
- if(dispatchService.promotionPreference)void dispatchService.promotionPreference(uid).then(v=>{if(watchUid===uid)riderPromo=v}).catch(()=>{});
  try{stopDispatch=dispatchService.watch(uid,updateDispatch)}catch{dispatchError='Dispatch connection unavailable.'}
  if(dispatchService.watchHistory)try{stopHistory=dispatchService.watchHistory(uid,next=>{if(watchUid!==uid)return;rideHistory=next.items;historyError=next.error;historyLoading=false;if(tab==='trips')render()})}catch{historyLoading=false;historyError='Ride history unavailable.'}
  else historyLoading=false;
  if(dispatchService.watchRuntime)stopRuntime=dispatchService.watchRuntime(next=>{if(watchUid===uid){runtime=next;refreshNotificationStatus();paintAvailability()}});
- heartbeat=setInterval(()=>{if(watchUid===uid&&presence?.approved&&!document.hidden){void reconcilePresence();if(wantedOnline)void enablePhoneNotifications();paintAvailability()}},60000);
+ heartbeat=setInterval(()=>{if(watchUid===uid&&presence?.approved&&!document.hidden){void reconcilePresence();void syncPhoneNotifications();paintAvailability()}},60000);
 }
 function refreshBell(){const bell=$('#notice');if(bell)bell.innerHTML=icon('bell')+((activeOrder?.status==='offered'||(account?.uid&&riderNotices.length&&localStorage.getItem('zugu-rider-seen:'+account.uid)!==riderNotices[0].id))?'<span class="order-indicator"></span>':'')}
 const menuGroups=[
- {title:'Quick Actions',entries:[['trips','Ride history','trips'],['notifications','Phone notifications','bell'],['share','Share app','share'],['help','Help & Support','support']]},
+ {title:'Quick Actions',entries:[['trips','Ride history','trips'],['notifications','Notifications','bell'],['share','Share app','share'],['help','Help & Support','support']]},
  {title:'More in Zugu Rider',entries:[['privacy','Privacy policy','shield'],['about','About','info'],['updates','App updates','refresh'],['bug','Report bug','bug'],['rate','Rate Zugu Rider','star']]}
 ];
 function menuTile([id,label,glyph]){
- const notifications=id==='notifications';
- return '<button type="button" class="drawer-tile" data-action="'+(notifications?'enable-notifications':'menu-'+id)+'"><span class="drawer-icon">'+icon(glyph)+'</span><span class="drawer-label"><b>'+label+'</b>'+(notifications?'<small data-phone-notification-status>'+esc(notificationStatus||'Enable new booking alerts')+'</small>':'')+'</span></button>';
+ return '<button type="button" class="drawer-tile" data-action="menu-'+id+'"><span class="drawer-icon">'+icon(glyph)+'</span><span class="drawer-label"><b>'+label+'</b></span></button>';
 }
 function closeMenu(){const d=$('#rider-menu');if(d?.open)d.close()}
 function openMenu(){
@@ -295,7 +298,7 @@ function supportPage(kind){
  if(kind==='privacy')return pageHeader('Privacy policy')+'<section class="card policy"><h2>Account and booking data</h2><p>We use your signed-in account and approved rider record to assign bookings. Your account photo and name are displayed in your app.</p><h2>Location sharing</h2><p>While you have an accepted booking and Zugu Rider is open, your GPS location is shared only with the assigned customer. Sharing stops when the booking ends or the app goes into the background.</p><h2>Notifications and history</h2><p>Notification registration tokens are stored privately to send booking alerts. Phone alerts do not contain customer addresses. Your booking history is visible only to your signed-in account.</p><h2>Contact</h2><p>For privacy requests, contact <a href="mailto:support@zuguride.com">support@zuguride.com</a>.</p></section>';
  if(kind==='about')return pageHeader('About')+'<section class="card about-rider"><img src="assets/icon.png" alt="Zugu Rider"><h2>Zugu Rider</h2><p class="muted">Version '+esc(updateInfo.version)+'</p><p>Receive assigned customer bookings, navigate to pickups and manage your work with ZuguRide.</p><button class="btn secondary full block" data-nav="updates">App updates</button></section>';
  if(kind==='rate')return pageHeader('Rate Zugu Rider')+'<section class="card"><h2>How is your experience?</h2><form id="rate-form"><fieldset class="rating-field"><legend class="small muted">Select a rating</legend>'+[1,2,3,4,5].map(n=>'<label><input type="radio" name="rating" value="'+n+'" required><span>'+icon('star')+' '+n+'</span></label>').join('')+'</fieldset><label for="rate-note">Comments (optional)</label><textarea id="rate-note" name="note" rows="3" maxlength="1000" placeholder="Tell us how we can improve"></textarea><button class="btn full block" type="submit">Send feedback</button></form><p class="small muted block">Your feedback is sent to Zugu support through your email app.</p></section>';
- return pageHeader('Help & support')+'<section class="card policy"><h2>Need assistance?</h2><p>Contact Zugu support for account approval, pickup, booking or app issues.</p><a class="btn full block" href="mailto:support@zuguride.com">Email support</a><button class="btn secondary full block" data-nav="bug">Report a bug</button><button class="btn secondary full block" data-action="enable-notifications">'+icon('bell')+' Enable phone notifications</button><p data-phone-notification-status class="small muted block">'+esc(notificationStatus)+'</p></section>';
+ return pageHeader('Help & support')+'<section class="card policy"><h2>Need assistance?</h2><p>Contact Zugu support for account approval, pickup, booking or app issues.</p><a class="btn full block" href="mailto:support@zuguride.com">Email support</a><button class="btn secondary full block" data-nav="bug">Report a bug</button><p class="small muted block">Manage phone alerts in Android Settings.</p></section>';
 }
 function sendSupportEmail(subject,body){window.location.href='mailto:support@zuguride.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body)}
 async function shareApp(){
@@ -412,15 +415,13 @@ document.addEventListener('click',async e=>{
  if(!signedIn()&&action!=='close')return;
  if(action==='open-menu'){openMenu();return}
  if(action==='close-menu'){closeMenu();return}
- if(action.startsWith('menu-')){const id=action.slice(5);closeMenu();if(id==='share')await shareApp();else go(id);return}
- if(action==='toggle-rider-promos'){if(!account?.uid)return;riderPromo=await dispatchService.promotionPreference(account.uid,!riderPromo);riderNoticeInbox();return}
- if(action==='enable-notifications'){await enablePhoneNotifications(true);notify(notificationStatus||'Notification registration requested.');return}
+ if(action.startsWith('menu-')){const id=action.slice(5);closeMenu();if(id==='share')await shareApp();else if(id==='notifications')riderNoticeInbox();else go(id);return}
  if(action==='toggle-sheet'){const sheet=$('.map-sheet');if(sheet){const compact=sheet.classList.toggle('collapsed');b.setAttribute('aria-expanded',String(!compact));b.setAttribute('aria-label',compact?'Expand booking details':'Collapse booking details');}return}
  if(action==='close'){$('#modal').close();promptUpdate();return}
  if(action==='toggle-online'){
    if(!presence?.approved||presenceSync)return;wantedOnline=!wantedOnline;saveChoice(account.uid,wantedOnline);
    await reconcilePresence({remember:true,force:true});
-   if(wantedOnline){permissionAsked=true;void enablePhoneNotifications(true)}
+   void syncPhoneNotifications();
    if(!wantedOnline&&activeOrder?.status==='offered'){try{await dispatchService.transition(account.uid,activeOrder,'declined')}catch{}}
    return;
  }
@@ -439,10 +440,11 @@ authService.subscribe(user=>{
 });
 if(platformAndroid()){
  void initializePush().catch(()=>{});
+ void requestNotificationPermission().then(()=>syncPhoneNotifications()).catch(()=>{});
  native.App.addListener('backButton',handleAndroidBack);
- native.App.addListener('appStateChange',({isActive})=>{resetBackExit();notificationForeground=isActive;if(isActive&&account?.uid&&presence?.approved){void reconcilePresence({force:true});if(wantedOnline)void enablePhoneNotifications()}});
+ native.App.addListener('appStateChange',({isActive})=>{resetBackExit();notificationForeground=isActive;if(isActive&&account?.uid&&presence?.approved){void reconcilePresence({force:true});void syncPhoneNotifications()}});
 }
-if(native.Capacitor.isNativePlatform())native.App.addListener('resume',()=>{void checkUpdates();syncLiveTracking();if(signedIn()&&presence?.approved){void reconcilePresence({force:true});if(wantedOnline)void enablePhoneNotifications()}});
+if(native.Capacitor.isNativePlatform())native.App.addListener('resume',()=>{void checkUpdates();syncLiveTracking();if(signedIn()&&presence?.approved){void reconcilePresence({force:true});void syncPhoneNotifications()}});
 function refreshRiderGreeting(){if(!signedIn())return;const node=$('.rider-greeting');if(!node)return;const g=riderGreeting(nameOf(),new Date().getHours(),riderNightVariant);node.querySelector('h1').textContent=g.title;node.querySelector('p').textContent=g.subtitle;}
 setInterval(refreshRiderGreeting,60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshRiderGreeting()});

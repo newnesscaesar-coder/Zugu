@@ -23,8 +23,10 @@ test('rider drawer has two groups, nine unique actions, and a close button',()=>
  assert.match(html,/id="menu-title">Quick Actions/);
  assert.match(html,/id="drawer-more-title">More in Zugu Rider/);
  const actions=[...html.matchAll(/class="drawer-tile" data-action="([^"]+)"/g)].map(m=>m[1]);
- assert.deepEqual(actions,['menu-trips','enable-notifications','menu-share','menu-help','menu-privacy','menu-about','menu-updates','menu-bug','menu-rate']);
- assert.match(html,/data-phone-notification-status>Alerts &lt;ready>/);
+ assert.deepEqual(actions,['menu-trips','menu-notifications','menu-share','menu-help','menu-privacy','menu-about','menu-updates','menu-bug','menu-rate']);
+ assert.match(html,/data-action="menu-notifications"[\s\S]*?<b>Notifications<\/b>/);
+ assert.doesNotMatch(html,/enable-notifications|data-phone-notification-status/);
+ assert.match(app,/else if\(id==='notifications'\)riderNoticeInbox\(\)/);
  assert.match(html,/data-action="close-menu"/);
  assert.match(css,/\.drawer-grid\{display:grid;grid-template-columns:minmax\(0,1fr\)/);
  assert.match(css,/#rider-menu \.drawer-tile\{display:grid;grid-template-columns:32px minmax\(0,1fr\)/);

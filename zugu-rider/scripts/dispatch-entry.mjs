@@ -15,10 +15,12 @@ export function createDispatchService(app,auth){
       const q=query(collection(db,'dispatchActivityV1',uid,'events'),orderBy('createdAt','desc'),limit(50));
       return onSnapshot(q,{includeMetadataChanges:true},s=>{if(!s.metadata.fromCache)change(s.docs.filter(d=>d.data().role==='rider').map(d=>({id:d.id,...d.data()})))},()=>change([]));
     },
-    async promotionPreference(uid,enabled){
+    async ensurePromotionPreference(uid){
       verify(uid);const ref=doc(db,'dispatchPromotionPreferencesV1',uid,'roles','rider');
-      if(typeof enabled==='boolean'){await setDoc(ref,{enabled});return enabled}
-      const snap=await getDoc(ref);return snap.data()?.enabled===true;
+      await runTransaction(db,async tx=>{
+        const existing=await tx.get(ref);
+        if(!existing.exists()&&auth.currentUser?.uid===uid)tx.set(ref,{enabled:true});
+      });
     },
     watchHistory(uid,change){
       verify(uid);
