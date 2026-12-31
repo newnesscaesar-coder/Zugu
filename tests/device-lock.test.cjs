@@ -182,7 +182,12 @@ test('locked content is independent of app DOM and other overlays; all four orde
   for(const service of ['Ride','Rent','Delivery','Transport']){
     assert.match(html,new RegExp('async function request'+service+'\\(\\)\\{\\s*if\\(window\\.isZuguRideLocked\\?\\.\\(\\)\\)return;'));
   }
-  assert.equal((html.match(/await bookingContactPhone\(\);if\(!phone\|\|window\.isZuguRideLocked\?\.\(\)\)return;/g)||[]).length,4);
+  // Immediate ride/delivery submission no longer uses a WhatsApp/contact handoff.
+  // The direct dispatch flow checks the authenticated account, lock, and same screen
+  // before requesting and again while waiting for a server-confirmed result.
+  assert.equal((html.match(/await bookingContactPhone\(\);if\(!phone\|\|window\.isZuguRideLocked\?\.\(\)\)return;/g)||[]).length,1);
+  assert.match(html,/const active=\(\)=>d\.open&&button\.isConnected&&user\?\.uid===bookingUid&&!window\.isZuguRideLocked\?\.\(\)/);
+  assert.match(html,/await window\.ZuguDispatch\.search\(db,bookingUser,input,\{active\}\)/);
   assert.equal(fs.readFileSync(path.join(__dirname,'../www/app-extras.js'),'utf8'),source);
   assert.equal(fs.readFileSync(path.join(__dirname,'../www/index.html'),'utf8'),html);
 });
