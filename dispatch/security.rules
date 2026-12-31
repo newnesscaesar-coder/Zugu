@@ -155,6 +155,33 @@ service cloud.firestore {
     }
 
     // Backend-only notification claims; never accessible to app clients.
+
+    match /dispatchCustomerDevicesV1/{uid}/installations/{installationId} {
+      allow create, update: if owner(uid)
+        && installationId.matches('^[a-fA-F0-9-]{36}$')
+        && request.resource.data.keys().hasOnly(['token','updatedAt'])
+        && request.resource.data.keys().hasAll(['token','updatedAt'])
+        && request.resource.data.token is string
+        && request.resource.data.token.size() >= 20 && request.resource.data.token.size() <= 4096
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if owner(uid);
+      allow read: if false;
+    }
+    match /dispatchActivityV1/{uid}/events/{eventId} {
+      allow get: if owner(uid);
+      allow list: if owner(uid) && request.query.limit <= 50;
+      allow write: if false;
+    }
+    match /dispatchPromotionPreferencesV1/{uid}/roles/{role} {
+      allow get: if owner(uid);
+      allow create, update: if owner(uid) && (role == 'customer' || role == 'rider')
+        && request.resource.data.keys().hasOnly(['enabled'])
+        && request.resource.data.keys().hasAll(['enabled'])
+        && request.resource.data.enabled is bool;
+      allow delete: if owner(uid);
+      allow list: if false;
+    }
+
     match /dispatchServerNotificationsV1/{requestId} {
       allow read, write: if false;
     }

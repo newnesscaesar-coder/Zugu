@@ -1,6 +1,6 @@
 // No local/demo bookings or wallet amounts. All orders come from the signed-in
 // account's admin-approved rider record and the server-confirmed assigned order.
-import {getFirestore,doc,onSnapshot,updateDoc,runTransaction,writeBatch,serverTimestamp,setDoc,deleteDoc,Timestamp,collection,query,orderBy,limit} from 'firebase/firestore';
+import {getFirestore,doc,getDoc,onSnapshot,updateDoc,runTransaction,writeBatch,serverTimestamp,setDoc,deleteDoc,Timestamp,collection,query,orderBy,limit} from 'firebase/firestore';
 const ACTIVE=['offered','accepted'];
 export function createDispatchService(app,auth){
   if(!app||!auth)return {watch:(_uid,fn)=>{fn({error:'Dispatch service unavailable.'});return ()=>{}},setOnline:async()=>{throw Error('Dispatch unavailable')},transition:async()=>{throw Error('Dispatch unavailable')}};
@@ -10,6 +10,16 @@ export function createDispatchService(app,auth){
   const tracking=job=>doc(db,'dispatchOrdersV1',job.customerUid,'tracking',job.requestId);
   const verify=uid=>{if(auth.currentUser?.uid!==uid)throw Error('Please sign in again.')};
   return {
+    watchNotices(uid,change){
+      verify(uid);
+      const q=query(collection(db,'dispatchActivityV1',uid,'events'),orderBy('createdAt','desc'),limit(50));
+      return onSnapshot(q,{includeMetadataChanges:true},s=>{if(!s.metadata.fromCache)change(s.docs.filter(d=>d.data().role==='rider').map(d=>({id:d.id,...d.data()})))},()=>change([]));
+    },
+    async promotionPreference(uid,enabled){
+      verify(uid);const ref=doc(db,'dispatchPromotionPreferencesV1',uid,'roles','rider');
+      if(typeof enabled==='boolean'){await setDoc(ref,{enabled});return enabled}
+      const snap=await getDoc(ref);return snap.data()?.enabled===true;
+    },
     watchHistory(uid,change){
       verify(uid);
       const q=query(collection(db,'dispatchRiderHistoryV1',uid,'bookings'),orderBy('finishedAt','desc'),limit(50));

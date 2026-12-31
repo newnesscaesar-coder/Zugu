@@ -1,6 +1,8 @@
 import {randomUUID} from 'node:crypto';
 import {Timestamp,FieldValue} from 'firebase-admin/firestore';
 import {freshOffer,canSendOffer,eligibleDevices,messageForOffer,historyRecord,classifyDelivery,DEVICE_AGE_MS,LEASE_MS,RETRY_MS,OFFER_TTL_MS,millis} from './booking-model.mjs';
+import {activityEvents} from './activity-model.mjs';
+import {notifyActivity} from './activity-worker.mjs';
 const stateCollection='dispatchServerNotificationsV1';
 // Backend-only durable claims prevent two worker instances sending simultaneously.
 // FCM cannot guarantee exactly once across a crash between send and recording;
@@ -111,7 +113,7 @@ export function startWorker({db,messaging,onState=()=>{},now=()=>Date.now(),rece
   },delay);timers.set(order.requestId,t);
  }
  function enqueue(ref,order){
-  if(!active||(!freshOffer(order,now())&&!historyRecord(order)))return;
+  if(!active||(!freshOffer(order,now())&&!historyRecord(order)&&!activityEvents(order,now()).length))return;
   const key=order.requestId+':'+order.status;
   if(tasks.has(key))return;
   tasks.set(key,true);queue.push({key,ref,order});pump();
@@ -121,7 +123,8 @@ export function startWorker({db,messaging,onState=()=>{},now=()=>Date.now(),rece
    const {key,ref,order}=queue.shift();running++;
    (async()=>{
     if(historyRecord(order))await saveHistory(db,order);
-    else{const result=await processOffer({db,messaging,order,orderRef:ref,now});if(result.state==='retry')schedule(ref,order,result.delay||RETRY_MS)}
+    if(activityEvents(order,now()).length)await notifyActivity({db,messaging,order,now});
+    if(freshOffer(order,now())){const result=await processOffer({db,messaging,order,orderRef:ref,now});if(result.state==='retry')schedule(ref,order,result.delay||RETRY_MS)}
    })().catch(()=>{
     if(freshOffer(order,now()))schedule(ref,order);
     else if(active){ // rescan from Firestore after a temporary history write failure
@@ -157,7 +160,8 @@ export async function runTick({db,messaging,now=()=>Date.now(),recentLimit=250})
  for(let i=0;i<recent.docs.length;i+=4){
   const results=await Promise.allSettled(recent.docs.slice(i,i+4).map(async doc=>{
    const order=doc.data();
-   if(historyRecord(order))return saveHistory(db,order);
+   if(historyRecord(order))await saveHistory(db,order);
+   if(activityEvents(order,now()).length)await notifyActivity({db,messaging,order,now});
    if(freshOffer(order,now()))return processOffer({db,messaging,order,orderRef:doc.ref,now});
   }));
   failed+=results.filter(r=>r.status==='rejected').length;
