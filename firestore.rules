@@ -44,13 +44,35 @@ service cloud.firestore {
         && p.lng is number && p.lng >= -180 && p.lng <= 180
         && p.label is string && p.label.size() > 0 && p.label.size() <= 240;
     }
-    function terminal(s) { return s in ['declined','cancelled','completed']; }
+    function terminal(s) { return s in ['declined','cancelled','completed','expired']; }
     function active(s) { return s in ['offered','accepted']; }
     function approved(uid) { return exists(riderPath(uid)) && get(riderPath(uid)).data.approved == true; }
-    function eligible(r, o) {
+    function runtimePath() { return /databases/$(database)/documents/dispatchRuntimeV1/notifications; }
+    function devicePath(uid,id) { return /databases/$(database)/documents/dispatchRiderDevicesV1/$(uid)/installations/$(id); }
+    function freshHeartbeat(r) {
+      return r.heartbeatAt is timestamp && r.heartbeatAt >= request.time - duration.value(3,'m') && r.heartbeatAt <= request.time;
+    }
+    function runtimeReady() {
+      return exists(runtimePath()) && get(runtimePath()).data.ready == true
+        && get(runtimePath()).data.updatedAt >= request.time - duration.value(3,'m');
+    }
+    function pushAvailable(r, uid) {
+      return r.get('pushInstallationId','') is string && r.get('pushInstallationId','') != ''
+        && r.get('pushRegisteredAt',null) is timestamp
+        && r.pushRegisteredAt >= request.time - duration.value(30,'d')
+        && runtimeReady() && exists(devicePath(uid,r.pushInstallationId))
+        && get(devicePath(uid,r.pushInstallationId)).data.updatedAt == r.pushRegisteredAt;
+    }
+    function eligible(r, o, uid) {
       return r.approved == true && r.online == true && r.offerId == ''
-        && r.heartbeatAt is timestamp && r.heartbeatAt >= request.time - duration.value(3,'m')
+        && r.get('availabilityPreference','online') != 'offline'
+        && (freshHeartbeat(r) || pushAvailable(r,uid))
         && (o['service'] + ':' + o.vehicle) in r.services;
+    }
+    match /dispatchRuntimeV1/notifications {
+      // Only a healthy trusted worker may advertise background-notification readiness.
+      allow get: if signed();
+      allow list, create, update, delete: if false;
     }
     function validNewOrder(uid, o) {
       return owner(uid) && o.keys().hasOnly(['requestId','customerUid','assignedRiderUid','service','vehicle','pickup','destination','fareUGX','serviceChargeUGX','tripMinutes','tripKm','status','createdAt','updatedAt'])
@@ -65,7 +87,7 @@ service cloud.firestore {
         && o.tripMinutes is int && o.tripMinutes >= 1 && o.tripMinutes <= 10080
         && o.tripKm is number && o.tripKm >= 0 && o.tripKm <= 3000
         && o.status == 'offered' && o.createdAt == request.time && o.updatedAt == request.time
-        && eligible(get(riderPath(o.assignedRiderUid)).data,o)
+        && eligible(get(riderPath(o.assignedRiderUid)).data,o,o.assignedRiderUid)
         && getAfter(riderPath(o.assignedRiderUid)).data.offerId == uid;
     }
     match /dispatchRidersV1/{uid} {
@@ -75,12 +97,23 @@ service cloud.firestore {
       allow create, delete: if false;
       function presence() {
         return owner(uid) && resource.data.approved == true
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['online','heartbeatAt'])
-          && request.resource.data.online is bool && request.resource.data.heartbeatAt == request.time;
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['online','heartbeatAt','availabilityPreference'])
+          && request.resource.data.online is bool && request.resource.data.heartbeatAt == request.time
+          && request.resource.data.get('availabilityPreference','online') in ['online','offline']
+          && (!request.resource.data.online || request.resource.data.get('availabilityPreference','online') == 'online');
+      }
+      function pushRegistration() {
+        let next = request.resource.data;
+        return owner(uid) && resource.data.approved == true
+          && next.diff(resource.data).affectedKeys().hasOnly(['pushInstallationId','pushRegisteredAt'])
+          && ((next.pushInstallationId == '' && next.pushRegisteredAt == null)
+            || (next.pushInstallationId is string && next.pushInstallationId.matches('^[a-fA-F0-9-]{36}$')
+                && next.pushRegisteredAt == request.time
+                && getAfter(devicePath(uid,next.pushInstallationId)).data.updatedAt == request.time));
       }
       function reserveOrder(o) {
         return o.customerUid == request.auth.uid && o.assignedRiderUid == uid
-          && o.status == 'offered' && o.createdAt == request.time && eligible(resource.data,o);
+          && o.status == 'offered' && o.createdAt == request.time && eligible(resource.data,o,uid);
       }
       function reserve() {
         return !owner(uid) && resource.data.offerId == ''
@@ -100,8 +133,32 @@ service cloud.firestore {
           && request.resource.data.offerId == ''
           && releasedOrder(customer,getAfter(orderPath(customer)).data);
       }
-      allow update: if signed() && (presence() || reserve() || release());
+      allow update: if signed() && (presence() || pushRegistration() || reserve() || release());
     }
+    // Device registration tokens are private; only an approved account can register its own device.
+    match /dispatchRiderDevicesV1/{uid}/installations/{installationId} {
+      allow create, update: if owner(uid) && approved(uid)
+        && installationId.matches('^[a-fA-F0-9-]{36}$')
+        && request.resource.data.keys().hasOnly(['token','updatedAt'])
+        && request.resource.data.keys().hasAll(['token','updatedAt'])
+        && request.resource.data.token is string
+        && request.resource.data.token.size() >= 20 && request.resource.data.token.size() <= 4096
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if owner(uid);
+      allow get, list: if false;
+    }
+    // History is generated by trusted backend code; no client can forge or change it.
+    match /dispatchRiderHistoryV1/{uid}/bookings/{requestId} {
+      allow get: if owner(uid);
+      allow list: if owner(uid) && request.query.limit <= 50;
+      allow create, update, delete: if false;
+    }
+
+    // Backend-only notification claims; never accessible to app clients.
+    match /dispatchServerNotificationsV1/{requestId} {
+      allow read, write: if false;
+    }
+
     match /dispatchOrdersV1/{uid} {
       // Only the customer and their approved assigned rider can read exact pickup/destination.
       function assigned() {
@@ -117,7 +174,7 @@ service cloud.firestore {
         let rid = old.assignedRiderUid;
         return next.diff(old).affectedKeys().hasOnly(['status','updatedAt']) && next.updatedAt == request.time
           && (
-            (assigned() && old.status == 'offered' && next.status == 'accepted')
+            (assigned() && old.status == 'offered' && next.status == 'accepted' && old.createdAt >= request.time - duration.value(2,'m'))
             || (assigned() && old.status == 'offered' && next.status == 'declined')
             || (assigned() && old.status == 'accepted' && next.status == 'completed')
             || (owner(uid) && active(old.status) && next.status == 'cancelled')
