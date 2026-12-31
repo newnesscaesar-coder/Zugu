@@ -1,0 +1,42 @@
+name: Publish approved Zugu Rider map fix (10015)
+on:
+  push:
+    branches: [zugu-rider-preview]
+    paths: ['.github/workflows/zugu-rider-approved-10015.yml']
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: zugu-rider-release-10015
+  cancel-in-progress: false
+jobs:
+  release-approved-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Retrieve and validate the exact approved artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18246284025/zip" > approved.zip
+          echo '8d76bf56e2c993db4ffa091e61dffffd312d4eaeca80f24ec15df019f0d8a309  approved.zip' | sha256sum -c -
+          unzip -p approved.zip Zugu-Rider-preview.apk > Zugu-Rider.apk
+          test -s Zugu-Rider.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs Zugu-Rider.apk | tee certificate.txt
+          grep -qi 'certificate SHA-256 digest: 3149dba19b9c657f86ba6450a04a88a8a7841225c08ac81f92661f2a0d2c321b' certificate.txt
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging Zugu-Rider.apk > badging.txt
+          grep -F "package: name='com.zuguride.rider' versionCode='10015' versionName='0.6.0'" badging.txt
+          sha256sum Zugu-Rider.apk
+      - name: Publish approved Rider-only update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view rider-android-10015 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'Release already exists; refusing to overwrite the approved APK.'
+            exit 1
+          fi
+          gh release create rider-android-10015 Zugu-Rider.apk \
+            --repo "$GITHUB_REPOSITORY" --target '3aeb1e9850e19e4e93d407539fb176a088cc22d4' \
+            --title 'Zugu Rider 0.6.0 (build 10015)' --latest=false \
+            --notes 'Approved map fix: fit the rider and customer pickup markers and road route in view, limit excessive zoom, reframe when the booking panel resizes, and improve manual recentering. All 34 automated tests passed. Road estimates require location permission and available Google Maps routing. Physical-device testing remains necessary. Customer app release is unchanged.'
