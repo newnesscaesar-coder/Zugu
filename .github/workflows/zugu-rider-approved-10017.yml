@@ -1,0 +1,42 @@
+name: Publish approved Zugu Rider notifications (10017)
+on:
+  push:
+    branches: [zugu-rider-preview]
+    paths: ['.github/workflows/zugu-rider-approved-10017.yml']
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: zugu-rider-release-10017
+  cancel-in-progress: false
+jobs:
+  release-approved-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Retrieve and verify exact approved preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18313063459/zip" > approved.zip
+          echo 'c26da74df07c125f74e0efdfd5fbf8e46ade6e92e13fbb27ea44f620bc08b6a1  approved.zip' | sha256sum -c -
+          unzip -p approved.zip Zugu-Rider-preview.apk > Zugu-Rider.apk
+          test -s Zugu-Rider.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs Zugu-Rider.apk | tee certificate.txt
+          grep -qi 'certificate SHA-256 digest: 3149dba19b9c657f86ba6450a04a88a8a7841225c08ac81f92661f2a0d2c321b' certificate.txt
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging Zugu-Rider.apk > badging.txt
+          grep -F "package: name='com.zuguride.rider' versionCode='10017' versionName='0.6.0'" badging.txt
+          sha256sum Zugu-Rider.apk
+      - name: Publish approved Rider-only update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view rider-android-10017 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'Release already exists; refusing to overwrite the approved APK.'
+            exit 1
+          fi
+          gh release create rider-android-10017 Zugu-Rider.apk \
+            --repo "$GITHUB_REPOSITORY" --target '5b73cc4e4f2b02ef2a7c4d42e45b74a0335b0e08' \
+            --title 'Zugu Rider 0.6.0 (build 10017)' --latest=false \
+            --notes 'Approved activity update: personalized time-of-day greetings, private booking lifecycle alerts, rider-specific trip-completion thank-you notifications, notification inbox, and optional promotions. Updated Hostinger dispatch worker and Firebase privacy rules are active. Allow Android notification permission; phone-to-phone delivery should be checked using real consenting customer and rider accounts. No wallet payment or future rider reservation support is claimed.'
