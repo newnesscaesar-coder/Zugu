@@ -1,0 +1,42 @@
+name: Publish approved Zugu Rider dispatch update (10016)
+on:
+  push:
+    branches: [zugu-rider-preview]
+    paths: ['.github/workflows/zugu-rider-approved-10016.yml']
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: zugu-rider-release-10016
+  cancel-in-progress: false
+jobs:
+  release-approved-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Retrieve and validate the exact approved artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/18305823509/zip" > approved.zip
+          echo '4927eb1a2b81b8243b2169bf5f5e3471a2896b0381fe1c593e473b0fb0741d1f  approved.zip' | sha256sum -c -
+          unzip -p approved.zip Zugu-Rider-preview.apk > Zugu-Rider.apk
+          test -s Zugu-Rider.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs Zugu-Rider.apk | tee certificate.txt
+          grep -qi 'certificate SHA-256 digest: 3149dba19b9c657f86ba6450a04a88a8a7841225c08ac81f92661f2a0d2c321b' certificate.txt
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging Zugu-Rider.apk > badging.txt
+          grep -F "package: name='com.zuguride.rider' versionCode='10016' versionName='0.6.0'" badging.txt
+          echo '9e7e18668399ffa07ac387d7fc8e42fb953ac9fd7e86d1527c52f7ec1a76404f  Zugu-Rider.apk' | sha256sum -c -
+      - name: Publish approved Rider-only update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view rider-android-10016 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'Release already exists; refusing to overwrite the approved APK.'
+            exit 1
+          fi
+          gh release create rider-android-10016 Zugu-Rider.apk \
+            --repo "$GITHUB_REPOSITORY" --target '392ca76203bdc5b7965322c89cdb56398cb6ece4' \
+            --title 'Zugu Rider 0.6.0 (build 10016)' --latest=false \
+            --notes 'Approved live dispatch update: default online for eligible signed-in riders unless switched off, refresh availability, retain offline preference, and deliver booking alerts through Firebase Cloud Messaging and the live dispatch backend. Allow Android notification permission and keep the app signed in and connected; force-stopping the app can block delivery. Physical-device testing remains necessary. This separate Rider release does not replace the customer release.'
