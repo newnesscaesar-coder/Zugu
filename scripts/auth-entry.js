@@ -8,4 +8,6 @@ import { AppLauncher } from '@capacitor/app-launcher';
 import { Browser } from '@capacitor/browser';
 import { LocalNotifications } from '@capacitor/local-notifications';
 
-export { Share, Capacitor, FirebaseAuthentication, BiometricAuth, App, SplashScreen, AppLauncher, Browser, LocalNotifications };
+import { PushNotifications } from '@capacitor/push-notifications';
+
+export { PushNotifications, Share, Capacitor, FirebaseAuthentication, BiometricAuth, App, SplashScreen, AppLauncher, Browser, LocalNotifications };
