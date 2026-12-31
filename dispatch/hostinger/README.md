@@ -41,8 +41,8 @@ npm start
 ```
 Run under the host's managed service/supervisor with automatic restart.
 A private-configuration-free endpoint, `GET /health`, reports ready only after
-the Firestore listener has received its first snapshot; HTTP 503 means starting
-or reconnecting. Health alone is not proof of FCM delivery. No public API exposes
+the Firestore listener has received its first snapshot and an FCM dry-run verifies messaging access; HTTP 503 means starting
+or reconnecting. Health alone is not proof of delivery to a physical phone. No public API exposes
 orders, device tokens, or history. Keep logs private and use HTTPS if exposed.
 
 ## Scheduled mode (fallback, only after verifying hosting support)

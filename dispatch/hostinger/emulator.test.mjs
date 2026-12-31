@@ -14,8 +14,8 @@ test('isolated Firestore integration: one send, terminal history, stale alert bl
  const claim=db.doc('dispatchServerNotificationsV1/'+requestId);
  const history=db.doc('dispatchRiderHistoryV1/'+assignedRiderUid+'/bookings/'+requestId);
  const job={requestId,customerUid,assignedRiderUid,status:'offered',createdAt:Timestamp.now(),updatedAt:Timestamp.now(),service:'ride',vehicle:'boda',fareUGX:5000,serviceChargeUGX:5000,tripKm:2,pickup:{label:'fixture private address',lat:1,lng:1},destination:{label:'fixture destination'}};
- let calls=0;
- const messaging={async sendEachForMulticast(payload){calls++;assert.ok(!JSON.stringify(payload).includes('fixture private address'));await new Promise(r=>setTimeout(r,60));return {responses:payload.tokens.map(()=>({success:true}))}}};
+ let calls=0,healthProbes=0;
+ const messaging={async send(payload,dryRun){assert.equal(dryRun,true);assert.equal(payload.topic,'zugu-dispatch-healthcheck');healthProbes++;return 'validated'},async sendEachForMulticast(payload){calls++;assert.ok(!JSON.stringify(payload).includes('fixture private address'));await new Promise(r=>setTimeout(r,60));return {responses:payload.tokens.map(()=>({success:true}))}}};
  let worker;
  try{
   await Promise.all([rider.set({approved:true,online:true,offerId:customerUid}),orderRef.set(job),device.set({token:'fcm-test-token-'.repeat(5),updatedAt:Timestamp.now()})]);
@@ -32,6 +32,8 @@ test('isolated Firestore integration: one send, terminal history, stale alert bl
   worker=startWorker({db,messaging,recentLimit:20});
   for(let i=0;i<60&&!(await history.get()).exists;i++)await new Promise(r=>setTimeout(r,100));
   assert.ok((await history.get()).exists);
+  for(let i=0;i<60&&!worker.isReady();i++)await new Promise(r=>setTimeout(r,100));
+  assert.equal(worker.isReady(),true);assert.ok(healthProbes>0);assert.equal((await db.doc('dispatchRuntimeV1/notifications').get()).get('ready'),true);
   assert.equal(calls,1);
   worker.stop();worker=undefined;
   await history.delete();

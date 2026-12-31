@@ -81,10 +81,26 @@ async function reportRuntime(db,ready){
 // Latest changed orders have a single indexed timestamp. The bounded startup scan
 // avoids rereading all past orders on Spark and catches recent terminal bookings.
 export function startWorker({db,messaging,onState=()=>{},now=()=>Date.now(),recentLimit=250,concurrency=4}){
- let active=true,unsubscribe=null,reconnect=null,reconnectDelay=1000,ready=false,running=0,maintenanceBusy=false;
+ let active=true,unsubscribe=null,reconnect=null,reconnectDelay=1000,ready=false,running=0,maintenanceBusy=false,runtimeReady=false;
  const tasks=new Map(),timers=new Map(),queue=[];
- function status(ok){const changed=ready!==ok;ready=ok;onState({ready:ok,queued:queue.length,running});if(changed)void reportRuntime(db,ok).catch(()=>{})}
- async function maintain(){if(!active||!ready||maintenanceBusy)return;maintenanceBusy=true;try{await expirePending(db,now);if(active&&ready)await reportRuntime(db,true)}catch{/* lease expires unless maintenance succeeds */}finally{maintenanceBusy=false}}
+ function status(ok){
+  const changed=ready!==ok;ready=ok;
+  if(!ok){runtimeReady=false;onState({ready:false,queued:queue.length,running});if(changed)void reportRuntime(db,false).catch(()=>{})}
+  else if(changed)void maintain();
+ }
+ async function maintain(){
+  if(!active||!ready||maintenanceBusy)return;maintenanceBusy=true;
+  try{
+   await expirePending(db,now);
+   // FCM validate_only: verifies that the server can use the messaging API
+   // without sending to a real device or subscribing anyone to a topic.
+   await messaging.send({topic:'zugu-dispatch-healthcheck',data:{type:'health-check'}},true);
+   if(!active||!ready)return;
+   await reportRuntime(db,true);runtimeReady=true;onState({ready:true,queued:queue.length,running});
+  }catch{
+   runtimeReady=false;if(active&&ready){await reportRuntime(db,false).catch(()=>{});onState({ready:false,queued:queue.length,running})}
+  }finally{maintenanceBusy=false}
+ }
  function schedule(orderRef,order,delay=RETRY_MS){
   if(!active||!freshOffer(order,now())||now()+delay>=millis(order.createdAt)+OFFER_TTL_MS||timers.size>=1000)return;
   if(timers.has(order.requestId))return;
@@ -127,7 +143,7 @@ export function startWorker({db,messaging,onState=()=>{},now=()=>Date.now(),rece
   });
  }
  connect();const maintenance=setInterval(()=>void maintain(),60000);maintenance.unref?.();
- return {isReady:()=>ready,stop(){active=false;clearInterval(maintenance);unsubscribe?.();clearTimeout(reconnect);for(const timer of timers.values())clearTimeout(timer);timers.clear();queue.length=0;tasks.clear();status(false)}};
+ return {isReady:()=>ready&&runtimeReady,stop(){active=false;clearInterval(maintenance);unsubscribe?.();clearTimeout(reconnect);for(const timer of timers.values())clearTimeout(timer);timers.clear();queue.length=0;tasks.clear();status(false)}};
 }
 
 // Optional minute-scheduled run where continuous Node processes are unavailable.
