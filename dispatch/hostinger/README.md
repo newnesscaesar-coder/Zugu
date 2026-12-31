@@ -68,11 +68,16 @@ the job. Repeated overlapping runs use the same per-request transaction claims.
   then accept/decline/cancel/complete, check history and stale notification
   behavior. Do not create fake production test accounts or bookings without
   approval. Check sign-out and that unrelated riders cannot see the booking.
-- Existing Rider 0.6 preview uses a three-minute foreground heartbeat lease.
-  Background FCM can alert a rider associated with a **currently eligible**
-  offer, not make a rider indefinitely online or provide background GPS. Reliable
-  long-running availability and active-trip tracking in the background require
-  separate Android permissions, consent and design/testing.
+- Approved riders default to online, with an explicit offline choice retained.
+  Foreground heartbeat is refreshed at sign-in/resume and every minute. A registered
+  Android push installation and the continuously running worker's fresh readiness
+  record allow a rider to receive background booking offers after the foreground
+  lease expires. No device token is public. Registration expires after 30 days
+  without renewal, invalid tokens are removed, and a stopped worker's readiness
+  expires after three minutes. Android notification permission and connectivity
+  are still required; a force-stopped app may not receive notifications. Expired
+  unaccepted offers release the reservation. Background GPS is unchanged and not
+  enabled by this release.
 - Current request data is one order document per customer; the persistent
   listener's bounded catch-up scan and scheduled five-minute scan cannot recover
   old overwritten orders after an outage. Firestore usage must be monitored as

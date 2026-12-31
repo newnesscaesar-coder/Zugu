@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {initializeApp,deleteApp} from 'firebase-admin/app';
 import {getFirestore,Timestamp} from 'firebase-admin/firestore';
-import {processOffer,saveHistory,startWorker,runTick} from './dispatch-worker.mjs';
+import {processOffer,saveHistory,startWorker,runTick,expireOffer} from './dispatch-worker.mjs';
 const enabled=Boolean(process.env.FIRESTORE_EMULATOR_HOST);
 test('isolated Firestore integration: one send, terminal history, stale alert blocked', {skip:!enabled,timeout:30000}, async()=>{
  const projectId='demo-zugu-hostinger';
@@ -39,5 +39,10 @@ test('isolated Firestore integration: one send, terminal history, stale alert bl
   assert.equal(tick.failed,0);
   assert.ok((await history.get()).exists);
   assert.equal(calls,1);
+  await orderRef.set({...job,createdAt:Timestamp.fromMillis(Date.now()-180000)});
+  await rider.update({offerId:customerUid});
+  assert.equal(await expireOffer(db,orderRef),true);
+  assert.equal((await orderRef.get()).get('status'),'expired');
+  assert.equal((await rider.get()).get('offerId'),'');
  }finally{worker?.stop();await Promise.allSettled([rider.delete(),orderRef.delete(),device.delete(),claim.delete(),history.delete()]);await deleteApp(app)}
 });

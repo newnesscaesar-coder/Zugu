@@ -1,6 +1,6 @@
 // No local/demo bookings or wallet amounts. All orders come from the signed-in
 // account's admin-approved rider record and the server-confirmed assigned order.
-import {getFirestore,doc,onSnapshot,updateDoc,runTransaction,serverTimestamp,setDoc,deleteDoc,Timestamp,collection,query,orderBy,limit} from 'firebase/firestore';
+import {getFirestore,doc,onSnapshot,updateDoc,runTransaction,writeBatch,serverTimestamp,setDoc,deleteDoc,Timestamp,collection,query,orderBy,limit} from 'firebase/firestore';
 const ACTIVE=['offered','accepted'];
 export function createDispatchService(app,auth){
   if(!app||!auth)return {watch:(_uid,fn)=>{fn({error:'Dispatch service unavailable.'});return ()=>{}},setOnline:async()=>{throw Error('Dispatch unavailable')},transition:async()=>{throw Error('Dispatch unavailable')}};
@@ -15,11 +15,23 @@ export function createDispatchService(app,auth){
       const q=query(collection(db,'dispatchRiderHistoryV1',uid,'bookings'),orderBy('finishedAt','desc'),limit(50));
       return onSnapshot(q,s=>change({items:s.docs.map(d=>({requestId:d.id,...d.data()})),error:''}),e=>change({items:[],error:e?.code==='permission-denied'?'Ride history is awaiting server activation.':'Ride history is unavailable. Check your connection.'}));
     },
+    watchRuntime(change){
+      return onSnapshot(doc(db,'dispatchRuntimeV1','notifications'),{includeMetadataChanges:true},s=>change(!s.metadata.fromCache&&!s.metadata.hasPendingWrites?s.data()||null:null),()=>change(null));
+    },
     async registerDevice(uid,installationId,token){
       verify(uid);
-      await setDoc(doc(db,'dispatchRiderDevicesV1',uid,'installations',installationId),{token,updatedAt:serverTimestamp()});
+      const batch=writeBatch(db);
+      batch.set(doc(db,'dispatchRiderDevicesV1',uid,'installations',installationId),{token,updatedAt:serverTimestamp()});
+      batch.update(rider(uid),{pushInstallationId:installationId,pushRegisteredAt:serverTimestamp()});
+      await batch.commit();
     },
-    async removeDevice(uid,installationId){verify(uid);await deleteDoc(doc(db,'dispatchRiderDevicesV1',uid,'installations',installationId))},
+    async removeDevice(uid,installationId){
+      verify(uid);await runTransaction(db,async tx=>{
+        const p=await tx.get(rider(uid));
+        tx.delete(doc(db,'dispatchRiderDevicesV1',uid,'installations',installationId));
+        if(p.data()?.pushInstallationId===installationId)tx.update(rider(uid),{pushInstallationId:'',pushRegisteredAt:null});
+      });
+    },
     watch(uid,change){
       verify(uid);let closed=false,profile=null,current=null,stopOrder=null,offerId='',epoch=0;
       const emit=(error='')=>{if(!closed)change({profile,order:current,error})};
@@ -42,7 +54,12 @@ export function createDispatchService(app,auth){
       },()=>{profile=null;current=null;offerId='';epoch++;stopOrder?.();emit('Dispatch is unavailable or has not been activated.')});
       return ()=>{closed=true;epoch++;unsubscribe();stopOrder?.()};
     },
-    async setOnline(uid,online){verify(uid);await updateDoc(rider(uid),{online:!!online,heartbeatAt:serverTimestamp()})},
+    async setOnline(uid,online,{remember=false}={}){
+      verify(uid);const value={online:!!online,heartbeatAt:serverTimestamp()};
+      if(remember)value.availabilityPreference=online?'online':'offline';
+      try{await updateDoc(rider(uid),value)}
+      catch(e){if(!remember||e?.code!=='permission-denied')throw e;await updateDoc(rider(uid),{online:!!online,heartbeatAt:serverTimestamp()})}
+    },
     async publishLocation(uid,job,point){
       verify(uid);
       if(job?.assignedRiderUid!==uid||job.status!=='accepted'||!job.customerUid||!job.requestId||!Number.isFinite(point.lat)||Math.abs(point.lat)>90||!Number.isFinite(point.lng)||Math.abs(point.lng)>180)throw Error('Invalid location fix.');

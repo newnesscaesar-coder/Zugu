@@ -4,7 +4,7 @@ export const OFFER_TTL_MS=120000;
 export const DEVICE_AGE_MS=30*86400000;
 export const LEASE_MS=30000;
 export const RETRY_MS=5000;
-export const TERMINAL=new Set(['completed','cancelled','declined']);
+export const TERMINAL=new Set(['completed','cancelled','declined','expired']);
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 export function validRequestId(id){return typeof id==='string'&&uuid.test(id)}
 export function safeUid(id){return typeof id==='string'&&id.length>0&&id.length<=128&&!id.includes('/')&&!['.','..'].includes(id)}
@@ -16,7 +16,7 @@ export function freshOffer(order,now=Date.now()){
 }
 export function canSendOffer(current,expected,rider,now=Date.now()){
  return freshOffer(current,now)&&current.requestId===expected.requestId&&current.assignedRiderUid===expected.assignedRiderUid
-  &&current.customerUid===expected.customerUid&&rider?.approved===true&&rider.online===true&&rider.offerId===current.customerUid;
+  &&current.customerUid===expected.customerUid&&rider?.approved===true&&rider.online===true&&rider.availabilityPreference!=='offline'&&rider.offerId===current.customerUid;
 }
 export const fingerprintToken=token=>createHash('sha256').update(token).digest('hex');
 export function eligibleDevices(devices,delivered){

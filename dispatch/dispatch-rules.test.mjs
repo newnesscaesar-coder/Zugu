@@ -1,5 +1,5 @@
 import {initializeTestEnvironment,assertSucceeds,assertFails} from '@firebase/rules-unit-testing';
-import {doc,setDoc,getDoc,getDocs,collection,query,where,limit,updateDoc,runTransaction,serverTimestamp,Timestamp,deleteDoc} from 'firebase/firestore';
+import {doc,setDoc,getDoc,getDocs,collection,query,where,limit,updateDoc,runTransaction,serverTimestamp,Timestamp,deleteDoc,writeBatch} from 'firebase/firestore';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 const env=await initializeTestEnvironment({projectId:'demo-zugu-dispatch',firestore:{rules:readFileSync(process.env.ZUGU_RULES,'utf8')}});
@@ -105,5 +105,30 @@ try{
  await assertSucceeds(release('rider-b','customer-2','rider-b','declined'));
  await env.withSecurityRulesDisabled(async c=>updateDoc(row(c.firestore(),'rider-a'),{heartbeatAt:Timestamp.fromMillis(Date.now()-600000)}));
  await assertFails(reserve('customer-3','rider-a'));
+
+ // A server registration and healthy worker allow an approved rider to keep receiving offers in the background.
+ await seed();
+ await env.withSecurityRulesDisabled(async c=>{
+   const d=c.firestore();await updateDoc(row(d,'rider-a'),{heartbeatAt:Timestamp.fromMillis(Date.now()-600000)});
+   await setDoc(doc(d,'dispatchRuntimeV1','notifications'),{ready:true,updatedAt:Timestamp.now()});
+ });
+ const riderDb=db('rider-a'),publicReady={pushInstallationId:rid1,pushRegisteredAt:serverTimestamp()};
+ await assertFails(updateDoc(row(riderDb,'rider-a'),publicReady));
+ const reg=writeBatch(riderDb);reg.set(dev(riderDb,'rider-a'),registration);reg.update(row(riderDb,'rider-a'),publicReady);await assertSucceeds(reg.commit());
+ await assertFails(setDoc(doc(db('customer'),'dispatchRuntimeV1','notifications'),{ready:true,updatedAt:serverTimestamp()}));
+ await assertSucceeds(reserve('customer-4','rider-a'));
+ await assertSucceeds(release('customer-4','customer-4','rider-a','cancelled'));
+ await assertSucceeds(updateDoc(row(riderDb,'rider-a'),{online:false,availabilityPreference:'offline',heartbeatAt:serverTimestamp()}));
+ await assertFails(reserve('customer-5','rider-a'));
+ await assertSucceeds(updateDoc(row(riderDb,'rider-a'),{online:true,availabilityPreference:'online',heartbeatAt:serverTimestamp()}));
+ await env.withSecurityRulesDisabled(async c=>{
+   const d=c.firestore();await updateDoc(row(d,'rider-a'),{heartbeatAt:Timestamp.fromMillis(Date.now()-600000)});
+   await updateDoc(doc(d,'dispatchRuntimeV1','notifications'),{ready:true,updatedAt:Timestamp.fromMillis(Date.now()-600000)});
+ });
+ await assertFails(reserve('customer-5','rider-a'));
+ await env.withSecurityRulesDisabled(async c=>updateDoc(doc(c.firestore(),'dispatchRuntimeV1','notifications'),{ready:true,updatedAt:Timestamp.now()}));
+ await assertSucceeds(deleteDoc(dev(riderDb,'rider-a')));
+ await assertFails(reserve('customer-5','rider-a'));
+ 
  console.log('PASSED: approval, presence, assignment transaction, private pickup, fare immutability, concurrent reservation, completion, cancellation, expiry, private accepted-order tracking and stale fix rejection.');
 }finally{await env.cleanup()}

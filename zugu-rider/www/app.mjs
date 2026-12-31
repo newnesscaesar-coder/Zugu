@@ -1,3 +1,4 @@
+import {availability,desiredOnline} from './integrations/availability.mjs';
 import {authService,native,dispatchService} from './integrations/auth.mjs';
 import {securePhotoURL,earningsEstimate,isAssigned} from './integrations/dispatch-model.mjs';
 import {openRiderMap} from './integrations/maps.mjs';
@@ -54,6 +55,30 @@ let trackingEpoch=0,trackingId=null,trackingJob='',lastFixAt=0,lastFix=null,trac
 let updateInfo={build:null,version:'0.6.0',status:'Check for a newer version.',latest:null,checking:false},lastUpdateCheck=0;
 let rideHistory=[],historyError='',stopHistory=null,historyLoading=true;
 let notificationStatus='',pushUid='',pushSetup=null,pendingOffer=null,notificationForeground=true,registeredToken='',pushEpoch=0;
+let runtime=null,stopRuntime=null,wantedOnline=null,presenceSync=null,presenceError='',permissionAsked=false,lastRegistrationAt=0,registrationPending=false,signingOut=false;
+const preferenceKey=uid=>'zugu-rider-online-preference:'+uid;
+function onlineMode(){return availability(presence,runtime)}
+function saveChoice(uid,value){try{localStorage.setItem(preferenceKey(uid),value?'online':'offline')}catch{}}
+function readChoice(uid){try{return localStorage.getItem(preferenceKey(uid))}catch{return null}}
+function paintAvailability(){if(tab==='home'&&signedIn())render()}
+async function reconcilePresence({remember=false,force=false}={}){
+ const uid=watchUid;if(!uid||uid!==account?.uid||!presence?.approved||signingOut||wantedOnline===null||presenceSync)return;
+ if(!force&&document.hidden)return;
+ const value=wantedOnline;
+ if(!force&&value===false&&presence.online!==true)return;
+ if(!force&&value===true&&onlineMode()!=='offline'&&presence.heartbeatAt?.toMillis?.()>Date.now()-55000)return;
+ presenceError='';const pending=dispatchService.setOnline(uid,value,{remember});
+ presenceSync=pending;paintAvailability();
+ try{await pending;if(uid===watchUid){presenceError='';if(value!==wantedOnline){presenceSync=null;void reconcilePresence({remember:true,force:true})}}}
+ catch{if(uid===watchUid)presenceError='Availability could not be confirmed. Check your connection.'}
+ finally{if(presenceSync===pending){presenceSync=null;paintAvailability()}}
+}
+function refreshNotificationStatus(){
+ const mode=onlineMode();
+ if(registeredToken&&mode==='push')updateNotificationStatus('Phone bookings enabled — including when Zugu Rider is in the background.');
+ else if(registeredToken)updateNotificationStatus('Phone registered. Background notification server is not yet confirmed; keep the app open.');
+}
+
 const platformAndroid=()=>native.Capacitor.isNativePlatform()&&native.Capacitor.getPlatform()==='android';
 const notificationChannel={id:BOOKING_CHANNEL,name:'Booking requests',description:'Assigned customer bookings',importance:5,visibility:0,vibration:true,lights:true};
 function installationId(){let id=localStorage.getItem('zugu-rider-installation');if(!id){id=crypto.randomUUID();localStorage.setItem('zugu-rider-installation',id)}return id}
@@ -80,10 +105,14 @@ function initializePush(){
  push.createChannel(notificationChannel),local.createChannel(notificationChannel),
  push.addListener('registration',async ({value})=>{
   const uid=pushUid,epoch=pushEpoch;if(!uid||uid!==account?.uid||!presence?.approved)return;
-  try{await dispatchService.registerDevice(uid,installationId(),value);if(epoch===pushEpoch&&uid===account?.uid){registeredToken=value;updateNotificationStatus('Phone notification permission enabled; background delivery requires the dispatch server.');}}
-  catch{if(epoch===pushEpoch)updateNotificationStatus('Phone notifications allowed. Keep the app open for booking alerts until background delivery is activated.')}
+  try{await dispatchService.registerDevice(uid,installationId(),value);if(epoch===pushEpoch&&uid===account?.uid){registeredToken=value;lastRegistrationAt=Date.now();refreshNotificationStatus()}}
+  catch{if(epoch===pushEpoch){registeredToken='';updateNotificationStatus('Phone notification registration is awaiting backend activation. Keep the app open for now.')}}
+  finally{if(epoch===pushEpoch)registrationPending=false}
  }),
- push.addListener('registrationError',()=>{registeredToken='';updateNotificationStatus('Push registration failed. Retry in the menu or Android settings.')}),
+ push.addListener('registrationError',()=>{registrationPending=false;registeredToken='';updateNotificationStatus('Push registration failed. Retry in the menu or Android settings.')}),
+ push.addListener('pushNotificationReceived',n=>{
+  const id=notificationRequest(n.data);if(id&&matchingOffer(id,activeOrder,account?.uid))void showPhoneOffer(activeOrder);
+ }),
  push.addListener('pushNotificationActionPerformed',action=>handleNotificationTap(action.notification?.data)),
  local.addListener('localNotificationActionPerformed',action=>handleNotificationTap(action.notification?.extra))
  ]).catch(e=>{pushSetup=null;throw e});
@@ -91,17 +120,22 @@ function initializePush(){
 }
 async function enablePhoneNotifications(ask=false){
  if(!platformAndroid()){updateNotificationStatus('Phone notifications are available on Android.');return}
- if(!account?.uid||!presence?.approved)return;
+ if(!account?.uid||!presence?.approved||signingOut||registrationPending)return;
  const uid=account.uid;
  try{
    await initializePush();if(uid!==account?.uid||!presence?.approved)return;
    let permission=await native.PushNotifications.checkPermissions();
    if(ask&&(permission.receive==='prompt'||permission.receive==='prompt-with-rationale'))permission=await native.PushNotifications.requestPermissions();
-   if(permission.receive!=='granted'){updateNotificationStatus(permission.receive==='denied'?'Notifications are disabled in Android settings.':'Enable phone notifications for new bookings.');return}
+   if(permission.receive!=='granted'){
+     registeredToken='';lastRegistrationAt=0;
+     if(presence?.pushInstallationId===installationId())await dispatchService.removeDevice(uid,installationId()).catch(()=>{});
+     updateNotificationStatus(permission.receive==='denied'?'Notifications are disabled in Android settings.':'Enable phone notifications for new bookings.');return}
    if(uid!==account?.uid)return;
-   if(pushUid===uid&&registeredToken){updateNotificationStatus('Phone notification permission enabled; background delivery requires the dispatch server.');return}
-   pushUid=uid;pushEpoch++;await native.PushNotifications.register();
- }catch{updateNotificationStatus('Unable to enable phone notifications. Try again.')}
+   if(pushUid===uid&&registeredToken&&Date.now()-lastRegistrationAt<86400000){refreshNotificationStatus();return}
+   pushUid=uid;pushEpoch++;registrationPending=true;await native.PushNotifications.register();
+   // Native registration callbacks normally settle this within seconds; allow a retry if the OS does not answer.
+   const epoch=pushEpoch;setTimeout(()=>{if(epoch===pushEpoch)registrationPending=false},15000);
+ }catch{registrationPending=false;updateNotificationStatus('Unable to enable phone notifications. Try again.')}
 }
 async function showPhoneOffer(j){
  if(!platformAndroid()||!notificationForeground||document.hidden||!account?.uid)return;
@@ -113,7 +147,7 @@ async function showPhoneOffer(j){
  }catch{updateNotificationStatus('Phone notification unavailable. Keep the app open for requests.')}
 }
 async function disconnectNotifications(uid){
- pushEpoch++;pushUid='';registeredToken='';pendingOffer=null;
+ pushEpoch++;pushUid='';registeredToken='';pendingOffer=null;lastRegistrationAt=0;registrationPending=false;
  if(!platformAndroid())return;
  try{await dispatchService.removeDevice(uid,installationId())}catch{}
  await native.PushNotifications.removeAllDeliveredNotifications().catch(()=>{});
@@ -186,15 +220,25 @@ function syncLiveTracking(){
    if(epoch!==trackingEpoch)void native.Geolocation.clearWatch({id}).catch(()=>{});else trackingId=id;
  }).catch(()=>{if(epoch===trackingEpoch)setTrackingStatus('Location sharing unavailable. Allow GPS access, then reopen the app.')});
 }
-document.addEventListener('visibilitychange',()=>syncLiveTracking());
-function stopRiderWatch(){stopLiveTracking();stopDispatch?.();stopDispatch=null;stopHistory?.();stopHistory=null;rideHistory=[];historyLoading=true;historyError='';clearInterval(heartbeat);heartbeat=null;presence=null;activeOrder=null;selectedOrder=null;dispatchError='';lastAlert='';watchUid='';notificationStatus=''}
+document.addEventListener('visibilitychange',()=>{syncLiveTracking();if(!document.hidden&&presence?.approved){void reconcilePresence({force:true});if(wantedOnline)void enablePhoneNotifications()}});
+function stopRiderWatch(){stopRuntime?.();stopRuntime=null;runtime=null;wantedOnline=null;permissionAsked=false;presenceSync=null;presenceError='';stopLiveTracking();stopDispatch?.();stopDispatch=null;stopHistory?.();stopHistory=null;rideHistory=[];historyLoading=true;historyError='';clearInterval(heartbeat);heartbeat=null;presence=null;activeOrder=null;selectedOrder=null;dispatchError='';lastAlert='';watchUid='';notificationStatus=''}
 function updateDispatch(next){
  const before=activeOrder?.requestId+':'+activeOrder?.status;
  presence=next.profile;dispatchError=next.error||'';
  activeOrder=isAssigned(next.order,account?.uid)?next.order:null;
  syncLiveTracking();
  if(activeOrder?.status==='offered'&&lastAlert!==activeOrder.requestId){lastAlert=activeOrder.requestId;notify('New '+(activeOrder.service==='ride'?'ride':'delivery')+' request');if(pendingOffer!==activeOrder.requestId)void showPhoneOffer(activeOrder);}
- if(presence?.approved&&pushUid!==account?.uid)void enablePhoneNotifications();
+ if(presence?.approved&&!signingOut){
+   if(wantedOnline===null){
+     wantedOnline=desiredOnline(presence,readChoice(account.uid));
+     // Restore the rider's chosen/default availability immediately, even when an old heartbeat expired.
+     void reconcilePresence({remember:true,force:true});
+   }else if(!presenceSync&&!presenceError&&['online','offline'].includes(presence.availabilityPreference)&&wantedOnline!==(presence.availabilityPreference==='online')){
+     wantedOnline=presence.availabilityPreference==='online';saveChoice(account.uid,wantedOnline);
+   }else if(wantedOnline&&onlineMode()==='offline'&&!presenceSync&&!presenceError)void reconcilePresence({force:true});
+   if(wantedOnline&&!permissionAsked){permissionAsked=true;void enablePhoneNotifications(true)}
+   refreshNotificationStatus();
+ }
  if(resolveNotificationTap())return;
  const after=activeOrder?.requestId+':'+activeOrder?.status;
  if(tab==='map'&&selectedOrder&&(!activeOrder||activeOrder.requestId!==selectedOrder)){selectedOrder=null;go('home');return}
@@ -207,7 +251,8 @@ function startRiderWatch(uid){
  try{stopDispatch=dispatchService.watch(uid,updateDispatch)}catch{dispatchError='Dispatch connection unavailable.'}
  if(dispatchService.watchHistory)try{stopHistory=dispatchService.watchHistory(uid,next=>{if(watchUid!==uid)return;rideHistory=next.items;historyError=next.error;historyLoading=false;if(tab==='trips')render()})}catch{historyLoading=false;historyError='Ride history unavailable.'}
  else historyLoading=false;
- heartbeat=setInterval(()=>{if(watchUid===uid&&presence?.approved&&presence.online&&!document.hidden)void dispatchService.setOnline(uid,true).catch(()=>{})},60000);
+ if(dispatchService.watchRuntime)stopRuntime=dispatchService.watchRuntime(next=>{if(watchUid===uid){runtime=next;refreshNotificationStatus();paintAvailability()}});
+ heartbeat=setInterval(()=>{if(watchUid===uid&&presence?.approved&&!document.hidden){void reconcilePresence();if(wantedOnline)void enablePhoneNotifications();paintAvailability()}},60000);
 }
 function refreshBell(){const bell=$('#notice');if(bell)bell.innerHTML=icon('bell')+(activeOrder?.status==='offered'?'<span class="order-indicator"></span>':'')}
 const menuGroups=[
@@ -290,8 +335,11 @@ async function handleAndroidBack(){
 function showModal(title,body,actions=''){resetBackExit();const d=$('#modal');d.innerHTML='<h2>'+esc(title)+'</h2>'+body+actions+'<button class="btn secondary full" data-action="close">Close</button>';if(!d.open)d.showModal()}
 function go(next){resetBackExit();if(tab==="map"&&next!=="map")closeMap();tab=next;render();window.scrollTo({top:0,behavior:'instant'});$('#screen').focus({preventScroll:true})}
 function home(){
- const online=presence?.approved===true&&presence.online===true;
- return '<div class="row rider-greeting"><div><h1>Welcome, '+esc(nameOf())+'</h1><p class="muted small block">Your Zugu Rider account</p></div><button class="photo-button" data-nav="profile" aria-label="My profile">'+profilePhoto()+'</button></div><section class="hero"><div class="hero-content"><div class="status'+(online?' online':'')+'"><span class="dot"></span>'+(online?'You are online':'You are offline')+'</div><h2 style="margin-top:10px">'+(online?'Ready for a booking':'Ready to hit the road?')+'</h2><p>'+esc(dispatchError||(!presence?.approved?'Rider approval is required before going online.':online?'Waiting for customer requests.':'Go online to receive booking requests.'))+'</p><button class="btn" data-action="toggle-online" '+(!presence?.approved?'disabled':'')+'>'+icon('power')+(online?'Go offline':'Go online')+'</button></div></section><div class="section-heading"><h2>Booking requests</h2>'+(activeOrder?'<span class="tag">1 active</span>':'')+'</div>'+(activeOrder?orderCard(activeOrder):'<div class="card empty"><div><h3>No booking requests</h3><p class="small muted">'+(online?'New assigned bookings will appear here.':'Go online after approval to receive bookings.')+'</p></div>'+icon('location')+'</div>')+'<div class="section-heading"><h2>Earnings</h2><button class="link" data-nav="trips">View bookings</button></div><div class="stats"><div class="card"><p class="small muted">Net earnings</p><div class="value block">—</div></div><div class="card"><p class="small muted">Completed jobs</p><div class="value block">—</div></div></div><button class="card wallet full" data-nav="wallet"><div class="row">'+icon('wallet')+'<div><p class="small muted">Wallet</p><b>Not connected</b></div></div>'+icon('arrow')+'</button>';
+ const mode=onlineMode(),online=mode!=='offline'&&wantedOnline!==false&&!presenceSync;
+ const busy=!!presenceSync||wantedOnline===null&&!!presence?.approved;
+ const statusLabel=presenceError?'Not confirmed':busy?'Connecting…':online?'You are online':wantedOnline&&presence?.approved?'Reconnecting…':'You are offline';
+ const availabilityCopy=presenceError||dispatchError||(!presence?.approved?'Rider approval is required before going online.':busy?'Confirming your availability with ZuguRide.':mode==='push'&&online?'Ready for requests, even when the app is in the background.':online?'Waiting for customer requests. Keep the app open until background phone alerts are confirmed.':wantedOnline?'Waiting for the server to confirm availability.':'Go online to receive booking requests.');
+ return '<div class="row rider-greeting"><div><h1>Welcome, '+esc(nameOf())+'</h1><p class="muted small block">Your Zugu Rider account</p></div><button class="photo-button" data-nav="profile" aria-label="My profile">'+profilePhoto()+'</button></div><section class="hero"><div class="hero-content"><div class="status'+(online?' online':'')+'"><span class="dot"></span>'+statusLabel+'</div><h2 style="margin-top:10px">'+(online?'Ready for a booking':'Ready to hit the road?')+'</h2><p>'+esc(availabilityCopy)+'</p><button class="btn" data-action="toggle-online" '+(!presence?.approved||busy?'disabled':'')+'>'+icon('power')+(wantedOnline?'Go offline':'Go online')+'</button></div></section><div class="section-heading"><h2>Booking requests</h2>'+(activeOrder?'<span class="tag">1 active</span>':'')+'</div>'+(activeOrder?orderCard(activeOrder):'<div class="card empty"><div><h3>No booking requests</h3><p class="small muted">'+(online?'New assigned bookings will appear here.':'Go online after approval to receive bookings.')+'</p></div>'+icon('location')+'</div>')+'<div class="section-heading"><h2>Earnings</h2><button class="link" data-nav="trips">View bookings</button></div><div class="stats"><div class="card"><p class="small muted">Net earnings</p><div class="value block">—</div></div><div class="card"><p class="small muted">Completed jobs</p><div class="value block">—</div></div></div><button class="card wallet full" data-nav="wallet"><div class="row">'+icon('wallet')+'<div><p class="small muted">Wallet</p><b>Not connected</b></div></div>'+icon('arrow')+'</button>';
 }
 function trips(){return pageHeader('Ride history')+(activeOrder?'<div class="section-heading"><h2>Current booking</h2></div>'+orderCard(activeOrder):'<div class="card empty block"><div><h3>No active bookings</h3><p class="small muted">Assigned bookings appear here.</p></div>'+icon('trips')+'</div>')+'<div class="section-heading"><h2>Past bookings</h2></div>'+historyCards()}
 function wallet(){return '<h1>Wallet</h1><div class="balance"><p class="small muted">Net wallet balance</p><div class="value">—</div><p class="small muted block">Wallet service is not connected.</p></div><div class="section-heading"><h2>Transaction history</h2></div><div class="card"><p class="small muted">No live transaction data is available.</p></div><button class="btn secondary full block" data-action="rules">View commission rules</button>'}
@@ -334,7 +382,9 @@ document.addEventListener('click',async e=>{
  if(action==='auth-toggle'){authMode=authMode==='signin'?'signup':'signin';render();return}
  if(action==='google'){b.disabled=true;authMessage('Opening Google sign-in…');try{account=await authService.google();go('home')}catch(err){authMessage(err.message||'Google sign-in failed.')}finally{b.disabled=false}return}
  if(action==='reset-password'){const email=$('#rider-email');if(!email?.value||!email.checkValidity()){authMessage('Enter your email address first.');return}try{await authService.reset(email.value);authMessage('If this email is registered, check your inbox for a reset link.')}catch(err){authMessage(err.message||'Could not send a reset link.')}return}
- if(action==='signout'){await disconnectNotifications(account.uid);if(presence?.approved)await dispatchService.setOnline(account.uid,false).catch(()=>{});stopRiderWatch();await authService.signOut();account=null;go('home');return}
+ if(action==='signout'){
+   signingOut=true;try{if(presenceSync)await presenceSync.catch(()=>{});if(presence?.approved)await dispatchService.setOnline(account.uid,false);await disconnectNotifications(account.uid);stopRiderWatch();await authService.signOut();account=null;go('home')}finally{signingOut=false}return;
+ }
  if(action==='map-back'){selectedOrder=null;go('home');return}
  if(action==='map-menu'){showModal('Map options','<p class="muted">Show your current location.</p>','<button class="btn full" data-action="locate">Show my location</button>');return}
  if(action==='locate'){if(activeOrder?.status==='accepted'&&trackingId===null){stopLiveTracking();syncLiveTracking();}if($('#modal').open)$('#modal').close();if(!mapInstance){notify('Wait for Google Maps to load.');return}b.disabled=true;try{await locateRider()}finally{b.disabled=false}return}
@@ -347,7 +397,13 @@ document.addEventListener('click',async e=>{
  if(action==='enable-notifications'){await enablePhoneNotifications(true);notify(notificationStatus||'Notification registration requested.');return}
  if(action==='toggle-sheet'){const sheet=$('.map-sheet');if(sheet){const compact=sheet.classList.toggle('collapsed');b.setAttribute('aria-expanded',String(!compact));b.setAttribute('aria-label',compact?'Expand booking details':'Collapse booking details');}return}
  if(action==='close'){$('#modal').close();promptUpdate();return}
- if(action==='toggle-online'){if(!presence?.approved)return;b.disabled=true;try{if(!presence.online)await enablePhoneNotifications(true);await dispatchService.setOnline(account.uid,!presence.online)}finally{b.disabled=false}return}
+ if(action==='toggle-online'){
+   if(!presence?.approved||presenceSync)return;wantedOnline=!wantedOnline;saveChoice(account.uid,wantedOnline);
+   await reconcilePresence({remember:true,force:true});
+   if(wantedOnline){permissionAsked=true;void enablePhoneNotifications(true)}
+   if(!wantedOnline&&activeOrder?.status==='offered'){try{await dispatchService.transition(account.uid,activeOrder,'declined')}catch{}}
+   return;
+ }
  if(action==='copy-rider-id'){await navigator.clipboard.writeText(account.uid);notify('Rider account ID copied');return}
  if(action==='open-order'){if(!isAssigned(activeOrder,account?.uid))return;if($('#modal').open)$('#modal').close();selectedOrder=activeOrder.requestId;go('map');return}
  if(['accept-order','decline-order','complete-order'].includes(action)){const j=getMapJob();if(!j)return;const status={'accept-order':'accepted','decline-order':'declined','complete-order':'completed'}[action];if(status==='completed'&&!window.confirm('Mark this booking completed? This does not settle payment.'))return;b.disabled=true;try{await dispatchService.transition(account.uid,j,status);notify(status==='accepted'?'Booking accepted':status==='declined'?'Booking declined':'Booking completed');if(status!=='accepted'){selectedOrder=null;go('home')}}finally{b.disabled=false}return}
@@ -364,9 +420,9 @@ authService.subscribe(user=>{
 if(platformAndroid()){
  void initializePush().catch(()=>{});
  native.App.addListener('backButton',handleAndroidBack);
- native.App.addListener('appStateChange',({isActive})=>{resetBackExit();notificationForeground=isActive;if(isActive&&account?.uid&&presence?.approved)void enablePhoneNotifications()});
+ native.App.addListener('appStateChange',({isActive})=>{resetBackExit();notificationForeground=isActive;if(isActive&&account?.uid&&presence?.approved){void reconcilePresence({force:true});if(wantedOnline)void enablePhoneNotifications()}});
 }
-if(native.Capacitor.isNativePlatform())native.App.addListener('resume',()=>{void checkUpdates();syncLiveTracking();if(signedIn()&&presence?.approved&&presence.online)void dispatchService.setOnline(account.uid,true).catch(()=>{})});
+if(native.Capacitor.isNativePlatform())native.App.addListener('resume',()=>{void checkUpdates();syncLiveTracking();if(signedIn()&&presence?.approved){void reconcilePresence({force:true});if(wantedOnline)void enablePhoneNotifications()}});
 render();
 // Automatic update checks must not require an account or network authentication.
 void checkUpdates();

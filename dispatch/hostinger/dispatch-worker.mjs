@@ -39,7 +39,11 @@ export async function processOffer({db,messaging,order,orderRef,now=()=>Date.now
   const result=classifyDelivery(devices,sent.responses);
   // Remove only a token still matching the failed value, never a new registration.
   await Promise.all(result.invalid.flatMap(d=>d.refs.map(ref=>db.runTransaction(async tx=>{
-   const latest=await tx.get(ref);if(latest.get('token')===d.token)tx.delete(ref);
+   const [latest,riderSnapshot]=await Promise.all([tx.get(ref),tx.get(riderRef)]);
+   if(latest.get('token')===d.token){
+    tx.delete(ref);
+    if(riderSnapshot.get('pushInstallationId')===ref.id)tx.update(riderRef,{pushInstallationId:'',pushRegisteredAt:null});
+   }
   }).catch(()=>{}))));
   const retry=result.retry.length>0||(!result.delivered.length&&!claim.delivered.length);
   await updateClaim(retry?'retry':'done',result.delivered);
@@ -55,12 +59,32 @@ export async function saveHistory(db,order){
  try{await ref.create(history);return {state:'created'}}
  catch(e){if(e?.code===6||e?.code==='already-exists'||e?.code==='ALREADY_EXISTS')return {state:'exists'};throw e}
 }
+// Expired, unaccepted bookings must never hold an online rider indefinitely.
+export async function expireOffer(db,orderRef,now=()=>Date.now()){
+ return db.runTransaction(async tx=>{
+  const current=await tx.get(orderRef),order=current.data();
+  if(order?.status!=='offered'||!Number.isFinite(millis(order.createdAt))||now()-millis(order.createdAt)<OFFER_TTL_MS||!order.assignedRiderUid)return false;
+  const rr=db.doc('dispatchRidersV1/'+order.assignedRiderUid),r=await tx.get(rr);
+  tx.update(orderRef,{status:'expired',updatedAt:FieldValue.serverTimestamp()});
+  if(r.exists&&r.get('offerId')===order.customerUid)tx.update(rr,{offerId:''});
+  return true;
+ })
+}
+export async function expirePending(db,now=()=>Date.now()){
+ const snapshot=await db.collection('dispatchOrdersV1').where('status','==','offered').limit(250).get();
+ await Promise.all(snapshot.docs.filter(d=>now()-millis(d.data().createdAt)>=OFFER_TTL_MS).map(d=>expireOffer(db,d.ref,now)));
+}
+// Only an active listener advertises availability for background delivery.
+async function reportRuntime(db,ready){
+ await db.doc('dispatchRuntimeV1/notifications').set({ready,updatedAt:FieldValue.serverTimestamp()});
+}
 // Latest changed orders have a single indexed timestamp. The bounded startup scan
 // avoids rereading all past orders on Spark and catches recent terminal bookings.
 export function startWorker({db,messaging,onState=()=>{},now=()=>Date.now(),recentLimit=250,concurrency=4}){
- let active=true,unsubscribe=null,reconnect=null,reconnectDelay=1000,ready=false,running=0;
+ let active=true,unsubscribe=null,reconnect=null,reconnectDelay=1000,ready=false,running=0,maintenanceBusy=false;
  const tasks=new Map(),timers=new Map(),queue=[];
- function status(ok){ready=ok;onState({ready:ok,queued:queue.length,running})}
+ function status(ok){const changed=ready!==ok;ready=ok;onState({ready:ok,queued:queue.length,running});if(changed)void reportRuntime(db,ok).catch(()=>{})}
+ async function maintain(){if(!active||!ready||maintenanceBusy)return;maintenanceBusy=true;try{await expirePending(db,now);if(active&&ready)await reportRuntime(db,true)}catch{/* lease expires unless maintenance succeeds */}finally{maintenanceBusy=false}}
  function schedule(orderRef,order,delay=RETRY_MS){
   if(!active||!freshOffer(order,now())||now()+delay>=millis(order.createdAt)+OFFER_TTL_MS||timers.size>=1000)return;
   if(timers.has(order.requestId))return;
@@ -102,13 +126,14 @@ export function startWorker({db,messaging,onState=()=>{},now=()=>Date.now(),rece
    reconnect=setTimeout(()=>{reconnect=null;connect()},delay);
   });
  }
- connect();
- return {isReady:()=>ready,stop(){active=false;unsubscribe?.();clearTimeout(reconnect);for(const timer of timers.values())clearTimeout(timer);timers.clear();queue.length=0;tasks.clear();status(false)}};
+ connect();const maintenance=setInterval(()=>void maintain(),60000);maintenance.unref?.();
+ return {isReady:()=>ready,stop(){active=false;clearInterval(maintenance);unsubscribe?.();clearTimeout(reconnect);for(const timer of timers.values())clearTimeout(timer);timers.clear();queue.length=0;tasks.clear();status(false)}};
 }
 
 // Optional minute-scheduled run where continuous Node processes are unavailable.
 // Read only recently changed records; the same transaction prevents duplicate sends.
 export async function runTick({db,messaging,now=()=>Date.now(),recentLimit=250}){
+ await expirePending(db,now);
  const recent=await db.collection('dispatchOrdersV1')
   .where('updatedAt','>=',Timestamp.fromMillis(now()-5*60*1000))
   .orderBy('updatedAt','desc').limit(recentLimit).get();
