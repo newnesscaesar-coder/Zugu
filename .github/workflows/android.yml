@@ -107,7 +107,7 @@ jobs:
           cp configure.py scripts/configure.py
           cp icon.png scripts/icon.png
       - name: Verify customer app lock release behavior
-        run: node --test tests/device-lock.test.cjs tests/dispatch-availability.test.cjs tests/customer-tracking.test.cjs
+        run: node --test tests/device-lock.test.cjs tests/dispatch-availability.test.cjs tests/customer-tracking.test.cjs tests/notification-permission.test.cjs
       - run: npm install --no-audit --no-fund
       - run: npm run build:auth
       - run: npx cap add android && npx cap sync android

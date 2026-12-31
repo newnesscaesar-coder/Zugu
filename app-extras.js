@@ -580,10 +580,9 @@
       var plugin = (window.ZRAuth && window.ZRAuth.LocalNotifications) || (cap && cap.Plugins && cap.Plugins.LocalNotifications);
       if (!cap || !cap.isNativePlatform || !cap.isNativePlatform() || !plugin) return;
       var permission = await plugin.checkPermissions();
-      if (permission.display !== 'granted') permission = await plugin.requestPermissions();
       if (permission.display !== 'granted') return;
-      var channel=item.type==='promotion'?'zugu-promotions':'zuguride_updates';
-      await plugin.createChannel({id:channel,name:item.type==='promotion'?'Promotions':'ZuguRide updates',description:item.type==='promotion'?'Optional news and offers':'Ride, booking, and app update alerts',importance:item.type==='promotion'?2:3});
+      var channel=item.type==='promotion'?'zugu-promotions':item.type==='update'?'zuguride_updates':'zugu-activity';
+      await plugin.createChannel({id:channel,name:item.type==='promotion'?'Promotions':item.type==='update'?'ZuguRide updates':'Booking updates',description:item.type==='promotion'?'News and offers':'Ride, booking, and app update alerts',importance:item.type==='promotion'?2:3});
       await plugin.schedule({notifications:[{
         id:deviceNotificationId(item.key),title:item.title || 'ZuguRide update',body:item.body || '',
         schedule:{at:new Date(Date.now()+900)},channelId:channel,
@@ -667,48 +666,94 @@
       }
     });
   }
-  var noticeUnsub=null,noticeUid='',customerPushReady=false,customerPushUid='',noticePermissionBusy=false,customerPushToken='',promoEnabled=false;
+  function createNotificationPermissionRequest(push,storage) {
+    // Installation-wide, never tied to an account or an online/offline toggle.
+    // Persist before asking so denial or dismissal will not trigger another prompt.
+    let pending;
+    return function requestOnce() {
+      if (!pending) pending=(async()=>{
+        const permission=await push.checkPermissions();
+        const key='zugu-notification-permission-requested-v1';
+        if(storage.getItem(key)==='1')return permission;
+        storage.setItem(key,'1');
+        if(permission.receive==='prompt')return push.requestPermissions();
+        return permission;
+      })();
+      return pending;
+    };
+  }
+  var noticeUnsub=null,noticeUid='',customerPushSetup=null,customerPushUid='',noticePermissionBusy=false,customerPushToken='',customerPushAt=0,customerPermissionRequest=null,customerPromoUid='';
+  function requestCustomerNotificationPermission(){
+    var push=window.ZRAuth?.PushNotifications;
+    if(!nativeDevice||!push||window.ZRAuth?.Capacitor?.getPlatform?.()!=='android')return Promise.resolve();
+    if(!customerPermissionRequest)customerPermissionRequest=createNotificationPermissionRequest(push,localStorage);
+    return customerPermissionRequest().catch(function(){});
+  }
+  async function ensureCustomerPromotionPreference(uid){
+    if(customerPromoUid===uid)return;
+    var ref=customerPromo(uid);
+    await db.runTransaction(async function(tx){
+      var existing=await tx.get(ref);
+      if(!existing.exists&&user?.uid===uid)tx.set(ref,{enabled:true});
+    });
+    if(user?.uid===uid)customerPromoUid=uid;
+  }
   function customerInstall(){var k='zugu-customer-installation',id=localStorage.getItem(k);if(!id){id=crypto.randomUUID();localStorage.setItem(k,id);}return id;}
   function customerDevice(uid){return db.collection('dispatchCustomerDevicesV1').doc(uid).collection('installations').doc(customerInstall());}
   function customerPromo(uid){return db.collection('dispatchPromotionPreferencesV1').doc(uid).collection('roles').doc('customer');}
   async function initializeCustomerPush() {
     var push=window.ZRAuth?.PushNotifications, local=window.ZRAuth?.LocalNotifications;
-    if(!nativeDevice||!push||customerPushReady)return;
-    customerPushReady=true;
-    try{
+    if(!nativeDevice||!push)return;
+    if(customerPushSetup)return customerPushSetup;
+    customerPushSetup=(async function(){
       await push.createChannel({id:'zugu-activity',name:'Booking updates',importance:4,visibility:0});
       await push.createChannel({id:'zugu-promotions',name:'Promotions',importance:2,visibility:0});
-      await push.addListener('registration',async function(token){var uid=customerPushUid;if(!uid||user?.uid!==uid)return;try{await customerDevice(uid).set({token:token.value,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});customerPushToken=token.value;}catch(_){}});
+      await push.addListener('registration',async function(token){var uid=customerPushUid;if(!uid||user?.uid!==uid)return;try{await customerDevice(uid).set({token:token.value,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});if(user?.uid===uid&&customerPushUid===uid){customerPushToken=token.value;customerPushAt=Date.now();}}catch(_){}});
       await push.addListener('pushNotificationReceived',function(n){if(user?.uid===noticeUid&&n.data?.role==='customer'&&n.data?.type==='activity'){void showDeviceNotification({key:n.data.eventId,title:n.title,body:n.body,type:n.data.eventId?.startsWith('promo-')?'promotion':'general'});}});
       await push.addListener('pushNotificationActionPerformed',function(n){if(user&&n.notification?.data?.role==='customer'&&!appLocked)window.showZuguPage('Notifications');});
       await local?.addListener('localNotificationActionPerformed',function(n){if(n.notification?.extra?.type==='saved-hire'&&n.notification.extra.uid===user?.uid&&!appLocked)window.showZuguPage('Bookings');});
-    }catch(_){customerPushReady=false;}
+    })().catch(function(error){customerPushSetup=null;throw error;});
+    return customerPushSetup;
   }
-  window.enableZuguPhoneNotices=async function(ask=true){
-    var uid=user?.uid,push=window.ZRAuth?.PushNotifications;if(!uid||!nativeDevice||!push||noticePermissionBusy)return;
+  async function syncCustomerPhoneNotices(){
+    var uid=user?.uid,push=window.ZRAuth?.PushNotifications;
+    if(!uid||!nativeDevice||!push||noticePermissionBusy||!launchFinished)return;
     noticePermissionBusy=true;
-    try{await initializeCustomerPush();var p=await push.checkPermissions();if(ask&&p.receive!=='granted')p=await push.requestPermissions();if(user?.uid!==uid)return;if(p.receive==='granted'){customerPushUid=uid;await push.register();getHireBookings().forEach(function(r){void syncHireReminders(r,uid,false);});}else{customerPushUid='';customerPushToken='';await customerDevice(uid).delete().catch(function(){});}}catch(_){}finally{noticePermissionBusy=false;}
-  };
-  window.setZuguPromoNotices=async function(enabled){
-    if(!user?.uid)return;
-    try{await customerPromo(user.uid).set({enabled:!!enabled});promoEnabled=!!enabled;renderNotifications();}catch(_){window.alert('Could not save notification preferences. Try again.');}
-  };
+    try{
+      await requestCustomerNotificationPermission();
+      await initializeCustomerPush();
+      var p=await push.checkPermissions();
+      if(user?.uid!==uid)return;
+      if(p.receive==='granted'){
+        void ensureCustomerPromotionPreference(uid).catch(function(){});
+        if(customerPushUid!==uid||!customerPushToken||Date.now()-customerPushAt>=86400000){
+          customerPushUid=uid;await push.register();
+          getHireBookings().forEach(function(r){void syncHireReminders(r,uid,false);});
+        }
+      }else{
+        customerPushUid='';customerPushToken='';customerPushAt=0;
+        await customerDevice(uid).delete().catch(function(){});
+      }
+    }catch(_){}finally{
+      noticePermissionBusy=false;
+      if(user?.uid&&user.uid!==uid)void syncCustomerPhoneNotices();
+    }
+  }
   window.zuguDisconnectNotices=async function(){
     var uid=user?.uid;if(!uid)return;
-    customerPushUid='';customerPushToken='';
+    customerPushUid='';customerPushToken='';customerPushAt=0;customerPromoUid='';
     noticeUnsub?.();noticeUnsub=null;noticeUid='';
     await Promise.all(getHireBookings().map(function(r){return syncHireReminders(r,uid,true);}));
     if(nativeDevice){await customerDevice(uid).delete().catch(function(){}); await window.ZRAuth?.PushNotifications?.unregister().catch(function(){});await window.ZRAuth?.LocalNotifications?.removeAllDeliveredNotifications().catch(function(){});await window.ZRAuth?.PushNotifications?.removeAllDeliveredNotifications().catch(function(){});}
   };
   function watchCustomerNotices(current){
-    noticeUnsub?.();noticeUnsub=null;noticeUid=current?.uid||'';promoEnabled=false;
+    noticeUnsub?.();noticeUnsub=null;noticeUid=current?.uid||'';customerPromoUid='';
     if(!noticeUid)return;var uid=noticeUid;
     noticeUnsub=db.collection('dispatchActivityV1').doc(uid).collection('events').orderBy('createdAt','desc').limit(50).onSnapshot({includeMetadataChanges:true},function(snapshot){
       if(snapshot.metadata.fromCache||user?.uid!==uid)return;
       snapshot.docs.forEach(function(doc){var n=doc.data();if(n.role!=='customer')return;var key='zrActivitySeen:'+uid+':'+doc.id;if(localStorage.getItem(key))return;window.recordZuguNotification({key:doc.id,title:n.title,body:n.body,type:n.type==='promotion'?'promotion':'ride',action:n.type==='promotion'?'':'Bookings',createdAt:n.createdAt?.toDate?.().toISOString(),silent:true});localStorage.setItem(key,'1');});
     },function(){});
-    customerPromo(uid).get().then(function(doc){if(noticeUid===uid)promoEnabled=doc.data()?.enabled===true;}).catch(function(){});
-    void window.enableZuguPhoneNotices(false);
+    void syncCustomerPhoneNotices();
   }
   if(window.firebase?.auth && auth)auth.onAuthStateChanged(watchCustomerNotices);
   function renderNotifications() {
@@ -720,7 +765,7 @@
       return '<article class="zr-notification-card '+(item.read?'':'unread')+'"><button type="button" class="zr-notification-open" onclick="openZuguNotification(&quot;'+esc(item.id)+'&quot;)"><span class="zr-notification-symbol" aria-hidden="true">'+(item.type==='ride'?'🚘':item.type==='hire'?'🔑':item.type==='update'?'⬇':'●')+'</span><span class="zr-notification-copy"><b>'+esc(item.title)+'</b><small>'+esc(item.body)+'</small><time>'+esc(when)+'</time>'+(actionText?'<strong class="zr-notification-action">'+actionText+'</strong>':'')+'</span>'+(item.read?'':'<i class="zr-notification-unread-dot" aria-label="Unread"></i>')+'</button></article>';
     }).join('');
     app.classList.remove('zr-home-mode','zr-booking-mode','zr-more-page');
-    app.innerHTML = pageHeader('Notifications') + '<div class="zr-notification-heading"><div><div class="eyebrow">Activity updates</div><h1 class="title">Notifications</h1><p class="sub">Ride updates, saved hire reminders, and app updates.</p></div>'+(rows.some(function(item){return !item.read;})?'<button class="link" onclick="markAllZuguNotificationsRead()">Mark all read</button>':'')+'</div><section class="card"><button class="btn secondary" onclick="enableZuguPhoneNotices(true)">Enable phone alerts</button><label><input type="checkbox" '+(promoEnabled?'checked':'')+' onchange="setZuguPromoNotices(this.checked)"> Promotional notifications</label></section>'+(cards||'<section class="card zr-notification-empty"><span>✓</span><h2>You’re all caught up</h2><p class="sub">Important ZuguRide activity will appear here.</p></section>')+(rows.length?'<button class="zr-clear-notifications" onclick="clearZuguNotifications()">Clear notifications</button>':'')+linksBar('Notifications');
+    app.innerHTML = pageHeader('Notifications') + '<div class="zr-notification-heading"><div><div class="eyebrow">Activity updates</div><h1 class="title">Notifications</h1><p class="sub">Ride updates, saved hire reminders, and app updates.</p></div>'+(rows.some(function(item){return !item.read;})?'<button class="link" onclick="markAllZuguNotificationsRead()">Mark all read</button>':'')+'</div><p class="sub">Manage phone alerts in Android Settings.</p>'+(cards||'<section class="card zr-notification-empty"><span>✓</span><h2>You’re all caught up</h2><p class="sub">Important ZuguRide activity will appear here.</p></section>')+(rows.length?'<button class="zr-clear-notifications" onclick="clearZuguNotifications()">Clear notifications</button>':'')+linksBar('Notifications');
   }
   function hireBookingsKey() {
     var current = null;
@@ -916,6 +961,7 @@
     document.body.appendChild(privacyCover);
   }
   function resumeApp() {
+    if (launchFinished) void syncCustomerPhoneNotices();
     if (!inactiveAt) return;
     var now = Date.now();
     var awayFor = now - inactiveAt;
@@ -991,6 +1037,7 @@
     }
     function finishLaunch() {
       launchFinished = true;
+      void requestCustomerNotificationPermission().then(function(){void syncCustomerPhoneNotices();});
       if (appLocked) screenLock();
       if (splash) splash.remove();
       if (appLocked) startAuthentication();
