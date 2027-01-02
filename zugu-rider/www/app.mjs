@@ -1,3 +1,4 @@
+import {welcomeSlides,welcomeSeen,markWelcomeSeen,slideIndex,riderEntry} from './integrations/onboarding.mjs';
 import {mountRegistration} from './integrations/registration.mjs';
 import {riderGreeting} from './integrations/greeting.mjs';
 import {availability,desiredOnline} from './integrations/availability.mjs';
@@ -51,6 +52,7 @@ let timer;
 const backNavigation=createBackNavigation();
 const EXIT_PROMPT='Press back again to exit';
 let authMode='signin',account=null,authReady=false;
+let welcomeComplete=welcomeSeen(localStorage),welcomeIndex=0,entry='checking';
 let mapInstance=null,mapEpoch=0,selectedOrder=null;
 let presence=null,activeOrder=null,dispatchError="",stopDispatch=null,heartbeat=null,lastAlert="",watchUid="";
 let trackingEpoch=0,trackingId=null,trackingJob='',lastFixAt=0,lastFix=null,trackingStatus='',publishingFix=false;
@@ -179,9 +181,18 @@ async function disconnectNotifications(uid){
 const signedIn=()=>!!account?.uid;
 const nameOf=()=>account?.displayName||account?.email?.split('@')[0]||'Rider';
 const googleIcon='<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.77 7.18l7.73 6C44.4 37.96 46.98 30.85 46.98 24.55z"/><path fill="#FBBC05" d="M10.53 28.59a14.4 14.4 0 0 1 0-9.18l-7.98-6.19a24 24 0 0 0 0 21.56l7.98-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.73-6c-2.14 1.44-4.78 2.3-8.17 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.11 48 24 48z"/></svg>';
+function onWelcome(){return authReady&&!signedIn()&&!welcomeComplete}
+function finishWelcome(){welcomeComplete=true;markWelcomeSeen(localStorage);render();window.scrollTo(0,0);$('#screen').focus({preventScroll:true});void requestNotificationPermission().catch(()=>{}).then(()=>promptUpdate());}
+function welcomeScreen(){
+ const slide=welcomeSlides[welcomeIndex];return '<section class="rider-welcome" aria-label="Welcome to Zugu Rider"><img class="welcome-image" src="'+slide.image+'" alt="" style="object-position:'+slide.position+'"><div class="welcome-shade"></div><div class="welcome-top"><div class="welcome-brand"><img src="assets/icon.png" alt=""><strong>Zugu <span>Rider</span></strong></div><button class="welcome-skip" data-action="welcome-skip">Skip</button></div><div class="welcome-copy"><div class="welcome-dots" aria-label="Introduction pages">'+welcomeSlides.map((_,i)=>'<button class="welcome-dot '+(i===welcomeIndex?'selected':'')+'" data-action="welcome-slide" data-index="'+i+'" aria-label="Page '+(i+1)+'" '+(i===welcomeIndex?'aria-current="step"':'')+'></button>').join('')+'</div><h1>'+slide.title+'</h1><p>'+slide.description+'</p><button class="btn full welcome-next" data-action="welcome-next">'+(welcomeIndex===welcomeSlides.length-1?'Get started':'Next')+icon('arrow')+'</button><button class="welcome-login" data-action="welcome-skip">Already a rider? Sign in</button></div></section>';
+}
+function registrationGate(){
+ const application=entry==='application';
+ return '<section class="rider-entry"><div class="entry-brand"><img src="assets/icon.png" alt="Zugu Rider"><button class="link" data-action="signout">Sign out</button></div><div class="entry-photo"><img src="assets/onboarding-driver.webp" alt="Zugu driver"></div><div class="entry-content"><div class="entry-account">'+profilePhoto()+'<div><span class="small muted">Signed in as</span><strong>'+esc(nameOf())+'</strong></div></div><h1>'+(application?'Become a Zugu Rider':entry==='connection-error'?'Could not check approval':'Checking your account…')+'</h1><p class="muted">'+(application?'Your account is signed in. Complete rider registration and wait for approval before receiving bookings.':entry==='connection-error'?'Connect to the internet to check your rider approval. Your booking access has not been changed.':'We are checking your rider approval securely.')+'</p>'+(application?'<ol class="entry-steps"><li class="done"><span>'+icon('check')+'</span><div><b>Sign in</b><small>Account connected</small></div></li><li class="current"><span>2</span><div><b>Rider registration</b><small>Vehicle and document verification</small></div></li><li><span>3</span><div><b>Administrator approval</b><small>Start receiving bookings once approved</small></div></li></ol><div id="entry-registration-root"></div><button class="link full block" data-action="copy-rider-id">Copy rider account ID</button>':entry==='connection-error'?'<button class="btn full block" data-action="retry-approval">Try again</button>':'<p class="entry-progress" role="status">Connecting securely…</p>')+'<div class="entry-help"><a href="mailto:support@zuguride.com">Help &amp; support</a><button class="link" data-action="check-update">Check for updates</button></div></div></section>';
+}
 function authScreen(){
  const signup=authMode==='signup';
- return '<section class="auth-screen"><div class="auth-hero"><img class="auth-rider-photo" src="assets/onboarding-driver.webp" alt="Zugu driver"><div class="auth-brand"><img src="assets/icon.png" alt="Zugu logo"><strong>Zugu <span>Rider</span></strong></div><div class="auth-copy"><h1>Earn on your terms.</h1><p>Sign in to your Zugu Rider account.</p></div></div><div class="auth-panel"><button class="btn google full" data-action="google">'+googleIcon+' Continue with Google</button><div class="auth-divider"><span>or use email</span></div><form id="auth-form">'+(signup?'<label for="rider-name">Full name</label><input id="rider-name" name="name" autocomplete="name" required placeholder="Your name">':'')+'<label for="rider-email">Email address</label><input id="rider-email" name="email" type="email" autocomplete="email" required placeholder="you@example.com"><label for="rider-password">Password</label><input id="rider-password" name="password" type="password" autocomplete="'+(signup?'new-password':'current-password')+'" minlength="6" required placeholder="At least 6 characters"><button class="btn full block" type="submit">'+(signup?'Create account':'Sign in')+'</button></form><div class="row auth-links"><span class="small muted">'+(signup?'Already have an account?':'New to Zugu Rider?')+'</span><button class="link" data-action="auth-toggle">'+(signup?'Sign in':'Create account')+'</button></div>'+(!signup?'<button class="link" data-action="reset-password">Forgot password?</button>':'')+'<p id="auth-message" class="small muted" role="status" aria-live="polite"></p><button class="link full block" data-action="check-update">Check for updates</button></div></section>';
+ return '<section class="auth-screen"><div class="auth-hero"><img class="auth-rider-photo" src="assets/onboarding-driver.webp" alt="Zugu driver"><div class="auth-brand"><img src="assets/icon.png" alt="Zugu logo"><strong>Zugu <span>Rider</span></strong></div><div class="auth-copy"><h1>Earn on your terms.</h1><p>Sign in to your account, then register as a rider if you’re new.</p></div></div><div class="auth-panel"><button class="btn google full" data-action="google">'+googleIcon+' Continue with Google</button><div class="auth-divider"><span>or use email</span></div><form id="auth-form">'+(signup?'<label for="rider-name">Full name</label><input id="rider-name" name="name" autocomplete="name" required placeholder="Your name">':'')+'<label for="rider-email">Email address</label><input id="rider-email" name="email" type="email" autocomplete="email" required placeholder="you@example.com"><label for="rider-password">Password</label><input id="rider-password" name="password" type="password" autocomplete="'+(signup?'new-password':'current-password')+'" minlength="6" required placeholder="At least 6 characters"><button class="btn full block" type="submit">'+(signup?'Create account':'Sign in')+'</button></form><div class="row auth-links"><span class="small muted">'+(signup?'Already have an account?':'New to Zugu Rider?')+'</span><button class="link" data-action="auth-toggle">'+(signup?'Sign in':'Create account')+'</button></div>'+(!signup?'<button class="link" data-action="reset-password">Forgot password?</button>':'')+'<p id="auth-message" class="small muted" role="status" aria-live="polite"></p><button class="link full block" data-action="check-update">Check for updates</button></div></section>';
 }
 function authMessage(message){const el=$('#auth-message');if(el)el.textContent=message}
 function closeMap(){mapEpoch++;mapInstance?.close();mapInstance=null}
@@ -247,6 +258,8 @@ function stopRiderWatch(){riderNoticeStop?.();riderNoticeStop=null;riderNotices=
 function updateDispatch(next){
  const before=activeOrder?.requestId+':'+activeOrder?.status;
  presence=next.profile;dispatchError=next.error||'';
+ const previousEntry=entry;entry=riderEntry(entry,next);
+ if(previousEntry!==entry&&entry==='dashboard')tab='home';
  activeOrder=isAssigned(next.order,account?.uid)?next.order:null;
  syncLiveTracking();
  if(activeOrder?.status==='offered'&&lastAlert!==activeOrder.requestId){lastAlert=activeOrder.requestId;notify('New '+(activeOrder.service==='ride'?'ride':'delivery')+' request');if(pendingOffer!==activeOrder.requestId)void showPhoneOffer(activeOrder);}
@@ -261,7 +274,9 @@ function updateDispatch(next){
    void syncPhoneNotifications();
    refreshNotificationStatus();
  }
+ if(entry!=='dashboard'){if(previousEntry==='dashboard'){closeMenu();if($('#modal').open)$('#modal').close();}render();return}
  if(resolveNotificationTap())return;
+ if(previousEntry!==entry){render();return}
  const after=activeOrder?.requestId+':'+activeOrder?.status;
  if(tab==='map'&&selectedOrder&&(!activeOrder||activeOrder.requestId!==selectedOrder)){selectedOrder=null;go('home');return}
  if(tab==='map'&&before===after)return;
@@ -271,7 +286,7 @@ function startRiderWatch(uid){
  if(watchUid===uid)return;
  stopRiderWatch();if(!uid)return;watchUid=uid;
  if(dispatchService.watchNotices)riderNoticeStop=dispatchService.watchNotices(uid,rows=>{if(watchUid===uid){riderNotices=rows;refreshBell()}});
- try{stopDispatch=dispatchService.watch(uid,updateDispatch)}catch{dispatchError='Dispatch connection unavailable.'}
+ try{stopDispatch=dispatchService.watch(uid,updateDispatch)}catch{dispatchError='Dispatch connection unavailable.';entry=riderEntry(entry,{error:dispatchError});render()}
  if(dispatchService.watchHistory)try{stopHistory=dispatchService.watchHistory(uid,next=>{if(watchUid!==uid)return;rideHistory=next.items;historyError=next.error;historyLoading=false;if(tab==='trips')render()})}catch{historyLoading=false;historyError='Ride history unavailable.'}
  else historyLoading=false;
  if(dispatchService.watchRuntime)stopRuntime=dispatchService.watchRuntime(next=>{if(watchUid===uid){runtime=next;refreshNotificationStatus();paintAvailability()}});
@@ -319,6 +334,7 @@ function historyCards(){
 function settingsScreen(){return '<div class="page-heading row"><button class="round map-control" data-nav="profile" aria-label="Back">'+icon('back')+'</button><h1>Settings</h1><span class="round-spacer"></span></div><div class="card block"><button class="settings-item" data-nav="updates">'+icon('refresh')+'<span><b>App updates</b><small>Check for updates</small></span>'+icon('arrow')+'</button><button class="settings-item" data-action="signout">'+icon('logout')+'<span><b>Sign out</b><small>Return to sign-in</small></span>'+icon('arrow')+'</button></div>'}
 function updatesScreen(){return '<div class="page-heading row"><button class="round map-control" data-nav="settings" aria-label="Back">'+icon('back')+'</button><h1>App updates</h1><span class="round-spacer"></span></div><section class="card update-card block"><img src="assets/update-rider.webp" alt="Zugu rider"><h2>Keep Zugu Rider up to date</h2><p id="update-status" class="muted block">'+esc(updateInfo.status)+'</p><p class="small muted block">Installed version '+esc(updateInfo.version)+(updateInfo.build?' · Build '+updateInfo.build:'')+'</p><button class="btn full block" data-action="check-update" '+(updateInfo.checking?'disabled':'')+'>'+icon('refresh')+(updateInfo.checking?'Checking…':'Check for updates')+'</button>'+(updateInfo.latest?'<button class="btn full block" data-action="download-update">Update now '+icon('arrow')+'</button>':'')+'</section>'}
 function promptUpdate(manual=false){
+ if(!manual&&!welcomeComplete)return false;
  const d=$('#modal');
  if(!shouldPromptUpdate(updateInfo.latest,{manual,modalOpen:d.open,shownTag:sessionStorage.getItem('rider-update-prompt')}))return false;
  showModal('Hey, let’s update!','<div class="update-prompt"><img src="assets/update-rider.webp" alt="Smiling Zugu rider"><p>A new version of Zugu Rider is ready.</p></div>','<button class="btn full" data-action="download-update">Update now</button>');
@@ -345,11 +361,12 @@ async function checkUpdates(manual=false){
 function notify(msg,duration=2600){const t=$('#toast');t.textContent=msg;t.classList.add('visible');clearTimeout(timer);timer=setTimeout(()=>t.classList.remove('visible'),duration)}
 function resetBackExit(){backNavigation.reset();const t=$('#toast');if(t?.textContent===EXIT_PROMPT){clearTimeout(timer);t.classList.remove('visible');t.textContent=''}}
 async function handleAndroidBack(){
- const action=backNavigation.press({modalOpen:$('#modal').open,menuOpen:$('#rider-menu').open,signedIn:signedIn(),authMode,tab});
+ const action=backNavigation.press({modalOpen:$('#modal').open,menuOpen:$('#rider-menu').open,signedIn:signedIn(),authMode,tab,welcome:onWelcome(),welcomeIndex,entry});
  if(action.type==='prompt'){notify(EXIT_PROMPT,EXIT_WINDOW_MS);return}
  resetBackExit();
  if(action.type==='close-modal'){$('#modal').close();return}
  if(action.type==='close-menu'){closeMenu();return}
+ if(action.type==='welcome-back'){welcomeIndex=slideIndex(welcomeIndex-1);render();return}
  if(action.type==='sign-in'){authMode='signin';render();return}
  if(action.type==='navigate'){if(tab==='map')selectedOrder=null;go(action.tab);return}
  if(action.type==='exit'){try{await native.App.exitApp()}catch{notify('Could not close the app. Please try again.')}}
@@ -370,13 +387,28 @@ function wallet(){return '<h1>Wallet</h1><div class="balance"><p class="small mu
 function profileScreen(){return '<div class="row"><h1>My profile</h1></div><div class="card block"><div class="row" style="justify-content:start">'+profilePhoto()+'<div><h2>'+esc(account?.displayName||account?.email||'Rider')+'</h2><p class="small muted block">'+esc(account?.email||'Signed-in account')+'</p></div></div><div class="section-heading"><h3>Verification</h3><span class="tag">'+(presence?.approved?'Approved':'Not verified')+'</span></div><p class="small muted">'+(presence?.approved?'Your approved services are linked to your account.':registrationService.enabled?'Submit your rider application to activate your account.':'New rider registration is opening soon.')+'</p>'+(!presence?.approved?'<button class="btn full block" data-nav="registration">Register / check status</button>':'')+'<button class="link" data-action="copy-rider-id">Copy rider account ID</button></div><div class="section-heading"><h2>Service categories</h2></div><div class="card"><div class="chip-list"><span class="chip">Ride</span><span class="chip">Deliver</span><span class="chip">Transport</span><span class="chip">Rent</span></div><p class="small muted block">Service approval is required for each vehicle.</p></div><div class="section-heading"><h2>Onboarding checklist</h2></div><div class="card">'+['Driver licence','Vehicle registration','Ownership or authorisation','Insurance and inspection','Passenger capacity / payload','Applicable permits'].map(x=>'<div class="line-item"><span>'+esc(x)+'</span><span class="small muted">Required</span></div>').join('')+'</div><div class="section-heading"><h2>Settings</h2></div><div class="card"><button class="settings-item" data-nav="settings">'+icon('settings')+'<span><b>Settings</b><small>App updates and account</small></span>'+icon('arrow')+'</button></div><div class="section-heading"><h2>Support</h2></div><div class="card"><div class="line-item"><a href="mailto:support@zuguride.com">Contact Zugu support</a>'+icon('arrow')+'</div><div class="line-item"><button class="link" data-action="rules">View commission rules</button>'+icon('arrow')+'</div></div>'}
 function render(){
  const app=$('#app');refreshBell();
- app.classList.toggle('auth-mode',!signedIn());
- app.classList.toggle('map-mode',signedIn()&&tab==='map');
+ app.classList.toggle('auth-mode',!signedIn()||entry!=='dashboard');
+ app.classList.toggle('map-mode',signedIn()&&entry==='dashboard'&&tab==='map');
  if(!signedIn()){
    if(mapInstance)closeMap();
-   $('#screen').innerHTML=authReady?authScreen():'<div class="auth-loading"><img src="assets/icon.png" alt="Zugu logo"><h1>Zugu Rider</h1><p class="muted">Loading…</p></div>';
-   $('#navigation').innerHTML='';return;
+   $('#screen').innerHTML=authReady?(onWelcome()?welcomeScreen():authScreen()):'<div class="auth-loading"><img src="assets/icon.png" alt="Zugu logo"><h1>Zugu Rider</h1><p class="muted">Loading…</p></div>';
+   $('#navigation').innerHTML='';
+   if(onWelcome()){
+     const panel=$('.rider-welcome');let start=null;
+     panel.addEventListener('touchstart',e=>{start=e.changedTouches[0]},{passive:true});
+     panel.addEventListener('touchend',e=>{if(!start)return;const end=e.changedTouches[0],dx=end.screenX-start.screenX,dy=end.screenY-start.screenY;start=null;if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)){welcomeIndex=slideIndex(welcomeIndex+(dx<0?1:-1));render()}},{passive:true});
+   }
+   return;
  }
+ if(entry!=='dashboard'){
+   if(mapInstance)closeMap();$('#navigation').innerHTML='';
+   const screen=$('#screen');
+   if(screen.dataset.entry===entry&&screen.dataset.entryUid===account.uid&&screen.querySelector('.rider-entry'))return;
+   screen.dataset.entry=entry;screen.dataset.entryUid=account.uid;screen.innerHTML=registrationGate();
+   if(entry==='application')void mountRegistration($('#entry-registration-root'),account,registrationService);
+   return;
+ }
+ delete $('#screen').dataset.entry;delete $('#screen').dataset.entryUid;
  if(tab==='map')closeMap();
  $('#screen').innerHTML=({home,trips,wallet,registration:registrationScreen,profile:profileScreen,map:mapScreen,settings:settingsScreen,updates:updatesScreen,bug:()=>supportPage('bug'),privacy:()=>supportPage('privacy'),about:()=>supportPage('about'),rate:()=>supportPage('rate'),help:()=>supportPage('help')}[tab]||home)();
  $('#navigation').innerHTML=[['home','Home'],['trips','Bookings'],['map','Map'],['wallet','Wallet'],['profile','Profile']].map(([id,label])=>'<button class="nav-btn '+(id===tab?'active':'')+' '+(id==='map'?'nav-map':'')+'" aria-label="'+label+'" title="'+label+'" data-nav="'+id+'" '+(id===tab?'aria-current="page"':'')+'>'+icon(id)+'<span>'+label+'</span></button>').join('');
@@ -394,28 +426,33 @@ document.addEventListener('submit',async e=>{
  if(e.target.id!=='auth-form')return;e.preventDefault();
  const form=e.target,button=form.querySelector('button[type=submit]');button.disabled=true;authMessage('Signing in…');
  const values=new FormData(form);
- try{const user=authMode==='signup'?await authService.signup(values.get('name'),values.get('email'),values.get('password')):await authService.signIn(values.get('email'),values.get('password'));account=user;go('home');}
+ try{if(authMode==='signup')await authService.signup(values.get('name'),values.get('email'),values.get('password'));else await authService.signIn(values.get('email'),values.get('password'));}
  catch(err){authMessage(err.code==='auth/invalid-credential'?'Email or password is incorrect.':err.message||'Sign-in failed. Try again.');}
  finally{button.disabled=false;}
 });
 document.addEventListener('click',async e=>{
  resetBackExit();
- const nav=e.target.closest('[data-nav]');if(nav&&signedIn()){if(nav.dataset.nav==='map')selectedOrder=null;go(nav.dataset.nav);return}
+ const nav=e.target.closest('[data-nav]');if(nav&&signedIn()&&entry==='dashboard'){if(nav.dataset.nav==='map')selectedOrder=null;go(nav.dataset.nav);return}
  const b=e.target.closest('[data-action]');if(!b||b.disabled)return;
  const action=b.dataset.action;
  try{
+ if(action==='welcome-skip'&&onWelcome()){finishWelcome();return}
+ if(action==='welcome-slide'&&onWelcome()){welcomeIndex=slideIndex(Number(b.dataset.index));render();$('#screen').focus({preventScroll:true});return}
+ if(action==='welcome-next'&&onWelcome()){if(welcomeIndex===welcomeSlides.length-1)finishWelcome();else{welcomeIndex++;render();window.scrollTo(0,0);$('#screen').focus({preventScroll:true})}return}
+ if(action==='retry-approval'&&signedIn()&&entry==='connection-error'){entry='checking';const uid=account.uid;stopRiderWatch();render();startRiderWatch(uid);return}
  if(action==='auth-toggle'){authMode=authMode==='signin'?'signup':'signin';render();return}
- if(action==='google'){b.disabled=true;authMessage('Opening Google sign-in…');try{account=await authService.google();go('home')}catch(err){authMessage(err.message||'Google sign-in failed.')}finally{b.disabled=false}return}
+ if(action==='google'){b.disabled=true;authMessage('Opening Google sign-in…');try{await authService.google()}catch(err){authMessage(err.message||'Google sign-in failed.')}finally{b.disabled=false}return}
  if(action==='reset-password'){const email=$('#rider-email');if(!email?.value||!email.checkValidity()){authMessage('Enter your email address first.');return}try{await authService.reset(email.value);authMessage('If this email is registered, check your inbox for a reset link.')}catch(err){authMessage(err.message||'Could not send a reset link.')}return}
  if(action==='signout'){
-   signingOut=true;try{if(presenceSync)await presenceSync.catch(()=>{});if(presence?.approved)await dispatchService.setOnline(account.uid,false);await disconnectNotifications(account.uid);stopRiderWatch();await authService.signOut();account=null;go('home')}finally{signingOut=false}return;
+   if(!signedIn()||signingOut)return;signingOut=true;try{if(presenceSync)await presenceSync.catch(()=>{});if(presence?.approved)await dispatchService.setOnline(account.uid,false);await disconnectNotifications(account.uid);stopRiderWatch();await authService.signOut();account=null;go('home')}finally{signingOut=false}return;
  }
  if(action==='map-back'){selectedOrder=null;go('home');return}
  if(action==='map-menu'){showModal('Map options','<p class="muted">Show your current location.</p>','<button class="btn full" data-action="locate">Show my location</button>');return}
  if(action==='locate'){if(activeOrder?.status==='accepted'&&trackingId===null){stopLiveTracking();syncLiveTracking();}if($('#modal').open)$('#modal').close();if(!mapInstance){notify('Wait for Google Maps to load.');return}b.disabled=true;try{await locateRider()}finally{b.disabled=false}return}
  if(action==='check-update'){await checkUpdates(true);return}
  if(action==='download-update'){if(!updateInfo.latest){notify('No published update available.');return}if($('#modal').open)$('#modal').close();await native.Browser.open({url:updateInfo.latest.url});return}
- if(!signedIn()&&action!=='close')return;
+ if(action==='copy-rider-id'&&signedIn()){await navigator.clipboard.writeText(account.uid);notify('Rider account ID copied');return}
+ if((!signedIn()||entry!=='dashboard')&&action!=='close')return;
  if(action==='open-menu'){openMenu();return}
  if(action==='close-menu'){closeMenu();return}
  if(action.startsWith('menu-')){const id=action.slice(5);closeMenu();if(id==='share')await shareApp();else if(id==='notifications')riderNoticeInbox();else go(id);return}
@@ -428,7 +465,6 @@ document.addEventListener('click',async e=>{
    if(!wantedOnline&&activeOrder?.status==='offered'){try{await dispatchService.transition(account.uid,activeOrder,'declined')}catch{}}
    return;
  }
- if(action==='copy-rider-id'){await navigator.clipboard.writeText(account.uid);notify('Rider account ID copied');return}
  if(action==='open-order'){if(!isAssigned(activeOrder,account?.uid))return;if($('#modal').open)$('#modal').close();selectedOrder=activeOrder.requestId;go('map');return}
  if(['accept-order','decline-order','complete-order'].includes(action)){const j=getMapJob();if(!j)return;const status={'accept-order':'accepted','decline-order':'declined','complete-order':'completed'}[action];if(status==='completed'&&!window.confirm('Mark this booking completed? This does not settle payment.'))return;b.disabled=true;try{await dispatchService.transition(account.uid,j,status);notify(status==='accepted'?'Booking accepted':status==='declined'?'Booking declined':'Booking completed');if(status!=='accepted'){selectedOrder=null;go('home')}}finally{b.disabled=false}return}
 
@@ -437,13 +473,14 @@ document.addEventListener('click',async e=>{
 });
 authService.subscribe(user=>{
  resetBackExit();
- account=user;authReady=true;
- if(!signedIn()){closeMenu();stopRiderWatch();tab='home'}else startRiderWatch(user.uid);
+ const changed=account?.uid!==user?.uid;account=user;authReady=true;
+ if(!signedIn()){closeMenu();stopRiderWatch();entry='checking';tab='home';authMode='signin'}else{welcomeComplete=true;markWelcomeSeen(localStorage);if(changed){entry='checking';tab='home';}startRiderWatch(user.uid);}
  render();
+ if(welcomeComplete)promptUpdate();
 });
 if(platformAndroid()){
  void initializePush().catch(()=>{});
- void requestNotificationPermission().then(()=>syncPhoneNotifications()).catch(()=>{});
+ if(welcomeComplete)void requestNotificationPermission().then(()=>syncPhoneNotifications()).catch(()=>{});
  native.App.addListener('backButton',handleAndroidBack);
  native.App.addListener('appStateChange',({isActive})=>{resetBackExit();notificationForeground=isActive;if(isActive&&account?.uid&&presence?.approved){void reconcilePresence({force:true});void syncPhoneNotifications()}});
 }
