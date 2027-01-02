@@ -1,3 +1,7 @@
+# Superseded storage architecture
+
+The selected production direction is private VPS storage with Firebase Spark unchanged. See [Hostinger onboarding deployment](hostinger/ONBOARDING-VPS.md). Do not deploy these earlier Firebase Storage onboarding rules for the VPS design. The section below records the earlier preview only.
+
 # Rider registration and admin review (preview only)
 This branch contains the Android registration UI and a separate admin website. It does **not** change the production rules or publish an Android update. An existing approved rider retains the existing dispatch behavior. New riders sign in, open Register / check status from Home (or Profile), enter their details and upload seven images to Firebase Storage, then wait for review.
 

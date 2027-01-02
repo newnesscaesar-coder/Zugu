@@ -1,0 +1,28 @@
+[Unit]
+Description=ZuguRide private rider registration API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=zugu-onboarding
+Group=zugu-onboarding
+WorkingDirectory=/opt/zugu-onboarding/dispatch/hostinger
+EnvironmentFile=/etc/zugu-onboarding/service.env
+ExecStart=/usr/bin/node onboarding-server.mjs
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ReadWritePaths=/var/lib/zugu-rider-documents
+RestrictSUIDSGID=true
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

@@ -1,22 +1,30 @@
-import {getFirestore,doc,getDoc,setDoc,updateDoc,serverTimestamp} from 'firebase/firestore';
-import {getStorage,ref,uploadBytes} from 'firebase/storage';
+const base='https://zuguride.com/api/rider-onboarding/v1';
 export const documentNames=['id-front','id-back','licence','profile','vehicle-front','vehicle-back','insurance'];
 export function createRegistrationService(app,auth){
- const db=app?getFirestore(app):null, storage=app?getStorage(app):null;
- const requireUser=()=>{if(!db||!auth?.currentUser)throw Error('Sign in again to continue.');return auth.currentUser};
- const record=uid=>doc(db,'riderApplicationsV1',uid);
+ const requireUser=()=>{if(!app||!auth?.currentUser)throw Error('Sign in again to continue.');return auth.currentUser};
+ async function request(u,route,method='GET',body,contentType='application/json'){
+  if(auth.currentUser?.uid!==u.uid)throw Error('Account changed. Sign in again.');
+  let response;const headers={Authorization:'Bearer '+await u.getIdToken()};
+  if(body!==undefined)headers['Content-Type']=contentType;
+  try{response=await fetch(base+route,{method,headers,body,cache:'no-store',credentials:'omit',redirect:'error'})}catch{throw Error('Rider registration is currently unavailable. Check your connection.')}
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw Error(data.error||'Registration is currently unavailable.');
+  if(auth.currentUser?.uid!==u.uid)throw Error('Account changed. Sign in again.');
+  return data;
+ }
  return {
- async load(){const u=requireUser();const s=await getDoc(record(u.uid));return s.exists()?s.data():null},
+ async load(){const u=requireUser();return (await request(u,'/me')).application},
  async submit(fields,files,progress=()=>{}){
- const u=requireUser(),r=record(u.uid),snapshot=await getDoc(r);
- if(snapshot.exists()&&!['draft','rejected'].includes(snapshot.data().status))throw Error('An application is already under review.');
- if(!u.email)throw Error('Your account needs an email address.');
+ const u=requireUser();await u.reload();await u.getIdToken(true);if(!u.emailVerified)throw Error('Verify your email first, then return to registration.');if(!u.email)throw Error('Your account needs an email address.');
  for(const name of documentNames){const file=files[name];if(!file||!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size<1||file.size>5*1024*1024)throw Error('Select all seven JPEG, PNG or WebP photos (max 5 MB each).')}
- const submissionId=crypto.randomUUID();const draft={uid:u.uid,submissionId,fullName:fields.fullName.trim(),phone:fields.phone.trim(),email:u.email,vehicleType:fields.vehicleType,registrationNumber:fields.registrationNumber.trim().toUpperCase(),status:'draft',updatedAt:serverTimestamp()};
- await setDoc(r,draft);
- for(let i=0;i<documentNames.length;i++){if(auth.currentUser?.uid!==u.uid)throw Error('Account changed. Sign in again.');const name=documentNames[i],file=files[name];progress(i+1,documentNames.length);await uploadBytes(ref(storage,'riderApplicationsV1/'+u.uid+'/'+submissionId+'/'+name),file,{contentType:file.type});}
- if(auth.currentUser?.uid!==u.uid)throw Error('Account changed. Sign in again.');
- await updateDoc(r,{status:'pending',submittedAt:serverTimestamp(),updatedAt:serverTimestamp()});
+ if(fields.consent!=='on')throw Error('Consent is required before uploading documents.');
+ const draft={fullName:fields.fullName,phone:fields.phone,vehicleType:fields.vehicleType,registrationNumber:fields.registrationNumber,consent:true,consentVersion:'rider-documents-v1'};
+ const {submissionId}=await request(u,'/me/draft','POST',JSON.stringify(draft));
+ for(let i=0;i<documentNames.length;i++){
+  const name=documentNames[i],file=files[name];progress(i+1,documentNames.length);
+  await request(u,'/me/documents/'+submissionId+'/'+name,'PUT',file,file.type);
+ }
+ await request(u,'/me/submit','POST',JSON.stringify({submissionId}));
  }
  };
 }

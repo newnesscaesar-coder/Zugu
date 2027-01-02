@@ -1,0 +1,24 @@
+# Include only inside the existing zuguride.com HTTPS server block after inspecting
+# and backing up the active Nginx configuration. Do not overwrite the public site.
+location ^~ /api/rider-onboarding/v1/ {
+    proxy_pass http://127.0.0.1:3011;
+    client_max_body_size 5m;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header Connection "";
+    proxy_request_buffering off;
+    proxy_buffering off;
+    proxy_read_timeout 125s;
+    access_log off;
+    add_header Cache-Control "no-store" always;
+}
+location ^~ /rider-admin/ {
+    alias /opt/zugu-onboarding/rider-admin/;
+    index index.html;
+    autoindex off;
+    add_header Cache-Control "no-store" always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy no-referrer always;
+}
+# The admin HTML should load its own copy of the *public client config* from
+# /rider-admin/client-config.js (never a service credential).

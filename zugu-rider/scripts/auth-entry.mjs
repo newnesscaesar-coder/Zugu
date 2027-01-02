@@ -1,6 +1,6 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
-  sendPasswordResetEmail, signInWithPopup, GoogleAuthProvider, signInWithCredential, signOut, updateProfile } from 'firebase/auth';
+  sendPasswordResetEmail, sendEmailVerification, signInWithPopup, GoogleAuthProvider, signInWithCredential, signOut, updateProfile } from 'firebase/auth';
 import { Capacitor } from '@capacitor/core';
 import { FirebaseAuthentication } from '@capacitor-firebase/authentication';
 import { App } from '@capacitor/app';
@@ -19,7 +19,7 @@ export const authService={
   ready:!!auth,
   subscribe(fn){if(auth)return onAuthStateChanged(auth,fn);fn(null);return ()=>{}},
   async signIn(email,password){return (await signInWithEmailAndPassword(requireAuth(),email,password)).user},
-  async signup(name,email,password){const r=await createUserWithEmailAndPassword(requireAuth(),email,password);if(name)await updateProfile(r.user,{displayName:name});return r.user},
+  async signup(name,email,password){const r=await createUserWithEmailAndPassword(requireAuth(),email,password);if(name)await updateProfile(r.user,{displayName:name});await sendEmailVerification(r.user).catch(()=>{});return r.user},
   async reset(email){await sendPasswordResetEmail(requireAuth(),email)},
   async google(){
     const a=requireAuth();
