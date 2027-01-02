@@ -96,7 +96,54 @@ service cloud.firestore {
     function validApplication(uid,d) {
       return d.keys().hasOnly(['uid','submissionId','fullName','phone','email','vehicleType','registrationNumber','status','updatedAt'])
         && d.keys().hasAll(['uid','submissionId','fullName','phone','email','vehicleType','registrationNumber','status','updatedAt'])
-        && d.uid == uid && d.submissionId is string && d.submissionId.matches('^[a-fA-F0-9-]{36}
+        && d.uid == uid && d.submissionId is string && d.submissionId.matches('^[a-fA-F0-9-]{36}$')
+        && d.fullName is string && d.fullName.size() >= 2 && d.fullName.size() <= 120
+        && d.phone is string && d.phone.matches('^[+][1-9][0-9]{7,14}$')
+        && d.email == request.auth.token.email
+        && d.vehicleType in ['boda','electric-boda','standard','xl','premium','tukutuku','pickup','van','light-truck','medium-truck','large-truck']
+        && d.registrationNumber is string && d.registrationNumber.size() > 0 && d.registrationNumber.size() <= 30
+        && d.status == 'draft' && d.updatedAt == request.time;
+    }
+    function reviewChange(uid) {
+      let old = resource.data;
+      let d = request.resource.data;
+      return riderAdmin() && request.auth.uid != uid
+        && d.diff(old).affectedKeys().hasOnly(['status','updatedAt','reviewedAt','reviewedBy','reviewReason'])
+        && d.reviewedBy == request.auth.uid && d.reviewedAt == request.time && d.updatedAt == request.time
+        && d.reviewReason is string && d.reviewReason.size() <= 500
+        && ((old.status == 'pending' && d.status in ['approved','rejected'])
+          || (old.status == 'approved' && d.status == 'suspended')
+          || (old.status == 'suspended' && d.status == 'approved'))
+        && (d.status == 'rejected' || (getAfter(riderPath(uid)).data.approved == (d.status == 'approved')
+          && getAfter(riderPath(uid)).data.online == false));
+    }
+    match /riderApplicationsV1/{uid} {
+      allow get: if owner(uid) || riderAdmin();
+      allow list: if riderAdmin() && request.query.limit <= 100;
+      allow create: if owner(uid) && validApplication(uid,request.resource.data);
+      allow update: if (owner(uid) && resource.data.status in ['draft','rejected'] && validApplication(uid,request.resource.data))
+        || (owner(uid) && resource.data.status == 'draft'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','submittedAt','updatedAt'])
+          && request.resource.data.status == 'pending' && request.resource.data.submittedAt == request.time && request.resource.data.updatedAt == request.time)
+        || reviewChange(uid);
+      allow delete: if false;
+    }
+    function reviewedDispatch(uid) {
+      let a = getAfter(applicationPath(uid)).data;
+      let d = request.resource.data;
+      return riderAdmin() && request.auth.uid != uid
+        && a.reviewedBy == request.auth.uid && a.reviewedAt == request.time
+        && a.status in ['approved','suspended'] && d.approved == (a.status == 'approved')
+        && d.online == false && d.offerId == '' && d.availabilityPreference == 'offline'
+        && d.heartbeatAt == request.time && d.pushInstallationId == '' && d.pushRegisteredAt == null
+        && d.keys().hasOnly(['approved','online','offerId','services','availabilityPreference','heartbeatAt','pushInstallationId','pushRegisteredAt'])
+        && d.keys().hasAll(['approved','online','offerId','services','availabilityPreference','heartbeatAt','pushInstallationId','pushRegisteredAt'])
+        && d.services is list && d.services.size() >= 1 && d.services.size() <= 2
+        && ((a.vehicleType in ['boda','electric-boda'] && d.services.hasOnly(['ride:boda','deliver:boda']))
+          || (a.vehicleType in ['standard','xl','premium'] && d.services.hasOnly(['ride:'+a.vehicleType]))
+          || (a.vehicleType in ['tukutuku','pickup','van','light-truck','medium-truck','large-truck'] && d.services.hasOnly(['deliver:'+a.vehicleType])));
+    }
+    match /dispatchRidersV1/{uid} {
       // Admin creates/approves these anonymous availability records. No rider can approve themself.
       allow get: if signed() && (owner(uid) || resource.data.approved == true || riderAdmin());
       allow list: if (signed() && resource.data.approved == true && resource.data.online == true && request.query.limit <= 30) || (riderAdmin() && request.query.limit <= 100);
@@ -158,355 +205,6 @@ service cloud.firestore {
     match /dispatchRiderHistoryV1/{uid}/bookings/{requestId} {
       allow get: if owner(uid) || riderAdmin();
       allow list: if (owner(uid) || riderAdmin()) && request.query.limit <= 50;
-      allow create, update, delete: if false;
-    }
-
-    // Backend-only notification claims; never accessible to app clients.
-
-    match /dispatchCustomerDevicesV1/{uid}/installations/{installationId} {
-      allow create, update: if owner(uid)
-        && installationId.matches('^[a-fA-F0-9-]{36}$')
-        && request.resource.data.keys().hasOnly(['token','updatedAt'])
-        && request.resource.data.keys().hasAll(['token','updatedAt'])
-        && request.resource.data.token is string
-        && request.resource.data.token.size() >= 20 && request.resource.data.token.size() <= 4096
-        && request.resource.data.updatedAt == request.time;
-      allow delete: if owner(uid);
-      allow read: if false;
-    }
-    match /dispatchActivityV1/{uid}/events/{eventId} {
-      allow get: if owner(uid);
-      allow list: if owner(uid) && request.query.limit <= 50;
-      allow write: if false;
-    }
-    match /dispatchPromotionPreferencesV1/{uid}/roles/{role} {
-      allow get: if owner(uid);
-      allow create, update: if owner(uid) && (role == 'customer' || role == 'rider')
-        && request.resource.data.keys().hasOnly(['enabled'])
-        && request.resource.data.keys().hasAll(['enabled'])
-        && request.resource.data.enabled is bool;
-      allow delete: if owner(uid);
-      allow list: if false;
-    }
-
-    match /dispatchServerNotificationsV1/{requestId} {
-      allow read, write: if false;
-    }
-
-    match /dispatchOrdersV1/{uid} {
-      // Only the customer and their approved assigned rider can read exact pickup/destination.
-      function assigned() {
-        return signed() && resource.data.assignedRiderUid == request.auth.uid
-          && approved(request.auth.uid) && active(resource.data.status);
-      }
-      allow get: if owner(uid) || assigned();
-      allow list, delete: if false;
-      allow create: if validNewOrder(uid,request.resource.data);
-      function transition() {
-        let old = resource.data;
-        let next = request.resource.data;
-        let rid = old.assignedRiderUid;
-        return next.diff(old).affectedKeys().hasOnly(['status','updatedAt']) && next.updatedAt == request.time
-          && (
-            (assigned() && old.status == 'offered' && next.status == 'accepted' && old.createdAt >= request.time - duration.value(2,'m'))
-            || (assigned() && old.status == 'offered' && next.status == 'declined')
-            || (assigned() && old.status == 'accepted' && next.status == 'completed')
-            || (owner(uid) && active(old.status) && next.status == 'cancelled')
-          )
-          && (terminal(next.status)
-            ? getAfter(riderPath(rid)).data.offerId == ''
-            : getAfter(riderPath(rid)).data.offerId == uid);
-      }
-      allow update: if (terminal(resource.data.status) && request.resource.data.requestId != resource.data.requestId && validNewOrder(uid,request.resource.data)) || transition();
-      // A private location channel for this exact accepted booking, never a public rider location.
-      match /tracking/{requestId} {
-        function booking() { return get(orderPath(uid)).data; }
-        function current() {
-          return booking().requestId == requestId && booking().status == 'accepted'
-            && approved(booking().assignedRiderUid);
-        }
-        function trackingRider() {
-          return signed() && request.auth.uid == booking().assignedRiderUid;
-        }
-        function validFix() {
-          let d = request.resource.data;
-          return d.keys().hasOnly(['lat','lng','fixAt','updatedAt'])
-            && d.keys().hasAll(['lat','lng','fixAt','updatedAt'])
-            && d.lat is number && d.lat >= -90 && d.lat <= 90
-            && d.lng is number && d.lng >= -180 && d.lng <= 180
-            && d.fixAt is timestamp && d.fixAt >= request.time - duration.value(30,'s')
-            && d.fixAt <= request.time + duration.value(10,'s')
-            && d.updatedAt == request.time;
-        }
-        allow get: if signed() && current() && (owner(uid) || trackingRider());
-        allow list: if false;
-        allow create, update: if trackingRider() && current() && validFix();
-        // Clients remove the last fix after a booking becomes terminal.
-        allow delete: if signed() && booking().requestId == requestId
-          && terminal(booking().status) && (owner(uid) || trackingRider());
-      }
-    }
-  }
-}
-)
-        && d.fullName is string && d.fullName.size() >= 2 && d.fullName.size() <= 120
-        && d.phone is string && d.phone.matches('^[+][1-9][0-9]{7,14}
-      // Admin creates/approves these anonymous availability records. No rider can approve themself.
-      allow get: if signed() && (owner(uid) || resource.data.approved == true);
-      allow list: if signed() && resource.data.approved == true && resource.data.online == true && request.query.limit <= 30;
-      allow create, delete: if false;
-      function presence() {
-        return owner(uid) && resource.data.approved == true
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['online','heartbeatAt','availabilityPreference'])
-          && request.resource.data.online is bool && request.resource.data.heartbeatAt == request.time
-          && request.resource.data.get('availabilityPreference','online') in ['online','offline']
-          && (!request.resource.data.online || request.resource.data.get('availabilityPreference','online') == 'online');
-      }
-      function pushRegistration() {
-        let next = request.resource.data;
-        return owner(uid) && resource.data.approved == true
-          && next.diff(resource.data).affectedKeys().hasOnly(['pushInstallationId','pushRegisteredAt'])
-          && ((next.pushInstallationId == '' && next.pushRegisteredAt == null)
-            || (next.pushInstallationId is string && next.pushInstallationId.matches('^[a-fA-F0-9-]{36}$')
-                && next.pushRegisteredAt == request.time
-                && getAfter(devicePath(uid,next.pushInstallationId)).data.updatedAt == request.time));
-      }
-      function reserveOrder(o) {
-        return o.customerUid == request.auth.uid && o.assignedRiderUid == uid
-          && o.status == 'offered' && o.createdAt == request.time && eligible(resource.data,o,uid);
-      }
-      function reserve() {
-        return !owner(uid) && resource.data.offerId == ''
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['offerId'])
-          && request.resource.data.offerId == request.auth.uid
-          && reserveOrder(getAfter(orderPath(request.auth.uid)).data);
-      }
-      function releasedOrder(customer,o) {
-        return o.customerUid == customer && o.assignedRiderUid == uid
-          && terminal(o.status) && o.updatedAt == request.time;
-      }
-      function release() {
-        let customer = resource.data.offerId;
-        return customer is string && customer != ''
-          && (owner(uid) || owner(customer))
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['offerId'])
-          && request.resource.data.offerId == ''
-          && releasedOrder(customer,getAfter(orderPath(customer)).data);
-      }
-      allow update: if signed() && (presence() || pushRegistration() || reserve() || release());
-    }
-    // Device registration tokens are private; only an approved account can register its own device.
-    match /dispatchRiderDevicesV1/{uid}/installations/{installationId} {
-      allow create, update: if owner(uid) && approved(uid)
-        && installationId.matches('^[a-fA-F0-9-]{36}$')
-        && request.resource.data.keys().hasOnly(['token','updatedAt'])
-        && request.resource.data.keys().hasAll(['token','updatedAt'])
-        && request.resource.data.token is string
-        && request.resource.data.token.size() >= 20 && request.resource.data.token.size() <= 4096
-        && request.resource.data.updatedAt == request.time;
-      allow delete: if owner(uid);
-      allow get, list: if false;
-    }
-    // History is generated by trusted backend code; no client can forge or change it.
-    match /dispatchRiderHistoryV1/{uid}/bookings/{requestId} {
-      allow get: if owner(uid);
-      allow list: if owner(uid) && request.query.limit <= 50;
-      allow create, update, delete: if false;
-    }
-
-    // Backend-only notification claims; never accessible to app clients.
-
-    match /dispatchCustomerDevicesV1/{uid}/installations/{installationId} {
-      allow create, update: if owner(uid)
-        && installationId.matches('^[a-fA-F0-9-]{36}$')
-        && request.resource.data.keys().hasOnly(['token','updatedAt'])
-        && request.resource.data.keys().hasAll(['token','updatedAt'])
-        && request.resource.data.token is string
-        && request.resource.data.token.size() >= 20 && request.resource.data.token.size() <= 4096
-        && request.resource.data.updatedAt == request.time;
-      allow delete: if owner(uid);
-      allow read: if false;
-    }
-    match /dispatchActivityV1/{uid}/events/{eventId} {
-      allow get: if owner(uid);
-      allow list: if owner(uid) && request.query.limit <= 50;
-      allow write: if false;
-    }
-    match /dispatchPromotionPreferencesV1/{uid}/roles/{role} {
-      allow get: if owner(uid);
-      allow create, update: if owner(uid) && (role == 'customer' || role == 'rider')
-        && request.resource.data.keys().hasOnly(['enabled'])
-        && request.resource.data.keys().hasAll(['enabled'])
-        && request.resource.data.enabled is bool;
-      allow delete: if owner(uid);
-      allow list: if false;
-    }
-
-    match /dispatchServerNotificationsV1/{requestId} {
-      allow read, write: if false;
-    }
-
-    match /dispatchOrdersV1/{uid} {
-      // Only the customer and their approved assigned rider can read exact pickup/destination.
-      function assigned() {
-        return signed() && resource.data.assignedRiderUid == request.auth.uid
-          && approved(request.auth.uid) && active(resource.data.status);
-      }
-      allow get: if owner(uid) || assigned();
-      allow list, delete: if false;
-      allow create: if validNewOrder(uid,request.resource.data);
-      function transition() {
-        let old = resource.data;
-        let next = request.resource.data;
-        let rid = old.assignedRiderUid;
-        return next.diff(old).affectedKeys().hasOnly(['status','updatedAt']) && next.updatedAt == request.time
-          && (
-            (assigned() && old.status == 'offered' && next.status == 'accepted' && old.createdAt >= request.time - duration.value(2,'m'))
-            || (assigned() && old.status == 'offered' && next.status == 'declined')
-            || (assigned() && old.status == 'accepted' && next.status == 'completed')
-            || (owner(uid) && active(old.status) && next.status == 'cancelled')
-          )
-          && (terminal(next.status)
-            ? getAfter(riderPath(rid)).data.offerId == ''
-            : getAfter(riderPath(rid)).data.offerId == uid);
-      }
-      allow update: if (terminal(resource.data.status) && request.resource.data.requestId != resource.data.requestId && validNewOrder(uid,request.resource.data)) || transition();
-      // A private location channel for this exact accepted booking, never a public rider location.
-      match /tracking/{requestId} {
-        function booking() { return get(orderPath(uid)).data; }
-        function current() {
-          return booking().requestId == requestId && booking().status == 'accepted'
-            && approved(booking().assignedRiderUid);
-        }
-        function trackingRider() {
-          return signed() && request.auth.uid == booking().assignedRiderUid;
-        }
-        function validFix() {
-          let d = request.resource.data;
-          return d.keys().hasOnly(['lat','lng','fixAt','updatedAt'])
-            && d.keys().hasAll(['lat','lng','fixAt','updatedAt'])
-            && d.lat is number && d.lat >= -90 && d.lat <= 90
-            && d.lng is number && d.lng >= -180 && d.lng <= 180
-            && d.fixAt is timestamp && d.fixAt >= request.time - duration.value(30,'s')
-            && d.fixAt <= request.time + duration.value(10,'s')
-            && d.updatedAt == request.time;
-        }
-        allow get: if signed() && current() && (owner(uid) || trackingRider());
-        allow list: if false;
-        allow create, update: if trackingRider() && current() && validFix();
-        // Clients remove the last fix after a booking becomes terminal.
-        allow delete: if signed() && booking().requestId == requestId
-          && terminal(booking().status) && (owner(uid) || trackingRider());
-      }
-    }
-  }
-}
-)
-        && d.email == request.auth.token.email
-        && d.vehicleType in ['boda','electric-boda','standard','xl','premium','tukutuku','pickup','van','light-truck','medium-truck','large-truck']
-        && d.registrationNumber is string && d.registrationNumber.size() > 0 && d.registrationNumber.size() <= 30
-        && d.status == 'draft' && d.updatedAt == request.time;
-    }
-    function reviewChange(uid) {
-      let old = resource.data;
-      let d = request.resource.data;
-      return riderAdmin() && request.auth.uid != uid
-        && d.diff(old).affectedKeys().hasOnly(['status','updatedAt','reviewedAt','reviewedBy','reviewReason'])
-        && d.reviewedBy == request.auth.uid && d.reviewedAt == request.time && d.updatedAt == request.time
-        && d.reviewReason is string && d.reviewReason.size() <= 500
-        && ((old.status == 'pending' && d.status in ['approved','rejected'])
-          || (old.status == 'approved' && d.status == 'suspended')
-          || (old.status == 'suspended' && d.status == 'approved'))
-        && (d.status == 'rejected' || (getAfter(riderPath(uid)).data.approved == (d.status == 'approved')
-          && getAfter(riderPath(uid)).data.online == false));
-    }
-    match /riderApplicationsV1/{uid} {
-      allow get: if owner(uid) || riderAdmin();
-      allow list: if riderAdmin() && request.query.limit <= 100;
-      allow create: if owner(uid) && validApplication(uid,request.resource.data);
-      allow update: if (owner(uid) && resource.data.status in ['draft','rejected'] && validApplication(uid,request.resource.data))
-        || (owner(uid) && resource.data.status == 'draft'
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','submittedAt','updatedAt'])
-          && request.resource.data.status == 'pending' && request.resource.data.submittedAt == request.time && request.resource.data.updatedAt == request.time)
-        || reviewChange(uid);
-      allow delete: if false;
-    }
-    function reviewedDispatch(uid) {
-      let a = getAfter(applicationPath(uid)).data;
-      let d = request.resource.data;
-      return riderAdmin() && request.auth.uid != uid
-        && a.reviewedBy == request.auth.uid && a.reviewedAt == request.time
-        && a.status in ['approved','suspended'] && d.approved == (a.status == 'approved')
-        && d.online == false && d.offerId == '' && d.availabilityPreference == 'offline'
-        && d.heartbeatAt == request.time && d.pushInstallationId == '' && d.pushRegisteredAt == null
-        && d.keys().hasOnly(['approved','online','offerId','services','availabilityPreference','heartbeatAt','pushInstallationId','pushRegisteredAt'])
-        && d.keys().hasAll(['approved','online','offerId','services','availabilityPreference','heartbeatAt','pushInstallationId','pushRegisteredAt'])
-        && d.services is list && d.services.size() >= 1 && d.services.size() <= 2
-        && ((a.vehicleType in ['boda','electric-boda'] && d.services.hasOnly(['ride:boda','deliver:boda']))
-          || (a.vehicleType in ['standard','xl','premium'] && d.services.hasOnly(['ride:'+a.vehicleType]))
-          || (a.vehicleType in ['tukutuku','pickup','van','light-truck','medium-truck','large-truck'] && d.services.hasOnly(['deliver:'+a.vehicleType])));
-    }
-    match /dispatchRidersV1/{uid} {
-      // Admin creates/approves these anonymous availability records. No rider can approve themself.
-      allow get: if signed() && (owner(uid) || resource.data.approved == true);
-      allow list: if signed() && resource.data.approved == true && resource.data.online == true && request.query.limit <= 30;
-      allow create, delete: if false;
-      function presence() {
-        return owner(uid) && resource.data.approved == true
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['online','heartbeatAt','availabilityPreference'])
-          && request.resource.data.online is bool && request.resource.data.heartbeatAt == request.time
-          && request.resource.data.get('availabilityPreference','online') in ['online','offline']
-          && (!request.resource.data.online || request.resource.data.get('availabilityPreference','online') == 'online');
-      }
-      function pushRegistration() {
-        let next = request.resource.data;
-        return owner(uid) && resource.data.approved == true
-          && next.diff(resource.data).affectedKeys().hasOnly(['pushInstallationId','pushRegisteredAt'])
-          && ((next.pushInstallationId == '' && next.pushRegisteredAt == null)
-            || (next.pushInstallationId is string && next.pushInstallationId.matches('^[a-fA-F0-9-]{36}$')
-                && next.pushRegisteredAt == request.time
-                && getAfter(devicePath(uid,next.pushInstallationId)).data.updatedAt == request.time));
-      }
-      function reserveOrder(o) {
-        return o.customerUid == request.auth.uid && o.assignedRiderUid == uid
-          && o.status == 'offered' && o.createdAt == request.time && eligible(resource.data,o,uid);
-      }
-      function reserve() {
-        return !owner(uid) && resource.data.offerId == ''
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['offerId'])
-          && request.resource.data.offerId == request.auth.uid
-          && reserveOrder(getAfter(orderPath(request.auth.uid)).data);
-      }
-      function releasedOrder(customer,o) {
-        return o.customerUid == customer && o.assignedRiderUid == uid
-          && terminal(o.status) && o.updatedAt == request.time;
-      }
-      function release() {
-        let customer = resource.data.offerId;
-        return customer is string && customer != ''
-          && (owner(uid) || owner(customer))
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['offerId'])
-          && request.resource.data.offerId == ''
-          && releasedOrder(customer,getAfter(orderPath(customer)).data);
-      }
-      allow update: if signed() && (presence() || pushRegistration() || reserve() || release());
-    }
-    // Device registration tokens are private; only an approved account can register its own device.
-    match /dispatchRiderDevicesV1/{uid}/installations/{installationId} {
-      allow create, update: if owner(uid) && approved(uid)
-        && installationId.matches('^[a-fA-F0-9-]{36}$')
-        && request.resource.data.keys().hasOnly(['token','updatedAt'])
-        && request.resource.data.keys().hasAll(['token','updatedAt'])
-        && request.resource.data.token is string
-        && request.resource.data.token.size() >= 20 && request.resource.data.token.size() <= 4096
-        && request.resource.data.updatedAt == request.time;
-      allow delete: if owner(uid);
-      allow get, list: if false;
-    }
-    // History is generated by trusted backend code; no client can forge or change it.
-    match /dispatchRiderHistoryV1/{uid}/bookings/{requestId} {
-      allow get: if owner(uid);
-      allow list: if owner(uid) && request.query.limit <= 50;
       allow create, update, delete: if false;
     }
 
