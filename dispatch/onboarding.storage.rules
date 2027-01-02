@@ -1,0 +1,17 @@
+rules_version = '2';
+service firebase.storage {
+ match /b/{bucket}/o {
+  function admin(){return request.auth != null && request.auth.token.get('riderAdmin',false) == true;}
+  function owner(uid){return request.auth != null && request.auth.uid == uid;}
+  function application(uid){return firestore.get(/databases/(default)/documents/riderApplicationsV1/$(uid)).data;}
+  match /riderApplicationsV1/{uid}/{submission}/{name} {
+   allow get: if owner(uid) || admin();
+   allow list: if false;
+   allow create: if owner(uid) && application(uid).status == 'draft' && application(uid).submissionId == submission
+      && name in ['id-front','id-back','licence','profile','vehicle-front','vehicle-back','insurance']
+      && request.resource.size > 0 && request.resource.size <= 5 * 1024 * 1024
+      && request.resource.contentType in ['image/jpeg','image/png','image/webp'];
+   allow update, delete: if false;
+  }
+ }
+}

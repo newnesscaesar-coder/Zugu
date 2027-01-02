@@ -9,6 +9,7 @@ import { PushNotifications } from '@capacitor/push-notifications';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Share } from '@capacitor/share';
 import { Geolocation } from '@capacitor/geolocation';
+import {createRegistrationService} from './registration-entry.mjs';
 import { createDispatchService } from './dispatch-entry.mjs';
 const config=window.RIDER_CONFIG||{};
 let auth=null, firebaseApp=null;
@@ -32,4 +33,5 @@ export const authService={
   async signOut(){if(auth)await signOut(auth);if(Capacitor.isNativePlatform())await FirebaseAuthentication.signOut().catch(()=>{});}
 };
 export const dispatchService=createDispatchService(firebaseApp,auth);
+export const registrationService=createRegistrationService(firebaseApp,auth);
 export const native={Capacitor,App,Browser,Geolocation,PushNotifications,LocalNotifications,Share};

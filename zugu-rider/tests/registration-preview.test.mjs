@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
+const read=p=>readFileSync(new URL(p,import.meta.url),'utf8');
+test('onboarding remains gated by dispatch approval',()=>{const app=read('../www/app.mjs');assert.match(app,/!presence\?\.approved\|\|busy/);assert.match(app,/Register \/ check status/);assert.match(app,/mountRegistration/);});
+test('private files uploaded before pending status',()=>{const svc=read('../scripts/registration-entry.mjs');assert.ok(svc.indexOf('await uploadBytes')<svc.indexOf("status:'pending'"));assert.doesNotMatch(svc,/getDownloadURL/);});
+test('preview rules preserve rider approval and privacy boundary',()=>{const fs=read('../../dispatch/onboarding.firestore.rules'),storage=read('../../dispatch/onboarding.storage.rules');assert.match(fs,/request.auth.token.get\('riderAdmin',false\) == true/);assert.match(fs,/request.auth.uid != uid/);assert.match(fs,/allow create: if reviewedDispatch\(uid\)/);assert.match(storage,/allow update, delete: if false/);assert.match(storage,/application\(uid\).status == 'draft'/);});

@@ -111,3 +111,5 @@ nav{width:min(496px,calc(100% - 24px));bottom:calc(8px + env(safe-area-inset-bot
 .map-sheet .pickup-metrics{margin-top:8px}.map-sheet .pickup-metrics>div{padding:8px}.map-sheet .pickup-metrics strong{font-size:17px}
 @media(max-height:700px){.map-stage{min-height:36dvh}.map-sheet{max-height:44dvh!important}}
 @media(max-width:350px){#app>header .brand>div{font-size:19px}#app>header .brand img{width:30px;height:30px}}
+
+#rider-registration label{display:grid;gap:8px;margin:15px 0;color:var(--muted);font-size:14px}#rider-registration input:not([type=checkbox]),#rider-registration select{background:#202820;color:var(--white);border:1px solid var(--line);width:100%;padding:12px;border-radius:10px;min-height:46px}#rider-registration input[type=file]{font-size:13px}#rider-registration .registration-consent{display:flex;align-items:start;color:var(--white);gap:10px}#rider-registration .registration-consent input{width:20px;height:20px;flex:none}#registration-root .card{margin-bottom:14px}#registration-root h2{margin-bottom:10px}
