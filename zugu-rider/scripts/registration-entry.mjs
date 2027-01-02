@@ -1,3 +1,4 @@
+const registrationReleaseEnabled=false; // Enable only in a reviewed release after onboarding security validation.
 const base='https://zuguride.com/api/rider-onboarding/v1';
 export const documentNames=['id-front','id-back','licence','profile','vehicle-front','vehicle-back','insurance'];
 export function createRegistrationService(app,auth){
@@ -13,8 +14,10 @@ export function createRegistrationService(app,auth){
   return data;
  }
  return {
- async load(){const u=requireUser();return (await request(u,'/me')).application},
+ enabled:registrationReleaseEnabled,
+ async load(){if(!registrationReleaseEnabled)throw Error('Rider registration is not open yet.');const u=requireUser();return (await request(u,'/me')).application},
  async submit(fields,files,progress=()=>{}){
+ if(!registrationReleaseEnabled)throw Error('Rider registration is not open yet.');
  const u=requireUser();await u.reload();await u.getIdToken(true);if(!u.emailVerified)throw Error('Verify your email first, then return to registration.');if(!u.email)throw Error('Your account needs an email address.');
  for(const name of documentNames){const file=files[name];if(!file||!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size<1||file.size>5*1024*1024)throw Error('Select all seven JPEG, PNG or WebP photos (max 5 MB each).')}
  if(fields.consent!=='on')throw Error('Consent is required before uploading documents.');

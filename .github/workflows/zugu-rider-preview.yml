@@ -72,7 +72,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
   publish-approved-rider:
-    if: github.ref == 'refs/heads/zugu-rider-preview' && needs.rider-android.outputs.signed == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.publish_update == true) || (github.event_name == 'push' && github.event.head_commit.message == 'Release approved Zugu Rider system-controlled notifications'))
+    if: github.ref == 'refs/heads/zugu-rider-preview' && needs.rider-android.outputs.signed == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.publish_update == true) || (github.event_name == 'push' && (github.event.head_commit.message == 'Release approved Zugu Rider system-controlled notifications' || github.event.head_commit.message == 'Release Zugu Rider with registration paused pending secure backend')))
     needs: rider-android
     runs-on: ubuntu-latest
     permissions:
@@ -85,6 +85,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.rider-android.outputs.version_code }}
+          RELEASE_MESSAGE: ${{ github.event.head_commit.message }}
         run: |
+          set -euo pipefail
           mv Zugu-Rider-preview.apk Zugu-Rider.apk
-          gh release create "rider-android-$VERSION" Zugu-Rider.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Zugu Rider 0.6.0 (build $VERSION)" --latest=false --notes "Approved notification update: request Android notification permission once on first launch, register automatically after permission is granted, and manage phone alerts only in Android Settings. Notification inbox and existing promotional opt-outs are preserved. Android device testing is still required."
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs Zugu-Rider.apk | tee certificate.txt
+          grep -qi 'certificate SHA-256 digest: 3149dba19b9c657f86ba6450a04a88a8a7841225c08ac81f92661f2a0d2c321b' certificate.txt
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging Zugu-Rider.apk > badging.txt
+          grep -F "package: name='com.zuguride.rider' versionCode='$VERSION' versionName='0.6.0'" badging.txt
+          NOTES="Approved Rider update. Android device testing is still required."
+          if [ "$RELEASE_MESSAGE" = 'Release Zugu Rider with registration paused pending secure backend' ]; then
+            NOTES="Rider registration entry is prepared but registration, personal-data collection, and document uploads remain disabled pending secure backend integration and end-to-end security testing. Existing approved rider dispatch, account and notification behavior are preserved. This is a Rider-only update; no customer APK or production backend change. Android device testing is still required."
+          fi
+          gh release create "rider-android-$VERSION" Zugu-Rider.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Zugu Rider 0.6.0 (build $VERSION)" --latest=false --notes "$NOTES"

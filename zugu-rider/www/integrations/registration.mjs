@@ -2,7 +2,9 @@ const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>'
 const types=[['boda','Standard boda'],['electric-boda','Electric boda'],['standard','Standard car'],['xl','XL car'],['premium','Premium car'],['tukutuku','Tukutuku'],['pickup','Pickup'],['van','Van'],['light-truck','Light truck'],['medium-truck','Medium truck'],['large-truck','Large truck']];
 const documents=[['id-front','National ID — front'],['id-back','National ID — back'],['licence','Driving licence / permit'],['profile','Profile photograph'],['vehicle-front','Vehicle — front'],['vehicle-back','Vehicle — back'],['insurance','Vehicle insurance']];
 export async function mountRegistration(root,account,service){
- if(!root)return;root.innerHTML='<section class="card"><p role="status">Loading your application…</p></section>';
+ if(!root)return;
+ if(service?.enabled!==true){root.innerHTML='<section class="card"><h2>Rider registration opening soon</h2><p class="muted" role="status">Registration and document uploads are not yet available. No documents or application details are being collected. Existing approved riders can continue receiving bookings.</p></section>';return;}
+ root.innerHTML='<section class="card"><p role="status">Loading your application…</p></section>';
  try{
  const a=await service.load();if(!root.isConnected)return;
  if(a&&['pending','approved','suspended'].includes(a.status)){
